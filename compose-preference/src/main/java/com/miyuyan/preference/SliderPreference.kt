@@ -63,23 +63,12 @@ fun SliderPreference(
 				)
 			},
 			content = {
-				val interactionSource = remember { MutableInteractionSource() }
-				Slider(
-						state = state,
-						onValueChange = onValueChange,
-						modifier = Modifier.fillMaxWidth(),
-						enabled = enabled,
-						onValueChangeFinished = onValueChangeFinished,
-						colors = SliderDefaults.colors(),
-						interactionSource = interactionSource,
-						thumb = {
-							SliderDefaults.Thumb(
-									interactionSource = interactionSource,
-									colors = SliderDefaults.colors(),
-									enabled = enabled,
-									thumbSize = SliderThumbSize,
-							)
-						},
+				LocalPreferenceStyleRenderer.current.SliderControl(
+					state = state,
+					onValueChange = onValueChange,
+					onValueChangeFinished = onValueChangeFinished,
+					enabled = enabled,
+					modifier = Modifier.fillMaxWidth(),
 				)
 			})
 }

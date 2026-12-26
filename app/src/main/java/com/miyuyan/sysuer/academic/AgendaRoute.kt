@@ -11,7 +11,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +47,8 @@ import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.UiState
 import java.time.LocalDate
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 /**
  * 日程：单个 ActivityPager 承载 ComposeCalendar 与当日日程列表。
@@ -131,7 +132,7 @@ fun AgendaRoute(
 	}
 
 	selectedEntry?.let { entry ->
-		ModalBottomSheet(onDismissRequest = { selectedEntry = null }) {
+		DesignBottomSheet(onDismissRequest = { selectedEntry = null }) {
 			AgendaDetailContent(entry)
 		}
 	}
@@ -198,7 +199,7 @@ private fun AgendaDetailContent(entry: JSONObject) {
 					entry.getString("place")?.takeIf { it.isNotEmpty() } ?: none,
 			),
 	)
-	PreferenceScreen {
+	PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 		PreferenceCategory {
 			items(rows) { row ->
 				ItemPreference(title = row.label, icon = row.icon, summary = row.value)

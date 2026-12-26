@@ -885,6 +885,19 @@
 
     <string name="dynamic_color">动态取色</string>
     <string name="dynamic_color_summary">根据壁纸取色（Android12+）</string>
+    <string name="ui_style">界面风格</string>
+    <string name="ui_style_auto">跟随设备</string>
+    <string name="ui_style_material3">Material 3</string>
+    <string name="ui_style_miuix">Miuix (HyperOS)</string>
+    <string name="ui_style_coui">COUI (ColorOS)</string>
+    <string name="ui_style_coui_requires_s">COUI 需要 Android 12 及以上版本</string>
+    <string name="nav_bar_style">导航栏样式</string>
+    <string name="nav_bar_style_follow_theme">跟随主题</string>
+    <string name="nav_bar_style_material3">Material 3</string>
+    <string name="nav_bar_style_liquid_glass">浮动液态玻璃</string>
+    <string name="nav_bar_style_miuix">Miuix</string>
+    <string name="nav_bar_style_coui">COUI</string>
+    <string name="nav_bar_style_requirements">浮动液态玻璃需要 Android 12+，COUI 导航栏需要 Android 14+</string>
     <string name="floating_liquid_glass_navigation_bar">底部浮动导航栏</string>
     <string name="floating_liquid_glass_navigation_bar_summary">底部浮动模糊材质导航栏（Android12+）</string>
     <string name="material_navigation_bar_summary">底部质感材质导航栏</string>

@@ -891,6 +891,19 @@
 
     <string name="dynamic_color">Dynamic Color</string>
     <string name="dynamic_color_summary">Dynamic color based on wallpaper (Android 12+)</string>
+    <string name="ui_style">UI Style</string>
+    <string name="ui_style_auto">Follow Device</string>
+    <string name="ui_style_material3">Material 3</string>
+    <string name="ui_style_miuix">Miuix (HyperOS)</string>
+    <string name="ui_style_coui">COUI (ColorOS)</string>
+    <string name="ui_style_coui_requires_s">COUI requires Android 12 or higher</string>
+    <string name="nav_bar_style">Navigation Bar Style</string>
+    <string name="nav_bar_style_follow_theme">Follow Theme</string>
+    <string name="nav_bar_style_material3">Material 3</string>
+    <string name="nav_bar_style_liquid_glass">Floating Liquid Glass</string>
+    <string name="nav_bar_style_miuix">Miuix</string>
+    <string name="nav_bar_style_coui">COUI</string>
+    <string name="nav_bar_style_requirements">Liquid Glass requires Android 12+, COUI requires Android 14+</string>
     <string name="floating_liquid_glass_navigation_bar">Floating Liquid Glass Navigation Bar</string>
     <string name="floating_liquid_glass_navigation_bar_summary">Floating Blur navigation bar (Android 12+)</string>
     <string name="material_navigation_bar_summary">Material navigation bar</string>

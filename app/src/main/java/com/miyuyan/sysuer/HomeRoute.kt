@@ -19,10 +19,8 @@ import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.rememberContainedSearchBarState
+import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,14 +76,9 @@ fun HomeRoute(
 	val todoManager = TodoManager(context, LocalLifecycleOwner.current.lifecycleScope, todoModel)
 	val progressMax by dashboardViewModel.progressMax.collectAsStateWithLifecycle()
 	val progressCurrent by dashboardViewModel.progressCurrent.collectAsStateWithLifecycle()
-	val searchBarState = rememberContainedSearchBarState()
-	val textFieldState = rememberTextFieldState()
 	var searchQuery by rememberSaveable { mutableStateOf("") }
 	LaunchedEffect(Unit) {
 		serviceViewModel.loadServiceData(context.resources.configuration.locales.toLanguageTags())
-	}
-	LaunchedEffect(textFieldState) {
-		snapshotFlow { textFieldState.text.toString() }.collect { searchQuery = it }
 	}
 	val allItems = serviceViewModel.allItems
 	val searchResults = remember(searchQuery, allItems) {
@@ -135,82 +128,27 @@ fun HomeRoute(
 			topBarContent = { page ->
 				when (page) {
 					0 -> {
-						if (progressMax > 0) LinearProgressIndicator(
-								progress = { progressCurrent.toFloat() / progressMax },
-								modifier = Modifier.fillMaxWidth(),
-						)
-						else LinearProgressIndicator(
-								progress = { 1f },
-								modifier = Modifier.fillMaxWidth(),
+						DesignLinearProgressIndicator(
+							progress = if (progressMax > 0) progressCurrent.toFloat() / progressMax else 1f,
+							modifier = Modifier.fillMaxWidth(),
 						)
 					}
 
 					1 -> {
-						val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-						val appBarWithSearchColors = SearchBarDefaults.appBarWithSearchColors(
-								searchBarColors = SearchBarDefaults.containedColors(state = searchBarState)
-						)
-						val inputField = @Composable {
-							SearchBarDefaults.InputField(
-									textFieldState = rememberTextFieldState(),
-									searchBarState = searchBarState,
-									colors = appBarWithSearchColors.searchBarColors.inputFieldColors,
-									onSearch = { },
-									placeholder = {
-										Text(
-												modifier = Modifier.clearAndSetSemantics {},
-												text = stringResource(R.string.search)
-										)
+						DesignSearchBar(
+							query = searchQuery,
+							onQueryChange = { searchQuery = it },
+							placeholder = stringResource(R.string.search),
+							expandedContent = { onCollapse ->
+								ServiceSearchResults(
+									results = searchResults,
+									onResultClick = { item ->
+										onCollapse()
+										navigateToServiceItem(item)
 									},
-									leadingIcon = {
-										Icon(
-												Icons.Rounded.Search,
-												contentDescription = stringResource(R.string.search)
-										)
-									},
-							)
-						}
-						AppBarWithSearch(
-								scrollBehavior = scrollBehavior,
-								windowInsets = SearchBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal),
-								state = searchBarState,
-								colors = SearchBarDefaults.appBarWithSearchColors(
-										appBarContainerColor = Color.Transparent,
-								),
-								inputField = inputField,
+								)
+							},
 						)
-						ExpandedFullScreenContainedSearchBar(
-								state = searchBarState,
-								inputField = @Composable {
-									SearchBarDefaults.InputField(
-											textFieldState = textFieldState,
-											searchBarState = searchBarState,
-											colors = appBarWithSearchColors.searchBarColors.inputFieldColors,
-											onSearch = { },
-											placeholder = {
-												Text(
-														modifier = Modifier.clearAndSetSemantics {},
-														text = stringResource(R.string.search)
-												)
-											},
-											leadingIcon = {
-												IconButton(onClick = {
-													scope.launch { searchBarState.animateToCollapsed() }
-												}) {
-													Icon(
-															Icons.AutoMirrored.Rounded.ArrowBack,
-															contentDescription = stringResource(R.string.back)
-													)
-												}
-											},
-									)
-								},
-						) {
-							ServiceSearchResults(results = searchResults, onResultClick = { item ->
-								scope.launch { searchBarState.animateToCollapsed() }
-								navigateToServiceItem(item)
-							})
-						}
 					}
 				}
 			},

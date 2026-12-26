@@ -43,46 +43,18 @@ fun Preference(
 ) {
 	val index = LocalPreferenceIndex.current
 	val count = LocalPreferenceCount.current
-	val colors =
-		ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-	SegmentedListItem(
-			onClick = onClick ?: {},
-			enabled = enabled,
-			verticalAlignment = Alignment.CenterVertically,
-			modifier = modifier.fillMaxWidth(),
-			shapes = ListItemDefaults.segmentedShapes(index, count),
-			colors = colors,
-			leadingContent = {
-				if (icon != null) {
-					icon()
-				}
-			},
-			overlineContent = if (summary != null || content != null) {
-				{
-					Text(
-							modifier = titleModifier,
-							text = title,
-							style = MaterialTheme.typography.bodyLarge,
-					)
-				}
-			} else null,
-			trailingContent = trailing) {
-		when {
-			content != null -> content()
-			summary != null -> {
-				Text(
-						summary,
-						style = MaterialTheme.typography.labelMedium
-				)
-			}
-
-			else -> {
-				Text(
-						modifier = titleModifier,
-						text = title,
-						style = MaterialTheme.typography.bodyLarge
-				)
-			}
-		}
-	}
+	val renderer = LocalPreferenceStyleRenderer.current
+	renderer.ItemContainer(
+		modifier = modifier,
+		index = index,
+		count = count,
+		onClick = onClick,
+		title = title,
+		enabled = enabled,
+		icon = icon,
+		trailing = trailing,
+		summary = summary,
+		titleModifier = titleModifier,
+		content = content,
+	)
 }

@@ -25,8 +25,12 @@ import okhttp3.OkHttpClient
 import okhttp3.Response
 import org.jsoup.Jsoup.parse
 import java.io.IOException
+import java.net.URL
+import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
+import java.util.Locale
 
 class NetPayViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = NetPayModel(application)
@@ -72,6 +76,12 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 	private val fees = intArrayOf(15, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 300, 600)
 	private var oldDate: LocalDate? = null
 	private var selectedServiceId: String? = null
+
+	/**
+	 * 站点锚的通用参数解析，形如 stop("1268515",10) / cancelOrder("id","web") /
+	 * resume("id",3,"NetService")：g1=函数名，g2=第一参，g3=第二参（去引号）
+	 */
+	private val rx = """(.+?)\("(.*?)","?(.*?)"?.*\)""".toRegex()
 	private val statusKeys = mutableListOf(
 			"序号", "服务", "地址", "MAC地址", "部门", "使用者", "状态", "过期日期", "暂停日期",
 	)
@@ -97,38 +107,58 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 			model.message.collect { (code, data) ->
 				when (code) {
 					0, 1, 6 -> {
-						val rows = parse(data.getString("data")).selectFirst("tbody")?.select("tr")
+						// 站点无数据时返回单个 <tr class='empty'>（“没有查询到您需要的记录。”），
+						// 必须过滤掉，否则 row[N] 直接越界崩溃
+						val rows = parse(data.getString("data"))
+							.selectFirst("tbody")?.select("tr")
+							?.filter { !it.hasClass("empty") }
 						if (rows.isNullOrEmpty()) {
-							_uiState.value = UiState.Empty
+							if (code == 1) loadBills() else _uiState.value = UiState.Empty
 						} else {
 							rows.forEach { tr ->
+								// getOrNull 防御：站点改列数时不至于 IndexOutOfBounds
 								val row = mutableListOf<String?>()
 								tr.select("td").forEach { td -> row.add(td.text()) }
+								fun cell(i: Int) = row.getOrNull(i)
 								val section = when (code) {
 									0 -> {
-										getSection(row[4], orderKeys, row)
+										getSection(cell(4), orderKeys, row)
 									}
 
-									1 -> getSection(row[0], statusKeys, row)
-									else -> getSection(row[0], status2Keys, row)
+									1 -> getSection(cell(0), statusKeys, row)
+									else -> getSection(cell(0), status2Keys, row)
 								}
 								when (code) {
 									0 -> {
-										val payLink =
-											tr.select("a").firstOrNull { it.text() == "支付" }
+										// 只有未付款行才带 支付/取消/转交代付 三个锚；
+										// 网银行的支付锚是 pay(...)，校内转账行是 pay2(...)
+										val payLink = tr.select("a").firstOrNull {
+											it.attr("onclick").startsWith("pay(")
+											|| it.attr("onclick").startsWith("pay2(")
+										}
 										if (payLink != null) {
-											val orderId = row[0] ?: ""
+											val orderId = cell(0) ?: ""
+											// 站点取消锚形如 cancelOrder("id","web") / cancelOrder("id","financial")，
+											// type 必须与订单支付方式匹配，硬编码 web 对转账单取消无效
+											val cancelLink = tr.select("a").firstOrNull {
+												it.attr("onclick").startsWith("cancelOrder(")
+											}
+											val cancelType = cancelLink?.attr("onclick")
+												?.let { rx.find(it) }?.groups?.get(3)?.value
+												?: "web"
+											// 取消锚的类型与支付方式一致：financial=校内转账（continueToPay2）
+											val isFinancial = cancelType == "financial"
 											section.footerMenus.add(
 													MenuItem(
 															getString(R.string.pay_fee), null
 													) {
-														continuePay(orderId)
+														if (isFinancial) continuePay2(orderId) else continuePay(orderId)
 													})
 											section.footerMenus.add(
 													MenuItem(
 															getString(R.string.cancel_pay), null
 													) {
-														cancelPay(orderId)
+														cancelPay(orderId, cancelType)
 													})
 										}
 										orderSections.add(section)
@@ -140,21 +170,23 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 											txt == "暂停" || txt == "恢复"
 										}
 										if (actionLink != null) {
-											val onclick = actionLink.attr("onclick")
-											val regex = """(.+?)\("(.*?)","?(.*?)"?.*\)""".toRegex()
-											val match = regex.find(onclick)
+											// 锚形如 stop("id",剩余天数) / resume("id",已停天数[,type])
+											val match = rx.find(actionLink.attr("onclick"))
 											if (match != null) {
 												val serviceId = match.groups[2]?.value ?: ""
 												val leftDay = match.groups[3]?.value ?: ""
 												val isStop = match.groups[1]?.value == "stop"
+												// 站点规则：剩余有效期不足 30 天不可暂停
+												val canStop = !isStop || (leftDay.toIntOrNull() ?: 0) >= 30
 												section.footerMenus.add(
 														MenuItem(
-																actionLink.text(), null
-														) {
-															showStopOrResumeConfirmation(
-																	serviceId, isStop, leftDay
-															)
-														})
+																actionLink.text(), null,
+																enabled = canStop
+													) {
+														showStopOrResumeConfirmation(
+																serviceId, isStop, leftDay
+														)
+													})
 												section.footerMenus.add(
 														MenuItem(
 																getString(R.string.pay_fee),
@@ -162,9 +194,9 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 																enabled = isStop
 														) {
 															openPayDialog(
-																	serviceId,
-																	row[1] ?: "",
-																	row[7] ?: ""
+																serviceId,
+																cell(1) ?: "",
+																cell(7) ?: ""
 															)
 
 														})
@@ -183,7 +215,10 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 														enabled = serviceId.isNotEmpty()
 												) {
 													openPayDialog(
-															serviceId, row[1] ?: "", row[8] ?: ""
+														serviceId, cell(1) ?: "",
+														// 续费下拉的过期日期在 feeSel 的 e 属性上，
+														// 该列 td.text() 是所有选项拼接，不可直接用
+														select.attr("e")
 													)
 												})
 										statusSections.add(section)
@@ -195,6 +230,8 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 					}
 
 					2, 3, 7 -> {
+						// stop/resume/cancel 成功（响应 200 空 body）后刷新列表；
+						// cancelPay 失败也是空 body，这里无法区分，靠列表回显结果
 						reloadStatus()
 						reloadOrders()
 					}
@@ -206,7 +243,8 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 	}
 
 	fun loadOrders() {
-		_uiState.value = UiState.Loading
+		// 同时也会写 _uiState，避免与并发返回的 loadStatus/loadBills 互相覆盖成 Loading
+		if (_uiState.value != UiState.Content) _uiState.value = UiState.Loading
 		model.enqueue("netpay/c/site/orders", "", 0)
 	}
 
@@ -254,10 +292,10 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 		)
 	}
 
-	fun cancelPay(orderId: String) {
+	fun cancelPay(orderId: String, type: String = "web") {
 		model.enqueue(
 				"netpay/c/site/cancelOrder",
-				"orderId=$orderId&type=web",
+				"orderId=$orderId&type=$type",
 				"application/x-www-form-urlencoded",
 				7,
 		)
@@ -267,7 +305,8 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 		selectedServiceId = serviceId
 		_serviceName.value = service
 		_oldDateStr.value = oldOutDate
-		oldDate = LocalDate.parse(oldOutDate, formatter)
+		// bills 表是 yyyy-M-d，stopAndResumeList 表是英文格式（Dec 8, 2026），两种都要兼容
+		oldDate = parseOutDate(oldOutDate)
 		_timeIndex.value = -1
 		_fee.value = 0
 		_newOutDateStr.value = ""
@@ -276,6 +315,23 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 
 	fun closePayDialog() {
 		_showPayDialog.value = false
+	}
+
+	/**
+	 * 兼容站点两种过期日期格式：bills 表 yyyy-M-d（2026-12-08）、
+	 * stopAndResumeList 表英文格式（Dec 8, 2026）。
+	 * 解析失败返回 null，弹窗内不显示预估到期日。
+	 */
+	private fun parseOutDate(text: String): LocalDate? = try {
+		LocalDate.parse(text.trim(), formatter)
+	} catch (_: DateTimeParseException) {
+		try {
+			// MMM d, yyyy 英文 locale，站点对未暂停服务渲染的就是这个
+			DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)
+				.parse(text.trim(), LocalDate::from)
+		} catch (_: DateTimeParseException) {
+			null
+		}
 	}
 
 	fun selectTime(index: Int) {
@@ -308,30 +364,89 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 					}
 
 					override fun onResponse(call: Call, response: Response) {
-						val text = response.body.string()
-						try {
-							val json = JSONObject.parse(text)
-							viewModelScope.launch {
-								if (!json.getBoolean("success")) {
-									toast(R.string.order_fail)
-								} else {
-									toast(R.string.order_success)
-									loadOrders()
-								}
-							}
-						} catch (_: JSONException) {
-							val data = JSONObject()
-							parse(text).select("input").forEach {
-								data[it.attr("name")] = it.attr("value")
-							}
-							viewModelScope.launch {
-								toast(R.string.order_success)
-								gotoWechat(data)
-							}
+						handleOrderResponse(response.body.string()) { action, data ->
+							// 下单成功：新订单已是未付款状态，刷新列表并跳支付网关
+							reloadOrders()
+							gotoPay(action, data)
 						}
 					}
 				},
 		)
+	}
+
+	/**
+	 * 提交支付网关表单：按表单 action 跳转（网银单 → fee.sysu.edu.cn，
+	 * 校内转账单 → cwxt.sysu.edu.cn），字段值 URL 编码后拼成表单 body。
+	 */
+	private fun gotoPay(action: String, data: JSONObject) {
+		val body = data.entries.joinToString("&") { (key, value) ->
+			"${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value as? String ?: "", "UTF-8")}"
+		}
+		OkHttpClient.Builder().followRedirects(false).build().newCall(
+				model.http.generateRequest(
+						action,
+						body,
+						"application/x-www-form-urlencoded",
+				).build(),
+		).enqueue(object : Callback {
+			override fun onFailure(call: Call, e: IOException) {
+				model.toast(R.string.no_net_connected)
+			}
+
+			override fun onResponse(call: Call, response: Response) {
+				val location = response.header("Location")
+				if (!location.isNullOrEmpty()) {
+					// Location 可能是相对路径（如 /cashier/...），需要基于 action 解析成绝对 URL
+					val target = try {
+						URL(URL(action), location).toString()
+					} catch (_: IOException) {
+						location
+					}
+					viewModelScope.launch {
+						model.contextUtil.copy("", target)
+						val intent = Intent.createChooser(
+								Intent(Intent.ACTION_SEND).setType("text/plain")
+									.putExtra(Intent.EXTRA_TEXT, target)
+									.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.recharge))
+									.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+								getString(R.string.share),
+						)
+						if (intent.resolveActivity(application.packageManager) != null) {
+							intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+							application.startActivity(intent)
+						}
+					}
+				}
+			}
+		})
+	}
+
+	/**
+	 * 订单/续费接口响应的统一处理：netpay 返回两段拼接（用户JSON + ====分隔线 + 表单HTML）。
+	 * 未付款成功时第二段是跳支付网关的 <form>，取表单 action 与 hidden 字段后交给 onForm；
+	 * 失败时没有分隔线，整段是 {"success":false,...} 错误 JSON。
+	 */
+	private fun handleOrderResponse(text: String, onForm: (String, JSONObject) -> Unit) {
+		val sep = text.indexOf("==============================")
+		if (sep < 0) {
+			// 无分隔线：整段是错误 JSON（如参数不合法/会话过期）
+			var failed = true
+			try {
+				failed = JSONObject.parse(text).getBoolean("success") == false
+			} catch (_: JSONException) {
+			}
+			viewModelScope.launch { if (failed) toast(R.string.order_fail) }
+			return
+		}
+		val form = parse(text.substring(sep + 30))
+		val formEl = form.selectFirst("form")
+		if (formEl == null) {
+			viewModelScope.launch { toast(R.string.order_fail) }
+			return
+		}
+		val data = JSONObject()
+		form.select("input").forEach { data[it.attr("name")] = it.attr("value") }
+		onForm(formEl.attr("action"), data)
 	}
 
 	fun continuePay(orderId: String) {
@@ -345,26 +460,28 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 					}
 
 					override fun onResponse(call: Call, response: Response) {
-						val text = response.body.string()
-						println(text)
-						try {
-							val json = JSONObject.parse(text)
-							if (!json.getBoolean("success")) {
-								viewModelScope.launch { toast(R.string.order_fail) }
-							} else {
-								viewModelScope.launch {
-									toast(R.string.order_success)
-								}
-							}
-						} catch (_: JSONException) {
-							val data = JSONObject()
-							parse(text).select("input").forEach {
-								data[it.attr("name")] = it.attr("value")
-							}
-							viewModelScope.launch {
-								toast(R.string.order_success)
-								gotoWechat(data)
-							}
+						handleOrderResponse(response.body.string()) { action, data ->
+							gotoPay(action, data)
+						}
+					}
+				},
+		)
+	}
+
+	/** 校内转账（financial）未付款订单的继续支付 */
+	fun continuePay2(orderId: String) {
+		model.call(
+				"netpay/c/site/continueToPay2",
+				"out_trade_no=$orderId",
+				"application/x-www-form-urlencoded",
+				object : Callback {
+					override fun onFailure(call: Call, e: IOException) {
+						model.toast(R.string.no_net_connected)
+					}
+
+					override fun onResponse(call: Call, response: Response) {
+						handleOrderResponse(response.body.string()) { action, data ->
+							gotoPay(action, data)
 						}
 					}
 				},
@@ -392,44 +509,6 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 		_snackbarMessage.value = null
 		_snackbarActionLabel.value = null
 		_snackbarAction.value = null
-	}
-
-	private fun gotoWechat(data: JSONObject) {
-		val info = StringBuilder()
-		data.forEach { (key, value) ->
-			info.append(key).append("=").append(value).append("&")
-		}
-		OkHttpClient.Builder().followRedirects(false).build().newCall(
-				model.http.generateRequest(
-						"https://fee.sysu.edu.cn/gateway/unifiedorder/pagepay",
-						"$info",
-						"application/x-www-form-urlencoded",
-				).build(),
-		).enqueue(object : Callback {
-			override fun onFailure(call: Call, e: IOException) {
-				model.toast(R.string.no_net_connected)
-			}
-
-			override fun onResponse(call: Call, response: Response) {
-				val location = response.header("Location")
-				if (!location.isNullOrEmpty()) {
-					viewModelScope.launch {
-						model.contextUtil.copy("", location)
-						val intent = Intent.createChooser(
-								Intent(Intent.ACTION_SEND).setType("text/plain")
-									.putExtra(Intent.EXTRA_TEXT, location)
-									.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.recharge))
-									.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-								getString(R.string.share),
-						)
-						if (intent.resolveActivity(application.packageManager) != null) {
-							intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-							application.startActivity(intent)
-						}
-					}
-				}
-			}
-		})
 	}
 
 	private fun getSection(

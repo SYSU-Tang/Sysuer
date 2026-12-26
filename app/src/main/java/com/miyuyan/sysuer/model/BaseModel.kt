@@ -670,7 +670,7 @@ abstract class BaseModel(context: Context) {
 	 * 需在协程中调用；若等待可能长时间无响应（登录被用户取消等），请在外层配合
 	 * [kotlinx.coroutines.withTimeout] 使用。
 	 */
-	suspend fun executeAndWait(request: Request, requestCode: Int): JSONObject? =
+	suspend fun executeAndWait(request: Request, requestCode: Int): JSONObject =
 		coroutineScope {
 			val pending = async { message.first { (c, _) -> c == requestCode } }
 			val direct = withContext(Dispatchers.IO) { execute(request, requestCode) }

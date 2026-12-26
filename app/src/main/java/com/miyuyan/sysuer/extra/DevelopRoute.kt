@@ -17,7 +17,6 @@ import com.miyuyan.preference.SwitchPreference
 import com.miyuyan.preference.ItemPreference
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.academic.ComposeCalendarDemoActivity
-import com.miyuyan.sysuer.nav.Developer
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.preference.SettingPreference
 import com.miyuyan.sysuer.view.ActivityPager

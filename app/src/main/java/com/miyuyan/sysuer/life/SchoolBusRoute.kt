@@ -15,17 +15,15 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,6 +51,8 @@ import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
 import kotlinx.coroutines.launch
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 
 /**
  * 校车班车:顶栏为工作日/假日切换、公告与线路跳转,按行驶方向分页展示各班次卡片
@@ -124,20 +124,16 @@ fun SchoolBusRoute(
 			}
 		}
 	}
-	if (noticeVisible) AlertDialog(
-			onDismissRequest = { noticeVisible = false },
-			title = { Text(stringResource(R.string.notice)) },
-			text = {
-				SelectionContainer {
-					Text(notice, modifier = Modifier.verticalScroll(rememberScrollState()))
-				}
-			},
-			confirmButton = {
-				TextButton(onClick = { noticeVisible = false }) {
-					Text(stringResource(R.string.confirm))
-				}
-			},
-	)
+	if (noticeVisible) DesignAlertDialog(
+		title = stringResource(R.string.notice),
+		onDismissRequest = { noticeVisible = false },
+		confirmText = stringResource(R.string.confirm),
+		onConfirm = { noticeVisible = false },
+	) {
+		SelectionContainer {
+			Text(notice, modifier = Modifier.bottomSheetVerticalScroll())
+		}
+	}
 }
 
 @Composable
@@ -160,64 +156,38 @@ private fun SchoolBusHeader(
 			horizontalArrangement = Arrangement.SpaceEvenly,
 			verticalAlignment = Alignment.CenterVertically
 	) {
-		SingleChoiceSegmentedButtonRow {
-			SegmentedButton(
-					modifier = Modifier.width(IntrinsicSize.Max),
-					selected = day,
-					onClick = { onDayChange(true) },
-					contentPadding = PaddingValues(
-							start = 8.dp,
-							top = ButtonDefaults.ContentPadding.calculateTopPadding(),
-							end = 8.dp,
-							bottom = ButtonDefaults.ContentPadding.calculateBottomPadding(),
-					),
-					shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-			) {
-				Text(stringResource(R.string.workday))
-			}
-			SegmentedButton(
-					modifier = Modifier.width(IntrinsicSize.Max),
-					selected = !day,
-					contentPadding = PaddingValues(
-							start = 8.dp,
-							top = ButtonDefaults.ContentPadding.calculateTopPadding(),
-							end = 8.dp,
-							bottom = ButtonDefaults.ContentPadding.calculateBottomPadding(),
-					),
-					onClick = { onDayChange(false) },
-					shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-			) {
-				Text(stringResource(R.string.holiday))
-			}
-		}
+		DesignSegmentedControl(
+			labels = listOf(stringResource(R.string.workday), stringResource(R.string.holiday)),
+			selectedIndex = if (day) 0 else 1,
+			onSelected = { onDayChange(it == 0) },
+			small = true,
+		)
 		ExposedDropdownMenuBox(
 				expanded = expanded,
 				onExpandedChange = onExpandedChange,
 		) {
-			OutlinedTextField(
+			DesignOutlinedTextField(
 					modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
 					value = options.getOrElse(selected) { "" },
 					onValueChange = {},
 					readOnly = true,
 					singleLine = true,
 					label = { Text(stringResource(R.string.route)) },
+					labelText = stringResource(R.string.route),
 					trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
 					colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
 			)
-			ExposedDropdownMenu(
-					expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
-				options.forEachIndexed { index, option ->
-					DropdownMenuItem(
-							modifier = Modifier.background(if (index == selected) Color.LightGray else Color.Transparent),
-							text = { Text(option) },
-							onClick = {
-								onSelect(index)
-								onExpandedChange(false)
-							},
-							contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
+			DesignPopupMenu(
+				expanded = expanded,
+				onDismissRequest = { onExpandedChange(false) },
+				items = options.mapIndexed { index, option ->
+					DesignMenuItem(
+						text = option,
+						selected = index == selected,
+						onClick = { onSelect(index) },
 					)
-				}
-			}
+				},
+			)
 		}
 	}
 }

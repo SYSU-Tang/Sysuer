@@ -11,7 +11,7 @@ class PreferenceViewModel(application: Application) : AndroidViewModel(applicati
 	val dashboardLiveData: MutableLiveData<MutableSet<String?>> =
 		MutableLiveData()
 
-	val theme: String?
+	val theme: String
 		get() = settingPreference.theme
 
 	init {
@@ -21,11 +21,11 @@ class PreferenceViewModel(application: Application) : AndroidViewModel(applicati
 
 	val dashboard: MutableSet<String?>
 		get() = settingPreference.dashboard.map { it as String? }.toMutableSet()
-	val home: String?
+	val home: String
 		get() = settingPreference.home
-	val language: String?
+	val language: String
 		get() = settingPreference.language
-	val qrcode: String?
+	val qrcode: String
 		get() = settingPreference.qrCode
 	var isAgree: Boolean
 		get() = settingPreference.isAgree

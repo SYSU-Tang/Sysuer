@@ -13,7 +13,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,6 +29,7 @@ import com.miyuyan.sysuer.view.UiState.Empty
 import com.miyuyan.sysuer.view.UiState.Error
 import com.miyuyan.sysuer.view.UiState.LoadMore
 import com.miyuyan.sysuer.view.UiState.Loading
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -137,7 +137,7 @@ private fun ErrorView(
 				style = MaterialTheme.typography.displaySmall
 		)
 		onRetry?.let {
-			OutlinedButton(
+			DesignOutlinedButton(
 					onClick = it, shapes = ButtonDefaults.shapes()
 			) {
 				Text(stringResource(R.string.retry))

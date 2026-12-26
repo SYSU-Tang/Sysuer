@@ -1,0 +1,1702 @@
+package com.miyuyan.sysuer.theme.design
+
+import android.os.Build
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonElevation
+import androidx.compose.material3.ButtonShapes
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ChipColors
+import androidx.compose.material3.ChipElevation
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SelectableChipColors
+import androidx.compose.material3.SelectableChipElevation
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.itos.coui.button.Button as CouiButton
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
+import com.itos.coui.checkbox.Checkbox as CouiCheckbox
+import com.itos.coui.backdrop.CouiBackdrop
+import com.itos.coui.backdrop.couiBackdrop
+import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.effect.couiButtonFeedback
+import com.itos.coui.floatingtoolbar.CouiFloatingToolbarItem
+import com.itos.coui.floatingtoolbar.FloatingToolbar as CouiFloatingToolbar
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Divider as CouiDivider
+import com.itos.coui.picker.CouiPickerDefaults
+import com.itos.coui.picker.WheelPicker as CouiWheelPicker
+import com.itos.coui.radiobutton.RadioButton as CouiRadioButton
+import com.itos.coui.segmentbutton.SegmentedControl as CouiSegmentedControl
+import com.itos.coui.shape.CouiCapsuleShape
+import com.itos.coui.sheet.BottomSheet as CouiBottomSheet
+import com.itos.coui.slider.Slider as CouiSlider
+import com.itos.coui.textfield.CouiTextFieldDefaults
+import com.itos.coui.textfield.UnderlinedTextField as CouiUnderlinedTextField
+import com.itos.coui.theme.CouiTheme
+import com.miyuyan.preference.WheelPicker as PreferenceWheelPicker
+import com.miyuyan.sysuer.theme.LocalUiStyle
+import com.miyuyan.sysuer.theme.UiStyle
+import com.miyuyan.sysuer.view.MenuItem
+import top.yukonga.miuix.kmp.basic.Button as MiuixButton
+import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
+import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator as MiuixCircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixHorizontalDivider
+import top.yukonga.miuix.kmp.basic.NumberPicker as MiuixNumberPicker
+import top.yukonga.miuix.kmp.basic.RadioButton as MiuixRadioButton
+import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
+import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
+import top.yukonga.miuix.kmp.basic.VerticalDivider as MiuixVerticalDivider
+import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar as MiuixGlassFloatingToolbar
+import top.yukonga.miuix.kmp.glass.GlassTextField as MiuixGlassTextField
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
+
+// ==================== TextField / OutlinedTextField ====================
+
+@Composable
+fun DesignOutlinedTextField(
+	value: String,
+	onValueChange: (String) -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	readOnly: Boolean = false,
+	textStyle: TextStyle = LocalTextStyle.current,
+	label: (@Composable () -> Unit)? = null,
+	labelText: String? = null,
+	placeholder: (@Composable () -> Unit)? = null,
+	placeholderText: String? = null,
+	leadingIcon: (@Composable () -> Unit)? = null,
+	trailingIcon: (@Composable () -> Unit)? = null,
+	prefix: (@Composable () -> Unit)? = null,
+	suffix: (@Composable () -> Unit)? = null,
+	supportingText: (@Composable () -> Unit)? = null,
+	isError: Boolean = false,
+	visualTransformation: VisualTransformation = VisualTransformation.None,
+	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+	keyboardActions: KeyboardActions = KeyboardActions.Default,
+	singleLine: Boolean = false,
+	maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+	minLines: Int = 1,
+	interactionSource: MutableInteractionSource? = null,
+	shape: Shape = OutlinedTextFieldDefaults.shape,
+	colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			val resolvedLabel = labelText ?: placeholderText ?: ""
+			Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+				@Suppress("DEPRECATION")
+				MiuixGlassTextField(
+					value = value,
+					onValueChange = onValueChange,
+					modifier = Modifier.fillMaxWidth(),
+					label = resolvedLabel,
+					useLabelAsPlaceholder = labelText == null && placeholderText != null,
+					enabled = enabled,
+					readOnly = readOnly,
+					singleLine = singleLine,
+					minLines = minLines,
+					maxLines = if (singleLine) 1 else maxLines.coerceAtLeast(minLines),
+					leadingIcon = leadingIcon,
+					trailingIcon = trailingIcon ?: suffix,
+					keyboardOptions = keyboardOptions,
+					keyboardActions = keyboardActions,
+					visualTransformation = visualTransformation,
+					interactionSource = interactionSource,
+				)
+				supportingText?.let {
+					CompositionLocalProvider(
+						LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary,
+						LocalTextStyle provides MiuixTheme.textStyles.footnote1,
+					) { it() }
+				}
+			}
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+				val dark = CouiTheme.isDark
+				val baseColors = CouiTextFieldDefaults.underlinedColors(dark)
+				val resolvedColors = if (isError) {
+					baseColors.copy(indicator = baseColors.errorCounter, focusedIndicator = baseColors.errorCounter)
+				} else baseColors
+				val resolvedLeading: (@Composable () -> Unit)? = when {
+					leadingIcon != null && prefix != null -> {
+						{
+							Row(
+								verticalAlignment = Alignment.CenterVertically,
+								horizontalArrangement = Arrangement.spacedBy(4.dp),
+							) {
+								leadingIcon()
+								prefix()
+							}
+						}
+					}
+					prefix != null -> prefix
+					else -> leadingIcon
+				}
+				CouiUnderlinedTextField(
+					value = value,
+					onValueChange = onValueChange,
+					modifier = Modifier.fillMaxWidth(),
+					enabled = enabled,
+					readOnly = readOnly,
+					clearable = !readOnly && enabled,
+					minLines = if (singleLine) 1 else minLines,
+					maxLines = if (singleLine) 1 else maxLines.coerceAtLeast(minLines),
+					keyboardOptions = keyboardOptions,
+					keyboardActions = keyboardActions,
+					visualTransformation = visualTransformation,
+					interactionSource = interactionSource,
+					colors = resolvedColors,
+					title = labelText,
+					placeholder = placeholderText ?: labelText,
+					leading = resolvedLeading,
+					trailing = trailingIcon ?: suffix,
+				)
+				supportingText?.let {
+					CompositionLocalProvider(
+						LocalContentColor provides CouiTheme.colorScheme.onSurfaceVariant,
+						LocalTextStyle provides MaterialTheme.typography.labelSmall,
+					) { it() }
+				}
+			}
+		} else {
+			OutlinedTextField(
+				value = value,
+				onValueChange = onValueChange,
+				modifier = modifier,
+				enabled = enabled,
+				readOnly = readOnly,
+				textStyle = textStyle,
+				label = label,
+				placeholder = placeholder,
+				leadingIcon = leadingIcon,
+				trailingIcon = trailingIcon,
+				prefix = prefix,
+				suffix = suffix,
+				supportingText = supportingText,
+				isError = isError,
+				visualTransformation = visualTransformation,
+				keyboardOptions = keyboardOptions,
+				keyboardActions = keyboardActions,
+				singleLine = singleLine,
+				maxLines = maxLines,
+				minLines = minLines,
+				interactionSource = interactionSource,
+				shape = shape,
+				colors = colors,
+			)
+		}
+
+		else -> OutlinedTextField(
+			value = value,
+			onValueChange = onValueChange,
+			modifier = modifier,
+			enabled = enabled,
+			readOnly = readOnly,
+			textStyle = textStyle,
+			label = label,
+			placeholder = placeholder,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			prefix = prefix,
+			suffix = suffix,
+			supportingText = supportingText,
+			isError = isError,
+			visualTransformation = visualTransformation,
+			keyboardOptions = keyboardOptions,
+			keyboardActions = keyboardActions,
+			singleLine = singleLine,
+			maxLines = maxLines,
+			minLines = minLines,
+			interactionSource = interactionSource,
+			shape = shape,
+			colors = colors,
+		)
+	}
+}
+
+@Composable
+fun DesignOutlinedTextField(
+	value: TextFieldValue,
+	onValueChange: (TextFieldValue) -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	readOnly: Boolean = false,
+	textStyle: TextStyle = LocalTextStyle.current,
+	label: (@Composable () -> Unit)? = null,
+	labelText: String? = null,
+	placeholder: (@Composable () -> Unit)? = null,
+	placeholderText: String? = null,
+	leadingIcon: (@Composable () -> Unit)? = null,
+	trailingIcon: (@Composable () -> Unit)? = null,
+	prefix: (@Composable () -> Unit)? = null,
+	suffix: (@Composable () -> Unit)? = null,
+	supportingText: (@Composable () -> Unit)? = null,
+	isError: Boolean = false,
+	visualTransformation: VisualTransformation = VisualTransformation.None,
+	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+	keyboardActions: KeyboardActions = KeyboardActions.Default,
+	singleLine: Boolean = false,
+	maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+	minLines: Int = 1,
+	interactionSource: MutableInteractionSource? = null,
+	shape: Shape = OutlinedTextFieldDefaults.shape,
+	colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX, UiStyle.COUI -> DesignOutlinedTextField(
+			value = value.text,
+			onValueChange = { onValueChange(value.copy(text = it)) },
+			modifier = modifier,
+			enabled = enabled,
+			readOnly = readOnly,
+			textStyle = textStyle,
+			label = label,
+			labelText = labelText,
+			placeholder = placeholder,
+			placeholderText = placeholderText,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			prefix = prefix,
+			suffix = suffix,
+			supportingText = supportingText,
+			isError = isError,
+			visualTransformation = visualTransformation,
+			keyboardOptions = keyboardOptions,
+			keyboardActions = keyboardActions,
+			singleLine = singleLine,
+			maxLines = maxLines,
+			minLines = minLines,
+			interactionSource = interactionSource,
+			shape = shape,
+			colors = colors,
+		)
+
+		else -> OutlinedTextField(
+			value = value,
+			onValueChange = onValueChange,
+			modifier = modifier,
+			enabled = enabled,
+			readOnly = readOnly,
+			textStyle = textStyle,
+			label = label,
+			placeholder = placeholder,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			prefix = prefix,
+			suffix = suffix,
+			supportingText = supportingText,
+			isError = isError,
+			visualTransformation = visualTransformation,
+			keyboardOptions = keyboardOptions,
+			keyboardActions = keyboardActions,
+			singleLine = singleLine,
+			maxLines = maxLines,
+			minLines = minLines,
+			interactionSource = interactionSource,
+			shape = shape,
+			colors = colors,
+		)
+	}
+}
+
+@Composable
+fun DesignTextField(
+	value: String,
+	onValueChange: (String) -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	readOnly: Boolean = false,
+	textStyle: TextStyle = LocalTextStyle.current,
+	label: (@Composable () -> Unit)? = null,
+	labelText: String? = null,
+	placeholder: (@Composable () -> Unit)? = null,
+	placeholderText: String? = null,
+	leadingIcon: (@Composable () -> Unit)? = null,
+	trailingIcon: (@Composable () -> Unit)? = null,
+	supportingText: (@Composable () -> Unit)? = null,
+	isError: Boolean = false,
+	visualTransformation: VisualTransformation = VisualTransformation.None,
+	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+	keyboardActions: KeyboardActions = KeyboardActions.Default,
+	singleLine: Boolean = false,
+	maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
+	minLines: Int = 1,
+	interactionSource: MutableInteractionSource? = null,
+	shape: Shape = TextFieldDefaults.shape,
+	colors: TextFieldColors = TextFieldDefaults.colors(),
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX, UiStyle.COUI -> DesignOutlinedTextField(
+			value = value,
+			onValueChange = onValueChange,
+			modifier = modifier,
+			enabled = enabled,
+			readOnly = readOnly,
+			textStyle = textStyle,
+			label = label,
+			labelText = labelText,
+			placeholder = placeholder,
+			placeholderText = placeholderText,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			supportingText = supportingText,
+			isError = isError,
+			visualTransformation = visualTransformation,
+			keyboardOptions = keyboardOptions,
+			keyboardActions = keyboardActions,
+			singleLine = singleLine,
+			maxLines = maxLines,
+			minLines = minLines,
+			interactionSource = interactionSource,
+			shape = shape,
+			colors = colors,
+		)
+
+		else -> TextField(
+			value = value,
+			onValueChange = onValueChange,
+			modifier = modifier,
+			enabled = enabled,
+			readOnly = readOnly,
+			textStyle = textStyle,
+			label = label,
+			placeholder = placeholder,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			supportingText = supportingText,
+			isError = isError,
+			visualTransformation = visualTransformation,
+			keyboardOptions = keyboardOptions,
+			keyboardActions = keyboardActions,
+			singleLine = singleLine,
+			maxLines = maxLines,
+			minLines = minLines,
+			interactionSource = interactionSource,
+			shape = shape,
+			colors = colors,
+		)
+	}
+}
+
+// ==================== RadioButton / Checkbox / Slider ====================
+
+@Composable
+fun DesignRadioButton(
+	selected: Boolean,
+	onClick: (() -> Unit)?,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> Box(
+			modifier = modifier
+				.clip(CircleShape)
+				.padding(4.dp),
+			contentAlignment = Alignment.Center,
+		) {
+			MiuixRadioButton(
+				selected = selected,
+				onClick = onClick,
+				enabled = enabled,
+			)
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			Box(
+				modifier = modifier
+					.sizeIn(minWidth = 40.dp, minHeight = 40.dp)
+					.clip(CircleShape)
+					.then(
+						if (onClick != null) Modifier.clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
+						else Modifier
+					)
+					.padding(8.dp),
+				contentAlignment = Alignment.Center,
+			) {
+				CouiRadioButton(selected = selected, enabled = enabled)
+			}
+		} else {
+			RadioButton(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled)
+		}
+
+		else -> RadioButton(selected = selected, onClick = onClick, modifier = modifier, enabled = enabled)
+	}
+}
+
+@Composable
+fun DesignCheckbox(
+	checked: Boolean,
+	onCheckedChange: ((Boolean) -> Unit)?,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixCheckbox(
+			state = if (checked) ToggleableState.On else ToggleableState.Off,
+			onClick = onCheckedChange?.let { cb -> { cb(!checked) } },
+			modifier = modifier,
+			enabled = enabled,
+		)
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			Box(
+				modifier = modifier.then(
+					if (onCheckedChange != null) Modifier.clickable(enabled = enabled, role = Role.Checkbox) {
+						onCheckedChange(!checked)
+					} else Modifier
+				),
+				contentAlignment = Alignment.Center,
+			) {
+				CouiCheckbox(checked = checked, enabled = enabled)
+			}
+		} else {
+			Checkbox(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+		}
+
+		else -> Checkbox(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+	}
+}
+
+@Composable
+fun DesignSlider(
+	value: Float,
+	onValueChange: (Float) -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+	steps: Int = 0,
+	onValueChangeFinished: (() -> Unit)? = null,
+	colors: SliderColors = SliderDefaults.colors(),
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixSlider(
+			value = value,
+			onValueChange = onValueChange,
+			modifier = modifier,
+			enabled = enabled,
+			valueRange = valueRange,
+			steps = steps,
+			onValueChangeFinished = onValueChangeFinished,
+		)
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiSlider(
+				value = value,
+				onValueChange = onValueChange,
+				modifier = modifier,
+				valueRange = valueRange,
+				steps = steps,
+				enabled = enabled,
+				onValueChangeFinished = { onValueChangeFinished?.invoke() },
+			)
+		} else {
+			Slider(
+				value = value,
+				onValueChange = onValueChange,
+				modifier = modifier,
+				enabled = enabled,
+				valueRange = valueRange,
+				steps = steps,
+				onValueChangeFinished = onValueChangeFinished,
+				colors = colors,
+			)
+		}
+
+		else -> Slider(
+			value = value,
+			onValueChange = onValueChange,
+			modifier = modifier,
+			enabled = enabled,
+			valueRange = valueRange,
+			steps = steps,
+			onValueChangeFinished = onValueChangeFinished,
+			colors = colors,
+		)
+	}
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DesignSlider(
+	state: SliderState,
+	onValueChange: (Float) -> Unit = { state.value = it },
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	onValueChangeFinished: (() -> Unit)? = null,
+	colors: SliderColors = SliderDefaults.colors(),
+	interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+	thumb: @Composable (SliderState) -> Unit = {
+		SliderDefaults.Thumb(
+			interactionSource = interactionSource,
+			colors = colors,
+			enabled = enabled,
+		)
+	},
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixSlider(
+			value = state.value,
+			onValueChange = {
+				state.value = it
+				onValueChange(it)
+			},
+			modifier = modifier,
+			enabled = enabled,
+			valueRange = state.trackRange,
+			steps = state.steps,
+			onValueChangeFinished = onValueChangeFinished,
+		)
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiSlider(
+				value = state.value,
+				onValueChange = {
+					state.value = it
+					onValueChange(it)
+				},
+				modifier = modifier,
+				valueRange = state.trackRange,
+				steps = state.steps,
+				enabled = enabled,
+				onValueChangeFinished = { onValueChangeFinished?.invoke() },
+			)
+		} else {
+			Slider(
+				state = state,
+				onValueChange = onValueChange,
+				modifier = modifier,
+				enabled = enabled,
+				onValueChangeFinished = onValueChangeFinished,
+				colors = colors,
+				interactionSource = interactionSource,
+				thumb = thumb,
+			)
+		}
+
+		else -> Slider(
+			state = state,
+			onValueChange = onValueChange,
+			modifier = modifier,
+			enabled = enabled,
+			onValueChangeFinished = onValueChangeFinished,
+			colors = colors,
+			interactionSource = interactionSource,
+			thumb = thumb,
+		)
+	}
+}
+
+// ==================== WheelPicker / NumberPicker ====================
+
+@Composable
+fun DesignWheelPicker(
+	entries: List<String>,
+	selectedIndex: Int,
+	onSelected: (Int) -> Unit,
+	modifier: Modifier = Modifier,
+	visibleCount: Int = 3,
+	label: String = "",
+) {
+	if (entries.isEmpty()) return
+	val safeIndex = selectedIndex.coerceIn(entries.indices)
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixNumberPicker(
+			value = safeIndex,
+			onValueChange = onSelected,
+			modifier = modifier,
+			range = entries.indices,
+			label = { entries.getOrElse(it) { "" } },
+			visibleItemCount = visibleCount,
+		)
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiWheelPicker(
+				modifier = modifier.widthIn(min = CouiPickerDefaults.columnWidth),
+				value = safeIndex,
+				onValueChange = onSelected,
+				valueRange = entries.indices,
+				label = label,
+				wrap = false,
+				colors = CouiPickerDefaults.wheelColors(dark = CouiTheme.isDark),
+				formatter = { entries.getOrElse(it) { "" } },
+			)
+		} else {
+			PreferenceWheelPicker(
+				entries = entries,
+				selectedIndex = safeIndex,
+				onSelected = onSelected,
+				modifier = modifier,
+				visibleCount = visibleCount,
+			)
+		}
+
+		else -> PreferenceWheelPicker(
+			entries = entries,
+			selectedIndex = safeIndex,
+			onSelected = onSelected,
+			modifier = modifier,
+			visibleCount = visibleCount,
+		)
+	}
+}
+
+// ==================== Progress Indicators ====================
+
+@Composable
+fun DesignCircularProgressIndicator(
+	modifier: Modifier = Modifier,
+	progress: (() -> Float)? = null,
+	color: Color = ProgressIndicatorDefaults.circularColor,
+	trackColor: Color = ProgressIndicatorDefaults.circularDeterminateTrackColor,
+	strokeWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
+	strokeCap: StrokeCap = ProgressIndicatorDefaults.CircularDeterminateStrokeCap,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> if (progress != null) {
+			MiuixCircularProgressIndicator(
+				progress = progress,
+				modifier = modifier,
+				strokeWidth = strokeWidth,
+			)
+		} else {
+			MiuixCircularProgressIndicator(
+				modifier = modifier,
+				strokeWidth = strokeWidth,
+			)
+		}
+
+		else -> if (progress != null) {
+			CircularProgressIndicator(
+				progress = progress,
+				modifier = modifier,
+				color = color,
+				trackColor = trackColor,
+				strokeWidth = strokeWidth,
+				strokeCap = strokeCap,
+			)
+		} else {
+			CircularProgressIndicator(
+				modifier = modifier,
+				color = color,
+				strokeWidth = strokeWidth,
+				strokeCap = strokeCap,
+			)
+		}
+	}
+}
+
+// ==================== Dividers ====================
+
+@Composable
+fun DesignHorizontalDivider(
+	modifier: Modifier = Modifier,
+	thickness: Dp = 1.dp,
+	color: Color = MaterialTheme.colorScheme.outlineVariant,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixHorizontalDivider(modifier = modifier, thickness = thickness)
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiDivider(modifier = modifier, startIndent = 0.dp, endIndent = 0.dp)
+		} else {
+			HorizontalDivider(modifier = modifier, thickness = thickness, color = color)
+		}
+
+		else -> HorizontalDivider(modifier = modifier, thickness = thickness, color = color)
+	}
+}
+
+@Composable
+fun DesignVerticalDivider(
+	modifier: Modifier = Modifier,
+	thickness: Dp = 1.dp,
+	color: Color = MaterialTheme.colorScheme.outlineVariant,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixVerticalDivider(modifier = modifier, thickness = thickness)
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			Box(
+				modifier = modifier
+					.fillMaxHeight()
+					.width(thickness)
+					.background(CouiTheme.colorScheme.outlineVariant)
+			)
+		} else {
+			VerticalDivider(modifier = modifier, thickness = thickness, color = color)
+		}
+
+		else -> VerticalDivider(modifier = modifier, thickness = thickness, color = color)
+	}
+}
+
+// ==================== ModalBottomSheet ====================
+
+/**
+ * 标记当前 [DesignBottomSheet] 外层容器是否已提供垂直滚动（例如 `CouiBottomSheet` 内置 `verticalScroll`），
+ * 避免子内容重复嵌套 `verticalScroll` 或 `LazyColumn`/`LazyVerticalGrid` 触发无限高度约束崩溃。
+ */
+val LocalBottomSheetProvidesScroll = compositionLocalOf { false }
+
+/**
+ * 底部弹层内的垂直滚动修饰符：若外层弹层已自带滚动（COUI），则直接透传避免嵌套崩溃；
+ * 否则启用 [verticalScroll] 保证 Material 3 / Miuix 长内容可正常滚动。
+ */
+@Composable
+fun Modifier.bottomSheetVerticalScroll(): Modifier =
+	if (LocalBottomSheetProvidesScroll.current) this
+	else this.verticalScroll(rememberScrollState())
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DesignBottomSheet(
+	onDismissRequest: () -> Unit,
+	modifier: Modifier = Modifier,
+	sheetState: SheetState = rememberModalBottomSheetState(),
+	dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle() },
+	content: @Composable ColumnScope.() -> Unit,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			WindowBottomSheet(
+				show = true,
+				modifier = modifier,
+				onDismissRequest = onDismissRequest,
+			) {
+				CompositionLocalProvider(
+					LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+				) {
+					Column(modifier = Modifier.fillMaxWidth(), content = content)
+				}
+			}
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val visibleState = remember { mutableStateOf(true) }
+			LaunchedEffect(visibleState.value) {
+				if (!visibleState.value) onDismissRequest()
+			}
+			CouiBottomSheet(
+				visible = visibleState,
+				modifier = modifier,
+				onDismissRequest = onDismissRequest,
+				showDragHandle = dragHandle != null,
+			) {
+				CompositionLocalProvider(
+					LocalBottomSheetProvidesScroll provides true,
+					LocalContentColor provides CouiTheme.colorScheme.onSurface,
+				) {
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(bottom = 16.dp),
+						content = content,
+					)
+				}
+			}
+		} else {
+			ModalBottomSheet(
+				onDismissRequest = onDismissRequest,
+				modifier = modifier,
+				sheetState = sheetState,
+				dragHandle = dragHandle,
+				content = content,
+			)
+		}
+
+		else -> ModalBottomSheet(
+			onDismissRequest = onDismissRequest,
+			modifier = modifier,
+			sheetState = sheetState,
+			dragHandle = dragHandle,
+			content = content,
+		)
+	}
+}
+
+// ==================== Buttons ====================
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun DesignButton(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	shape: Shape = ButtonDefaults.shape,
+	shapes: ButtonShapes? = null,
+	colors: ButtonColors = ButtonDefaults.buttonColors(),
+	elevation: ButtonElevation? = ButtonDefaults.buttonElevation(),
+	border: BorderStroke? = null,
+	contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+	content: @Composable RowScope.() -> Unit,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixButton(
+			onClick = onClick,
+			modifier = modifier,
+			enabled = enabled,
+			colors = MiuixButtonDefaults.buttonColorsPrimary(),
+			insideMargin = contentPadding,
+			content = {
+				CompositionLocalProvider(
+					LocalContentColor provides if (enabled) MiuixTheme.colorScheme.onPrimary
+					else MiuixTheme.colorScheme.disabledOnPrimaryButton,
+				) {
+					content()
+				}
+			},
+		)
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiButton(
+				onClick = onClick,
+				modifier = modifier,
+				enabled = enabled,
+				style = CouiButtonStyle.Primary,
+				contentPadding = contentPadding,
+				content = {
+					CompositionLocalProvider(
+						LocalContentColor provides CouiTheme.colorScheme.onAccent,
+					) {
+						content()
+					}
+				},
+			)
+		} else if (shapes != null) {
+			Button(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		} else {
+			Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		}
+
+		else -> if (shapes != null) {
+			Button(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		} else {
+			Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun DesignFilledTonalButton(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	shape: Shape = ButtonDefaults.filledTonalShape,
+	shapes: ButtonShapes? = null,
+	colors: ButtonColors = ButtonDefaults.filledTonalButtonColors(),
+	elevation: ButtonElevation? = ButtonDefaults.filledTonalButtonElevation(),
+	border: BorderStroke? = null,
+	contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+	content: @Composable RowScope.() -> Unit,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			val defaultColors = ButtonDefaults.filledTonalButtonColors()
+			val isCustom = colors.containerColor != defaultColors.containerColor && colors.containerColor != Color.Unspecified
+			val container = if (isCustom) colors.containerColor else MiuixTheme.colorScheme.tertiaryContainer
+			val contentColor = if (isCustom) colors.contentColor else MiuixTheme.colorScheme.onTertiaryContainer
+			MiuixButton(
+				onClick = onClick,
+				modifier = modifier,
+				enabled = enabled,
+				colors = MiuixButtonDefaults.buttonColors(color = container, contentColor = contentColor),
+				insideMargin = contentPadding,
+				content = {
+					CompositionLocalProvider(LocalContentColor provides contentColor) {
+						content()
+					}
+				},
+			)
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val defaultColors = ButtonDefaults.filledTonalButtonColors()
+			val isCustom = colors.containerColor != defaultColors.containerColor && colors.containerColor != Color.Unspecified
+			CouiButton(
+				onClick = onClick,
+				modifier = modifier,
+				enabled = enabled,
+				style = CouiButtonStyle.Secondary,
+				colors = if (isCustom) CouiButtonDefaults.secondaryColors().copy(
+					surface = colors.containerColor,
+					content = colors.contentColor,
+				) else CouiButtonDefaults.secondaryColors(),
+				contentPadding = contentPadding,
+				content = content,
+			)
+		} else if (shapes != null) {
+			FilledTonalButton(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		} else {
+			FilledTonalButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		}
+
+		else -> if (shapes != null) {
+			FilledTonalButton(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		} else {
+			FilledTonalButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun DesignOutlinedButton(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	shape: Shape = ButtonDefaults.outlinedShape,
+	shapes: ButtonShapes? = null,
+	colors: ButtonColors = ButtonDefaults.outlinedButtonColors(),
+	elevation: ButtonElevation? = null,
+	border: BorderStroke? = ButtonDefaults.outlinedButtonBorder(enabled),
+	contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
+	content: @Composable RowScope.() -> Unit,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixButton(
+			onClick = onClick,
+			modifier = modifier.border(
+				BorderStroke(1.dp, MiuixTheme.colorScheme.outline),
+				RoundedCornerShape(16.dp),
+			),
+			enabled = enabled,
+			colors = MiuixButtonDefaults.buttonColors(
+				color = Color.Transparent,
+				contentColor = MiuixTheme.colorScheme.onSurface,
+			),
+			insideMargin = contentPadding,
+			content = {
+				CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+					content()
+				}
+			},
+		)
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiButton(
+				onClick = onClick,
+				modifier = modifier.border(
+					BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
+					CouiCapsuleShape,
+				),
+				enabled = enabled,
+				style = CouiButtonStyle.Transparent,
+				contentPadding = contentPadding,
+				content = {
+					CompositionLocalProvider(
+						LocalContentColor provides CouiTheme.colorScheme.onSurface,
+					) {
+						content()
+					}
+				},
+			)
+		} else if (shapes != null) {
+			OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		} else {
+			OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		}
+
+		else -> if (shapes != null) {
+			OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		} else {
+			OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		}
+	}
+}
+
+// ==================== Chips ====================
+
+@Composable
+fun DesignFilterChip(
+	selected: Boolean,
+	onClick: () -> Unit,
+	label: @Composable () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	leadingIcon: (@Composable () -> Unit)? = null,
+	trailingIcon: (@Composable () -> Unit)? = null,
+	shape: Shape = FilterChipDefaults.shape,
+	colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
+	elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
+	border: BorderStroke? = FilterChipDefaults.filterChipBorder(enabled, selected),
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			val bg = if (selected) MiuixTheme.colorScheme.tertiaryContainer else MiuixTheme.colorScheme.surfaceContainerHigh
+			val fg = if (selected) MiuixTheme.colorScheme.onTertiaryContainer else MiuixTheme.colorScheme.onSurface
+			Row(
+				modifier = modifier
+					.clip(RoundedCornerShape(10.dp))
+					.background(if (enabled) bg else bg.copy(alpha = 0.5f))
+					.clickable(enabled = enabled, onClick = onClick)
+					.padding(horizontal = 12.dp, vertical = 6.dp),
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(4.dp),
+			) {
+				CompositionLocalProvider(
+					LocalContentColor provides fg,
+					LocalTextStyle provides MaterialTheme.typography.labelMedium,
+				) {
+					leadingIcon?.invoke()
+					label()
+					trailingIcon?.invoke()
+				}
+			}
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val dark = CouiTheme.isDark
+			val unselectedBg = if (dark) Color(0x1FFFFFFF) else Color(0x0D000000)
+			val selectedBg = CouiTheme.colorScheme.accent.copy(alpha = if (dark) 0.24f else 0.14f)
+				.compositeOver(CouiTheme.colorScheme.card)
+			val bg = if (selected) selectedBg else unselectedBg
+			val fg = if (selected) CouiTheme.colorScheme.accentOnSurface else CouiTheme.colorScheme.onSurface
+			Row(
+				modifier = modifier
+					.clip(CouiCapsuleShape)
+					.background(if (enabled) bg else bg.copy(alpha = 0.5f))
+					.clickable(enabled = enabled, onClick = onClick)
+					.padding(horizontal = 12.dp, vertical = 6.dp),
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(4.dp),
+			) {
+				CompositionLocalProvider(
+					LocalContentColor provides if (enabled) fg else CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+					LocalTextStyle provides MaterialTheme.typography.labelMedium,
+				) {
+					leadingIcon?.invoke()
+					label()
+					trailingIcon?.invoke()
+				}
+			}
+		} else {
+			FilterChip(selected = selected, onClick = onClick, label = label, modifier = modifier, enabled = enabled, leadingIcon = leadingIcon, trailingIcon = trailingIcon, shape = shape, colors = colors, elevation = elevation, border = border)
+		}
+
+		else -> FilterChip(
+			selected = selected,
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			shape = shape,
+			colors = colors,
+			elevation = elevation,
+			border = border,
+		)
+	}
+}
+
+@Composable
+fun DesignAssistChip(
+	onClick: () -> Unit,
+	label: @Composable () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	leadingIcon: (@Composable () -> Unit)? = null,
+	trailingIcon: (@Composable () -> Unit)? = null,
+	shape: Shape = AssistChipDefaults.shape,
+	colors: ChipColors = AssistChipDefaults.assistChipColors(),
+	elevation: ChipElevation? = AssistChipDefaults.assistChipElevation(),
+	border: BorderStroke? = AssistChipDefaults.assistChipBorder(enabled),
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX, UiStyle.COUI -> DesignFilterChip(
+			selected = false,
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+		)
+
+		else -> AssistChip(
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			shape = shape,
+			colors = colors,
+			elevation = elevation,
+			border = border,
+		)
+	}
+}
+
+// ==================== FloatingToolbar ====================
+
+/**
+ * 三风格统一的悬浮工具栏（用于评教问卷、崩溃页等底部动作条）：
+ * - Material 3：使用原生 [HorizontalFloatingToolbar]（与图片查看器一致）。
+ * - Miuix：使用圆角胶囊悬浮栏，带细边与阴影，窄屏支持横向滚动。
+ * - COUI (API 31+)：使用 [CouiCapsuleShape] 胶囊悬浮栏与 [couiButtonFeedback] 触感反馈。
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun DesignFloatingToolbar(
+	actions: List<MenuItem>,
+	modifier: Modifier = Modifier,
+	backdrop: CouiBackdrop? = null,
+) {
+	if (actions.isEmpty()) return
+	val resolvedBackdrop = backdrop ?: LocalDesignCouiBackdrop.current
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			MiuixGlassFloatingToolbar(
+				modifier = modifier,
+				shadow = null,
+			) {
+				Row(
+					modifier = Modifier
+						.horizontalScroll(rememberScrollState())
+						.padding(horizontal = 8.dp, vertical = 6.dp),
+					horizontalArrangement = Arrangement.spacedBy(4.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					actions.forEach { action ->
+						val contentColor = if (action.enabled) MiuixTheme.colorScheme.onSurface
+						else MiuixTheme.colorScheme.disabledOnSurface
+						val iconVec: ImageVector? = action.iconVector
+							?: action.iconResource?.let { ImageVector.vectorResource(it) }
+						Row(
+							modifier = Modifier
+								.clip(CircleShape)
+								.clickable(enabled = action.enabled, onClick = action.onClick)
+								.padding(horizontal = 12.dp, vertical = 8.dp),
+							verticalAlignment = Alignment.CenterVertically,
+							horizontalArrangement = Arrangement.spacedBy(6.dp),
+						) {
+							iconVec?.let {
+								Icon(
+									imageVector = it,
+									contentDescription = action.title,
+									tint = contentColor,
+									modifier = Modifier.size(18.dp),
+								)
+							}
+							action.title?.let { title ->
+								Text(
+									text = title,
+									style = MaterialTheme.typography.labelLarge,
+									color = contentColor,
+									maxLines = 1,
+									overflow = TextOverflow.Ellipsis,
+								)
+							}
+						}
+					}
+				}
+			}
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && resolvedBackdrop != null) {
+			val toolbarItems = actions.mapIndexed { idx, action ->
+				val iconVec: ImageVector = action.iconVector
+					?: action.iconResource?.let { ImageVector.vectorResource(it) }
+					?: Icons.Rounded.MoreHoriz
+				CouiFloatingToolbarItem(
+					value = idx,
+					label = action.title.orEmpty(),
+					icon = iconVec,
+					enabled = action.enabled,
+				)
+			}
+			CouiFloatingToolbar(
+				modifier = modifier,
+				items = toolbarItems,
+				backdrop = resolvedBackdrop,
+				onItemClick = { index -> actions.getOrNull(index)?.onClick?.invoke() },
+			)
+		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			Surface(
+				modifier = modifier,
+				shape = CouiCapsuleShape,
+				color = CouiTheme.colorScheme.card,
+				shadowElevation = 6.dp,
+				border = BorderStroke(0.5.dp, CouiTheme.colorScheme.outlineVariant),
+			) {
+				Row(
+					modifier = Modifier
+						.horizontalScroll(rememberScrollState())
+						.padding(horizontal = 8.dp, vertical = 6.dp),
+					horizontalArrangement = Arrangement.spacedBy(4.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					actions.forEach { action ->
+						val interactionSource = remember { MutableInteractionSource() }
+						val contentColor = if (action.enabled) CouiTheme.colorScheme.onSurface
+						else CouiTheme.colorScheme.onSurfaceVariant
+						val iconVec: ImageVector? = action.iconVector
+							?: action.iconResource?.let { ImageVector.vectorResource(it) }
+						Row(
+							modifier = Modifier
+								.clip(CouiCapsuleShape)
+								.couiButtonFeedback(CouiTheme.isDark, interactionSource, action.enabled)
+								.clickable(
+									interactionSource = interactionSource,
+									indication = null,
+									enabled = action.enabled,
+									onClick = action.onClick,
+								)
+								.padding(horizontal = 12.dp, vertical = 8.dp),
+							verticalAlignment = Alignment.CenterVertically,
+							horizontalArrangement = Arrangement.spacedBy(6.dp),
+						) {
+							iconVec?.let {
+								Icon(
+									imageVector = it,
+									contentDescription = action.title,
+									tint = contentColor,
+									modifier = Modifier.size(18.dp),
+								)
+							}
+							action.title?.let { title ->
+								Text(
+									text = title,
+									style = MaterialTheme.typography.labelLarge,
+									color = contentColor,
+									maxLines = 1,
+									overflow = TextOverflow.Ellipsis,
+								)
+							}
+						}
+					}
+				}
+			}
+		} else {
+			MaterialFloatingToolbar(actions, modifier)
+		}
+
+		else -> MaterialFloatingToolbar(actions, modifier)
+	}
+}
+
+/**
+ * 为悬浮在滚动内容上方的 [DesignFloatingToolbar] 提供独立、无递归的 COUI 玻璃采样源。
+ */
+@Composable
+fun DesignFloatingToolbarHost(
+	actions: List<MenuItem>,
+	toolbarModifier: Modifier = Modifier,
+	content: @Composable () -> Unit,
+) {
+	if (LocalUiStyle.current == UiStyle.COUI && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+		val bg = CouiTheme.colorScheme.background
+		val toolbarBackdrop = rememberCouiBackdrop {
+			drawRect(bg)
+			drawContent()
+		}
+		Box(modifier = Modifier.fillMaxSize()) {
+			Box(modifier = Modifier.fillMaxSize().couiBackdrop(toolbarBackdrop)) {
+				content()
+			}
+			DesignFloatingToolbar(
+				actions = actions,
+				modifier = toolbarModifier.align(Alignment.BottomCenter),
+				backdrop = toolbarBackdrop,
+			)
+		}
+	} else {
+		Box(modifier = Modifier.fillMaxSize()) {
+			content()
+			DesignFloatingToolbar(
+				actions = actions,
+				modifier = toolbarModifier.align(Alignment.BottomCenter),
+			)
+		}
+	}
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun MaterialFloatingToolbar(
+	actions: List<MenuItem>,
+	modifier: Modifier = Modifier,
+) {
+	HorizontalFloatingToolbar(
+		expanded = false,
+		modifier = modifier,
+	) {
+		Row(
+			modifier = Modifier.horizontalScroll(rememberScrollState()),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			actions.forEach { action ->
+				val iconVec: ImageVector? = action.iconVector
+					?: action.iconResource?.let { ImageVector.vectorResource(it) }
+				TextButton(
+					onClick = action.onClick,
+					enabled = action.enabled,
+					shapes = ButtonDefaults.shapes(),
+					contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+				) {
+					iconVec?.let {
+						Icon(
+							imageVector = it,
+							contentDescription = action.title,
+							modifier = Modifier.size(18.dp),
+						)
+						Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+					}
+					action.title?.let { title ->
+						Text(
+							text = title,
+							maxLines = 1,
+							overflow = TextOverflow.Ellipsis,
+						)
+					}
+				}
+			}
+		}
+	}
+}
+
+// ==================== SegmentedControl / SegmentedActionRow ====================
+
+/**
+ * 三风格统一单选分段控件：
+ * - Material 3：原生 [SingleChoiceSegmentedButtonRow] + [SegmentedButton]。
+ * - Miuix：原生 [MiuixTabRowWithContour]（按最长标签动态计算宽度，防止中文截断）。
+ * - COUI (API 31+)：原生 [CouiSegmentedControl]。
+ */
+@Composable
+fun DesignSegmentedControl(
+	labels: List<String>,
+	selectedIndex: Int,
+	onSelected: (Int) -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	small: Boolean = true,
+	fillMaxWidth: Boolean = false,
+) {
+	if (labels.isEmpty()) return
+	val safeIndex = selectedIndex.coerceIn(labels.indices)
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			val tabW = estimateSegmentTabWidth(labels, horizontalPadding = 22.dp)
+			val height = if (small) 36.dp else 40.dp
+			val itemSpacing = 5.dp
+			val contourPadding = 5.dp
+			if (fillMaxWidth) {
+				MiuixTabRowWithContour(
+					tabs = labels,
+					selectedTabIndex = safeIndex,
+					onTabSelected = { if (enabled) onSelected(it) },
+					minWidth = tabW,
+					maxWidth = tabW.coerceAtLeast(100.dp),
+					height = height,
+					itemSpacing = itemSpacing,
+					modifier = modifier.fillMaxWidth(),
+				)
+			} else {
+				val totalW = (tabW * labels.size + itemSpacing * (labels.size - 1) + contourPadding * 2)
+					.coerceIn(112.dp, 280.dp)
+				Box(modifier = modifier.width(totalW)) {
+					MiuixTabRowWithContour(
+						tabs = labels,
+						selectedTabIndex = safeIndex,
+						onTabSelected = { if (enabled) onSelected(it) },
+						minWidth = tabW.coerceAtMost((totalW - contourPadding * 2) / labels.size),
+						maxWidth = tabW.coerceAtLeast(60.dp),
+						height = height,
+						itemSpacing = itemSpacing,
+					)
+				}
+			}
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiSegmentedControl(
+				labels = labels,
+				selectedIndex = safeIndex,
+				onSelected = onSelected,
+				enabled = enabled,
+				small = small,
+				modifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier,
+			)
+		} else {
+			MaterialSegmentedControlFallback(labels, safeIndex, onSelected, modifier, enabled, fillMaxWidth)
+		}
+
+		else -> MaterialSegmentedControlFallback(labels, safeIndex, onSelected, modifier, enabled, fillMaxWidth)
+	}
+}
+
+@Composable
+private fun MaterialSegmentedControlFallback(
+	labels: List<String>,
+	selectedIndex: Int,
+	onSelected: (Int) -> Unit,
+	modifier: Modifier,
+	enabled: Boolean,
+	fillMaxWidth: Boolean,
+) {
+	SingleChoiceSegmentedButtonRow(
+		modifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier,
+	) {
+		labels.forEachIndexed { index, label ->
+			SegmentedButton(
+				modifier = if (fillMaxWidth) Modifier else Modifier.width(IntrinsicSize.Max),
+				selected = index == selectedIndex,
+				enabled = enabled,
+				onClick = { onSelected(index) },
+				icon = {},
+				shape = SegmentedButtonDefaults.itemShape(index = index, count = labels.size),
+			) {
+				Text(
+					text = label,
+					maxLines = 1,
+					softWrap = false,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+		}
+	}
+}
+
+data class DesignSegmentAction(
+	val onClick: () -> Unit,
+	val enabled: Boolean = true,
+	val content: @Composable () -> Unit,
+)
+
+/**
+ * 三风格统一无状态分段操作按钮组（用于所有项均为 `selected = false` 的图标/动作按钮）。
+ */
+@Composable
+fun DesignSegmentedActionRow(
+	items: List<DesignSegmentAction>,
+	modifier: Modifier = Modifier,
+	fillMaxWidth: Boolean = false,
+	contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+) {
+	if (items.isEmpty()) return
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			Row(
+				modifier = modifier
+					.then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
+					.clip(RoundedCornerShape(10.dp))
+					.background(MiuixTheme.colorScheme.secondaryContainer)
+					.height(IntrinsicSize.Min),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				items.forEachIndexed { index, action ->
+					if (index > 0) {
+						MiuixVerticalDivider(
+							modifier = Modifier
+								.fillMaxHeight()
+								.padding(vertical = 6.dp),
+						)
+					}
+					Box(
+						modifier = (if (fillMaxWidth) Modifier.weight(1f) else Modifier)
+							.clickable(enabled = action.enabled, onClick = action.onClick)
+							.padding(contentPadding),
+						contentAlignment = Alignment.Center,
+					) {
+						CompositionLocalProvider(
+							LocalContentColor provides if (action.enabled) {
+								MiuixTheme.colorScheme.onSecondaryContainer
+							} else {
+								MiuixTheme.colorScheme.disabledOnSecondaryVariant
+							}
+						) {
+							action.content()
+						}
+					}
+				}
+			}
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val dark = CouiTheme.isDark
+			Row(
+				modifier = modifier
+					.then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
+					.clip(CouiCapsuleShape)
+					.background(CouiTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+					.height(IntrinsicSize.Min),
+				verticalAlignment = Alignment.CenterVertically,
+			) {
+				items.forEachIndexed { index, action ->
+					if (index > 0) {
+						Box(
+							modifier = Modifier
+								.fillMaxHeight()
+								.padding(vertical = 8.dp)
+								.width(1.dp)
+								.background(CouiTheme.colorScheme.outlineVariant)
+						)
+					}
+					val interactionSource = remember { MutableInteractionSource() }
+					Box(
+						modifier = (if (fillMaxWidth) Modifier.weight(1f) else Modifier)
+							.couiButtonFeedback(dark, interactionSource, action.enabled)
+							.clickable(
+								interactionSource = interactionSource,
+								indication = null,
+								enabled = action.enabled,
+								onClick = action.onClick,
+							)
+							.padding(contentPadding),
+						contentAlignment = Alignment.Center,
+					) {
+						CompositionLocalProvider(
+							LocalContentColor provides if (action.enabled) {
+								CouiTheme.colorScheme.onSurface
+							} else {
+								CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+							}
+						) {
+							action.content()
+						}
+					}
+				}
+			}
+		} else {
+			MaterialSegmentedActionFallback(items, modifier, fillMaxWidth, contentPadding)
+		}
+
+		else -> MaterialSegmentedActionFallback(items, modifier, fillMaxWidth, contentPadding)
+	}
+}
+
+@Composable
+private fun MaterialSegmentedActionFallback(
+	items: List<DesignSegmentAction>,
+	modifier: Modifier,
+	fillMaxWidth: Boolean,
+	contentPadding: PaddingValues,
+) {
+	SingleChoiceSegmentedButtonRow(
+		modifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier,
+	) {
+		items.forEachIndexed { index, action ->
+			SegmentedButton(
+				selected = false,
+				enabled = action.enabled,
+				onClick = action.onClick,
+				contentPadding = contentPadding,
+				icon = {},
+				shape = SegmentedButtonDefaults.itemShape(index = index, count = items.size),
+			) {
+				action.content()
+			}
+		}
+	}
+}
+
+/**
+ * 按 CJK 全角（14dp）与 ASCII 半角（8dp）估算单个分段标签宽度，避免混合文本（如「第18周」）过宽或截断。
+ */
+internal fun estimateSegmentTabWidth(labels: List<String>, horizontalPadding: Dp = 22.dp): Dp {
+	val maxTextDp = labels.maxOfOrNull { label ->
+		label.sumOf { ch -> if (ch.code > 0xFF) 15 else 9 }
+	} ?: 30
+	return (maxTextDp.dp + horizontalPadding).coerceIn(50.dp, 150.dp)
+}
+
+
+

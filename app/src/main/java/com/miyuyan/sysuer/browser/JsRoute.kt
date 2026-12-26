@@ -10,15 +10,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Input
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.AlertDialog
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.alibaba.fastjson2.JSONArray
 import com.miyuyan.preference.EditPreference
@@ -64,6 +64,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 
 /** 匹配/排除规则的编辑状态；index 为 -1 时表示新增 */
 private data class PatternEdit(val isMatch: Boolean, val index: Int, val draft: String)
@@ -179,7 +180,7 @@ fun JsListRoute(
 		if (jsList.isEmpty()) {
 			StatePage(state = UiState.Empty) {}
 		} else {
-			PreferenceScreen {
+			PreferenceScreen(bottomPadding = 88.dp) {
 				PreferenceCategory {
 					jsList.forEach { js ->
 						item {
@@ -212,38 +213,26 @@ fun JsListRoute(
 														contentDescription = null
 												)
 											}
-											DropdownMenu(
-													expanded = jsMenuFor == js,
-													onDismissRequest = { jsMenuFor = null },
-											) {
-												DropdownMenuItem(
-														text = { Text(stringResource(R.string.edit)) },
+											DesignPopupMenu(
+												expanded = jsMenuFor == js,
+												onDismissRequest = { jsMenuFor = null },
+												items = listOf(
+													DesignMenuItem(
+														text = stringResource(R.string.edit),
+														onClick = { backStack.add(JsDetail(js.id)) },
+													),
+													DesignMenuItem(
+														text = stringResource(if (js.state == 1) R.string.disable else R.string.enable),
 														onClick = {
-															jsMenuFor = null
-															backStack.add(JsDetail(js.id))
-														},
-												)
-												DropdownMenuItem(
-														text = {
-															Text(
-																	stringResource(
-																			if (js.state == 1) R.string.disable else R.string.enable
-																	)
-															)
-														},
-														onClick = {
-															jsMenuFor = null
 															jsModel.updateJs(js.copy(state = 1 - js.state)) { reload() }
 														},
-												)
-												DropdownMenuItem(
-														text = { Text(stringResource(R.string.delete)) },
-														onClick = {
-															jsMenuFor = null
-															jsModel.deleteJs(js) { reload() }
-														},
-												)
-											}
+													),
+													DesignMenuItem(
+														text = stringResource(R.string.delete),
+														onClick = { jsModel.deleteJs(js) { reload() } },
+													),
+												),
+											)
 										}
 									},
 							)
@@ -255,45 +244,39 @@ fun JsListRoute(
 	}
 	// 导入脚本对话框
 	if (showImportDialog) {
-		AlertDialog(
-				onDismissRequest = { showImportDialog = false },
-				title = { Text(stringResource(R.string.link)) },
-				text = {
-					OutlinedTextField(
-							value = importLink,
-							onValueChange = { importLink = it },
-							placeholder = { Text(stringResource(R.string.link)) },
-							singleLine = true,
-							modifier = Modifier.fillMaxWidth()
-					)
-				},
-				confirmButton = {
-					TextButton(
-							onClick = {
-								showImportDialog = false
-								if (importLink.isNotBlank()) {
-									contextUtil.toast(R.string.importing)
-									coroutineScope.launch {
-										val js = withContext(Dispatchers.IO) {
-											parseFromUrl(importLink)
-										}
-										if (js != null) {
-											jsModel.addJs(js) {
-												contextUtil.toast(R.string.import_success)
-												reload()
-											}
-										} else contextUtil.toast(R.string.import_fail)
-									}
-								}
-							}, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.confirm)) }
-				},
-				dismissButton = {
-					TextButton(
-							onClick = { showImportDialog = false }, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.cancel)) }
-				},
-		)
+		DesignAlertDialog(
+			title = stringResource(R.string.link),
+			onDismissRequest = { showImportDialog = false },
+			confirmText = stringResource(R.string.confirm),
+			onConfirm = {
+				showImportDialog = false
+				if (importLink.isNotBlank()) {
+					contextUtil.toast(R.string.importing)
+					coroutineScope.launch {
+						val js = withContext(Dispatchers.IO) {
+							parseFromUrl(importLink)
+						}
+						if (js != null) {
+							jsModel.addJs(js) {
+								contextUtil.toast(R.string.import_success)
+								reload()
+							}
+						} else contextUtil.toast(R.string.import_fail)
+					}
+				}
+			},
+			dismissText = stringResource(R.string.cancel),
+			onDismiss = { showImportDialog = false },
+		) {
+			DesignOutlinedTextField(
+				value = importLink,
+				onValueChange = { importLink = it },
+				placeholder = { Text(stringResource(R.string.link)) },
+				placeholderText = stringResource(R.string.link),
+				singleLine = true,
+				modifier = Modifier.fillMaxWidth(),
+			)
+		}
 	}
 }
 
@@ -379,7 +362,7 @@ fun JsDetailRoute(
 			val detail = detail ?: return@StatePage
 			val runNames = stringArrayResource(R.array.run).toList()
 			val runValues = stringArrayResource(R.array.run_at).toList()
-			PreferenceScreen {
+			PreferenceScreen(bottomPadding = 88.dp) {
 				PreferenceCategory {
 					item {
 						EditPreference(
@@ -647,54 +630,37 @@ fun JsDetailRoute(
 	// 匹配/排除规则编辑对话框
 	patternEdit?.let { edit ->
 		var draft by remember(edit) { mutableStateOf(edit.draft) }
-		AlertDialog(
-				onDismissRequest = { patternEdit = null },
-				title = {
-					Text(
-							stringResource(
-									if (edit.isMatch) R.string.matches else R.string.exclude
-							)
-					)
-				},
-				text = {
-					OutlinedTextField(
-							value = draft,
-							onValueChange = { draft = it },
-							singleLine = true,
-							modifier = Modifier.fillMaxWidth()
-					)
-				},
-				confirmButton = {
-					TextButton(
-							onClick = {
-								if (draft.isNotBlank()) {
-									val current = (if (edit.isMatch) detail?.matches
-									else detail?.excludes)?.map { "$it" }?.toMutableList()
-										?: mutableListOf()
-									if (edit.index >= 0 && edit.index < current.size) {
-										current[edit.index] = draft
-									} else current.add(draft)
-									detail?.let {
-										update(
-												if (edit.isMatch) it.copy(
-														matches = JSONArray(
-																current
-														)
-												)
-												else it.copy(excludes = JSONArray(current))
-										)
-									}
-								}
-								patternEdit = null
-							}, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.confirm)) }
-				},
-				dismissButton = {
-					TextButton(
-							onClick = { patternEdit = null }, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.cancel)) }
-				},
-		)
+		DesignAlertDialog(
+			title = stringResource(if (edit.isMatch) R.string.matches else R.string.exclude),
+			onDismissRequest = { patternEdit = null },
+			confirmText = stringResource(R.string.confirm),
+			onConfirm = {
+				if (draft.isNotBlank()) {
+					val current = (if (edit.isMatch) detail?.matches
+					else detail?.excludes)?.map { "$it" }?.toMutableList()
+						?: mutableListOf()
+					if (edit.index >= 0 && edit.index < current.size) {
+						current[edit.index] = draft
+					} else current.add(draft)
+					detail?.let {
+						update(
+							if (edit.isMatch) it.copy(matches = JSONArray(current))
+							else it.copy(excludes = JSONArray(current))
+						)
+					}
+				}
+				patternEdit = null
+			},
+			dismissText = stringResource(R.string.cancel),
+			onDismiss = { patternEdit = null },
+		) {
+			DesignOutlinedTextField(
+				value = draft,
+				onValueChange = { draft = it },
+				singleLine = true,
+				modifier = Modifier.fillMaxWidth(),
+			)
+		}
 	}
 }
 

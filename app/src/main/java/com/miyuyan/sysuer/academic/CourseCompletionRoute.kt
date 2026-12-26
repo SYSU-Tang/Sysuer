@@ -10,8 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +35,7 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
 
 @Composable
 fun CourseCompletionRoute(
@@ -104,9 +104,9 @@ fun CourseCompletionRoute(
 						),
 						footer = if (actualCredit > 0) {
 							{
-								LinearProgressIndicator(
-										progress = { earnedCredit / actualCredit },
-										modifier = Modifier.fillMaxWidth()
+								DesignLinearProgressIndicator(
+									progress = earnedCredit / actualCredit,
+									modifier = Modifier.fillMaxWidth(),
 								)
 							}
 						} else null))
@@ -119,9 +119,9 @@ fun CourseCompletionRoute(
 			list.add(
 					SectionData(
 							title = totalCredit, rows = rows, footer = {
-						LinearProgressIndicator(
-								progress = { totalRow[3] / totalRow[2] },
-								modifier = Modifier.fillMaxWidth()
+						DesignLinearProgressIndicator(
+							progress = if (totalRow[2] > 0f) totalRow[3] / totalRow[2] else 0f,
+							modifier = Modifier.fillMaxWidth(),
 						)
 					})
 			)
@@ -144,32 +144,13 @@ fun CourseCompletionRoute(
 			animatedVisibilityScope = animatedVisibilityScope,
 			sharedKey = "CourseCompletion",
 			topBarContent = {
-				if (it == 1) Box(
-						Modifier
-							.fillMaxWidth()
-							.padding(
-									dimensionResource(R.dimen.horizontal_margin),
-									dimensionResource(R.dimen.vertical_margin),
-							)
-				) {
-					OutlinedTextField(
-							value = courseName,
-							onValueChange = { s -> courseName = s },
-							modifier = Modifier.fillMaxWidth(),
-							trailingIcon = {
-								if (courseName.isNotEmpty()) {
-									IconButton(
-											onClick = { courseName = "" },
-									) {
-										Icon(
-												Icons.Default.Close,
-												contentDescription = stringResource(R.string.clear)
-										)
-									}
-								}
-							})
+				if (it == 1) {
+					DesignSearchBar(
+						query = courseName,
+						onQueryChange = { courseName = it },
+						placeholder = stringResource(R.string.search_course),
+					)
 				}
-
 			},
 			topBarMenus = {
 				listOf(

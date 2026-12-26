@@ -16,6 +16,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -43,17 +44,15 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Output
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.ChipColors
 import androidx.compose.material3.ChipElevation
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -98,6 +97,9 @@ import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.nav.Browser
 import kotlinx.coroutines.launch
 import kotlin.reflect.full.primaryConstructor
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 
 @Composable
 internal fun ServiceScreen(
@@ -149,10 +151,12 @@ internal fun ServiceScreen(
 	)
 	val nestedScrollConnection = rememberNestedScrollInteropConnection()
 
+	val bottomOverlay = LocalBottomOverlayPadding.current
 	LazyColumn(
 			modifier = Modifier
 				.fillMaxSize()
 				.nestedScroll(nestedScrollConnection),
+			contentPadding = PaddingValues(bottom = bottomOverlay),
 			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
 	) {
 		if (collection.isNotEmpty()) {
@@ -275,7 +279,7 @@ private fun ServiceBox(
 			enter = expandVertically() + fadeIn(),
 			exit = shrinkVertically() + fadeOut()
 	) {
-		Card(
+		DesignCard(
 				modifier = Modifier.fillMaxWidth(),
 				shape = MaterialTheme.shapes.small,
 				colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -350,13 +354,13 @@ private fun ServiceActionDialog(
 		isShortcutCollected = serviceViewModel.isDashboardShortcutCollected(itemId)
 	}
 
-	ModalBottomSheet(
+	DesignBottomSheet(
 			onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(
 			initialValue = SheetValue.Hidden,
 	)
 	) {
 		Column(modifier = Modifier.fillMaxWidth()) {
-			Card(
+			DesignCard(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(
@@ -503,7 +507,7 @@ private fun ServiceOrderDialog(
 		serviceViewModel.loadOrderCollection()
 	}
 
-	ModalBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(onDismissRequest = onDismiss) {
 		Column(modifier = Modifier.fillMaxWidth()) {
 			Text(
 					stringResource(R.string.service_order),
@@ -631,7 +635,7 @@ fun GenericTonalButton(
 	enable: Boolean = true,
 	onClick: () -> Unit = {},
 ) {
-	FilledTonalButton(onClick = onClick, enabled = enable, shapes = ButtonDefaults.shapes()) {
+	DesignFilledTonalButton(onClick = onClick, enabled = enable, shapes = ButtonDefaults.shapes()) {
 		Icon(image, contentDescription = text, modifier = Modifier.size(ButtonDefaults.IconSize))
 		Spacer(Modifier.size(ButtonDefaults.IconSpacing))
 		Text(text)

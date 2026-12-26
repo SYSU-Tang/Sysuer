@@ -5,7 +5,11 @@ import android.content.Context
 import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
+import androidx.datastore.preferences.core.Preferences
 import com.miyuyan.sysuer.preference.SettingPreference
+import com.miyuyan.sysuer.theme.NavBarStyle
+import com.miyuyan.sysuer.theme.UiStyle
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.concurrent.Volatile
 
 class SettingManager(private val context: Context) {
@@ -65,20 +69,46 @@ class SettingManager(private val context: Context) {
 	fun getTheme(): Int = settingPreference.theme.toIntOrNull() ?: 2
 
 	/**
-	 * 是否开启深色主题
+	 * 是否开启深色主题（实时计算，避免缓存旧值）
 	 * @return 是否开启深色主题
 	 * @default false
 	 * */
-	val isDarkTheme: Boolean =
-		getTheme() == 1 || (getTheme() == 2 && (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
-	val isDynamicColor: Boolean = settingPreference.dynamicColor
+	val isDarkTheme: Boolean
+		get() = getTheme() == 1 || (getTheme() == 2 && (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES)
+
+	/** 是否开启动态取色（实时读取） */
+	val isDynamicColor: Boolean
+		get() = settingPreference.dynamicColor
 
 	/**
-	 * 是否开启导航栏模糊效果
+	 * 是否开启导航栏模糊效果（实时读取）
 	 * @return 是否开启导航栏模糊效果
 	 * @default true
 	 * */
-	val isBlurNavigationBar: Boolean = settingPreference.blurNavigationBar
+	val isBlurNavigationBar: Boolean
+		get() = settingPreference.blurNavigationBar
+
+	/**
+	 * 界面风格（0: 跟随设备 1: Material 3 2: Miuix 3: COUI）
+	 */
+	var uiStyle: UiStyle
+		get() = UiStyle.fromValue(settingPreference.uiStyle)
+		set(value) {
+			settingPreference.uiStyle = value.value
+		}
+
+	/**
+	 * 底部导航栏样式（0: 跟随主题 1: Material 3 2: 浮动液态玻璃 3: Miuix 4: COUI）
+	 */
+	var navBarStyle: NavBarStyle
+		get() = NavBarStyle.fromValue(settingPreference.navBarStyle)
+		set(value) {
+			settingPreference.navBarStyle = value.value
+		}
+
+	/** 供 Compose 实时订阅设置变化，驱动无缝运行时切换 */
+	val settingData: StateFlow<Preferences>
+		get() = settingPreference.data
 
 	companion object {
 		@JvmStatic

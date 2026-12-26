@@ -395,7 +395,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 		val queue = ArrayDeque<Any?>().apply { add(contentInfo) }
 		while (queue.isNotEmpty()) {
 			when (val node = queue.removeFirst()) {
-				is JSONObject -> node.forEach { (_, value) -> queue.add(value) }
+				is JSONObject -> node.forEach { [_, value] -> queue.add(value) }
 				is JSONArray -> node.forEach { value -> queue.add(value) }
 				is String -> if (node.startsWith("http") && node.isFileUrl()) return node
 			}

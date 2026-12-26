@@ -49,33 +49,12 @@ fun RangeSliderPreference(
 				)
 			},
 			content = {
-				val startThumbInteractionSource = remember { MutableInteractionSource() }
-				val endThumbInteractionSource = remember { MutableInteractionSource() }
-				RangeSlider(
-						state = state,
-						onValueChange = onValueChange,
-						modifier = Modifier.fillMaxWidth(),
-						enabled = enabled,
-						onValueChangeFinished = onValueChangeFinished,
-						colors = SliderDefaults.colors(),
-						startThumbInteractionSource = startThumbInteractionSource,
-						endThumbInteractionSource = endThumbInteractionSource,
-						startThumb = {
-							SliderDefaults.Thumb(
-									interactionSource = startThumbInteractionSource,
-									colors = SliderDefaults.colors(),
-									enabled = enabled,
-									thumbSize = SliderThumbSize,
-							)
-						},
-						endThumb = {
-							SliderDefaults.Thumb(
-									interactionSource = endThumbInteractionSource,
-									colors = SliderDefaults.colors(),
-									enabled = enabled,
-									thumbSize = SliderThumbSize,
-							)
-						},
+				LocalPreferenceStyleRenderer.current.RangeSliderControl(
+					state = state,
+					onValueChange = onValueChange,
+					onValueChangeFinished = onValueChangeFinished,
+					enabled = enabled,
+					modifier = Modifier.fillMaxWidth(),
 				)
 			})
 }

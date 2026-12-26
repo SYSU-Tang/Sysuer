@@ -3,7 +3,6 @@ package com.miyuyan.preference
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -17,6 +16,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
@@ -35,21 +35,35 @@ import androidx.compose.ui.unit.dp
  * ```
  *
  * @param title 屏幕顶部大标题(可选,传 null 则不显示)。
+ * @param bottomPadding 额外的底部滚动留白（用于避让页面级悬浮 FAB 或悬浮底栏）。
  * @param content 内容区域,由若干 [PreferenceCategory] 组成。
  */
 @Composable
 fun PreferenceScreen(
 	modifier: Modifier = Modifier,
 	title: String? = null,
+	scrollable: Boolean = true,
+	bottomPadding: Dp = 0.dp,
 	content: @Composable ColumnScope.() -> Unit,
 ) {
+	val horizontalPadding = LocalPreferenceStyleRenderer.current.screenHorizontalPadding()
 	Column(
 			modifier = modifier
 				.fillMaxWidth()
 				.imePadding()
-				.nestedScroll(rememberNestedScrollInteropConnection())
-				.verticalScroll(rememberScrollState())
-				.padding(horizontal = 16.dp, vertical = 8.dp),
+				.then(
+					if (scrollable) {
+						Modifier
+							.nestedScroll(rememberNestedScrollInteropConnection())
+							.verticalScroll(rememberScrollState())
+					} else Modifier
+				)
+				.padding(
+					start = horizontalPadding,
+					top = 8.dp,
+					end = horizontalPadding,
+					bottom = 8.dp + bottomPadding,
+				),
 			verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		if (title != null) {
@@ -122,26 +136,25 @@ fun PreferenceCategory(
 ) {
 	val scope = PreferenceCategoryScope()
 	scope.items()
-	Column(modifier = modifier.fillMaxWidth(),
-			verticalArrangement = Arrangement.spacedBy(2.dp)) {
+	val renderer = LocalPreferenceStyleRenderer.current
+	Column(modifier = modifier.fillMaxWidth()) {
 		if (title != null) {
-			Text(
-					text = title,
-					style = MaterialTheme.typography.titleSmall,
-					color = MaterialTheme.colorScheme.secondary,
-					modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-			)
+			renderer.CategoryHeader(title = title, modifier = Modifier)
 		}
-			// 取快照再迭代：collectedItems 是 SnapshotStateList，若子项在组合过程中
-			// 写入快照状态导致重建，直接迭代会抛 ConcurrentModificationException。
-			val renderedItems = scope.collectedItems.toList()
-			renderedItems.forEachIndexed { index, content ->
-				CompositionLocalProvider(
+		// 取快照再迭代：collectedItems 是 SnapshotStateList，若子项在组合过程中
+		// 写入快照状态导致重建，直接迭代会抛 ConcurrentModificationException。
+		val renderedItems = scope.collectedItems.toList()
+		if (renderedItems.isNotEmpty()) {
+			renderer.CategoryContainer(modifier = Modifier) {
+				renderedItems.forEachIndexed { index, content ->
+					CompositionLocalProvider(
 						LocalPreferenceIndex provides index,
 						LocalPreferenceCount provides renderedItems.size,
-				) {
+					) {
 						content()
 					}
+				}
 			}
+		}
 	}
 }

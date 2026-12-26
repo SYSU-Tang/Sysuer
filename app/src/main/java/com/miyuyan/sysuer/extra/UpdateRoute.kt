@@ -17,8 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,6 +53,7 @@ import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import java.io.File
 import com.miyuyan.sysuer.api.DownloadManager as SysuerDownloadManager
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 @Composable
 fun UpdateRoute(
@@ -160,7 +160,7 @@ fun UpdateRoute(
 					horizontalAlignment = Alignment.CenterHorizontally,
 					verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin))
 				) {
-					ElevatedCard(
+					DesignElevatedCard(
 						modifier = Modifier.fillMaxWidth(), onClick = {
 							val currentTime = System.currentTimeMillis()
 							if (clicks.isEmpty() || currentTime - (clicks.lastOrNull()
@@ -222,7 +222,7 @@ fun UpdateRoute(
 				if (updateData != null) {
 					if (link.isNotEmpty() && path.isNotEmpty()) {
 						var isDownloaded by remember { mutableStateOf(false) }
-						FilledTonalButton(
+						DesignFilledTonalButton(
 							modifier = Modifier.fillMaxWidth(), onClick = {
 								if (isDownloaded && File(path).exists()) {
 									SysuerDownloadManager.openFile(context, path)
@@ -275,7 +275,7 @@ fun UpdateRoute(
 							}
 						}
 					} else {
-						FilledTonalButton(
+						DesignFilledTonalButton(
 							modifier = Modifier.fillMaxWidth(),
 							onClick = {},
 							enabled = false,
@@ -285,7 +285,7 @@ fun UpdateRoute(
 						}
 					}
 				} else {
-					FilledTonalButton(
+					DesignFilledTonalButton(
 						modifier = Modifier.fillMaxWidth(),
 						onClick = {},
 						enabled = false,

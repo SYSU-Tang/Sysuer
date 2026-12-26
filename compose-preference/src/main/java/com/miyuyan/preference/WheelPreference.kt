@@ -1,6 +1,5 @@
 package com.miyuyan.preference
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -83,15 +82,16 @@ fun <T> WheelPreference(
 			summary = summary,
 			trailing = {
 				Box(Modifier.height(itemHeight * visibleCount).width(pickerWidth)) {
-					WheelPicker(
-							entries = entries,
-							selectedIndex = selectedIndex,
-							onSelected = { i ->
-								onChange?.invoke(i, entries.getOrNull(i), entryValues?.getOrNull(i))
-							},
-							enabled = enabled,
-							itemHeight = itemHeight,
-							visibleCount = visibleCount,
+					LocalPreferenceStyleRenderer.current.WheelPickerControl(
+						entries = entries,
+						selectedIndex = selectedIndex,
+						onSelected = { i ->
+							onChange?.invoke(i, entries.getOrNull(i), entryValues?.getOrNull(i))
+						},
+						modifier = Modifier.fillMaxSize(),
+						enabled = enabled,
+						itemHeight = itemHeight,
+						visibleCount = visibleCount,
 					)
 				}
 			})

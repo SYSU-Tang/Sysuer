@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,13 +21,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,6 +73,9 @@ import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 /**
  * 水电费（综合能源平台）：单个 ActivityPager 承载仪表盘 / 水费 / 电费 / 账户四页。
@@ -147,7 +148,7 @@ private fun DashboardPage(viewModel: EnergyViewModel) {
 						dimensionResource(R.dimen.vertical_margin)
 				),
 		) {
-			ElevatedCard(
+			DesignElevatedCard(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(horizontal = dimensionResource(R.dimen.horizontal_margin))
@@ -178,7 +179,7 @@ private fun DashboardPage(viewModel: EnergyViewModel) {
 					}
 				}
 			}
-			ElevatedCard(
+			DesignElevatedCard(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(
@@ -340,7 +341,7 @@ private fun WaterFeePage(
 									},
 							)
 							if (bill.canPay) {
-								FilledTonalButton(
+								DesignFilledTonalButton(
 										onClick = {
 											viewModel.dispatch(EnergyEvent.PayWaterBill(bill))
 										},
@@ -423,7 +424,7 @@ private fun ElectricityFeePage(
 									},
 							)
 							if (bill.canPay) {
-								FilledTonalButton(
+								DesignFilledTonalButton(
 										onClick = {
 											viewModel.dispatch(EnergyEvent.PayElectricityBill(bill))
 										},
@@ -500,7 +501,7 @@ private fun AccountPage(viewModel: EnergyViewModel) {
 								icon = R.drawable.money,
 								summary = it,
 						)
-						FilledTonalButton(
+						DesignFilledTonalButton(
 								onClick = { viewModel.showRecharge() },
 								shapes = ButtonDefaults.shapes(),
 								modifier = Modifier
@@ -547,8 +548,8 @@ private fun RoomMenuPreference(
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun InfoBottomSheet(rows: List<InfoRow>, onDismiss: () -> Unit) {
-	ModalBottomSheet(onDismissRequest = onDismiss) {
-		PreferenceScreen {
+	DesignBottomSheet(onDismissRequest = onDismiss) {
+		PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 			PreferenceCategory {
 				items(rows) { row ->
 					ItemPreference(title = row.key, icon = row.icon, summary = row.value)
@@ -566,7 +567,7 @@ private fun RechargeBottomSheet(onDismiss: () -> Unit, onSubmit: (Int, String) -
 		mutableStateOf(TextFieldValue(""))
 	}
 	var remark by rememberSaveable { mutableStateOf("") }
-	ModalBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(onDismissRequest = onDismiss) {
 		Column(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -575,22 +576,24 @@ private fun RechargeBottomSheet(onDismiss: () -> Unit, onSubmit: (Int, String) -
 						dimensionResource(R.dimen.vertical_margin)
 				),
 		) {
-			OutlinedTextField(
+			DesignOutlinedTextField(
 					value = amount,
 					onValueChange = { amount = it },
 					label = { Text(stringResource(R.string.fee)) },
+			labelText = stringResource(R.string.fee),
 					singleLine = true,
 					keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
 					modifier = Modifier.fillMaxWidth(),
 			)
-			OutlinedTextField(
+			DesignOutlinedTextField(
 					value = remark,
 					onValueChange = { remark = it },
 					label = { Text(stringResource(R.string.remark)) },
+			labelText = stringResource(R.string.remark),
 					singleLine = true,
 					modifier = Modifier.fillMaxWidth(),
 			)
-			FilledTonalButton(
+			DesignFilledTonalButton(
 					onClick = {
 						val amountFen = amount.text.toDoubleOrNull()?.times(100)?.toInt() ?: 0
 						onSubmit(amountFen, remark)

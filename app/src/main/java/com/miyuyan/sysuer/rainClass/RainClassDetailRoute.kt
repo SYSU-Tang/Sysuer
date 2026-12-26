@@ -21,17 +21,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AppBarWithSearch
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberContainedSearchBarState
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +77,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
+import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
 
 @OptIn(
 		ExperimentalCoroutinesApi::class
@@ -112,25 +110,9 @@ fun RainClassDetailRoute(
 	// 讨论区子 Tab 状态
 	var discussionTab by remember { mutableIntStateOf(0) }
 	// 讨论区搜索
-	val discussionSearchBarState = rememberContainedSearchBarState()
-	val discussionTextFieldState = rememberTextFieldState()
 	var discussionSearchQuery by remember { mutableStateOf("") }
 	// 公告搜索
-	val announcementSearchBarState = rememberContainedSearchBarState()
-	val announcementTextFieldState = rememberTextFieldState()
 	var announcementSearchQuery by remember { mutableStateOf("") }
-
-	// 监听讨论区搜索文本
-	LaunchedEffect(discussionTextFieldState) {
-		snapshotFlow { discussionTextFieldState.text.toString() }.mapLatest { it }
-			.distinctUntilChanged().collect { discussionSearchQuery = it }
-	}
-
-	// 监听公告搜索文本
-	LaunchedEffect(announcementTextFieldState) {
-		snapshotFlow { announcementTextFieldState.text.toString() }.mapLatest { it }
-			.distinctUntilChanged().collect { announcementSearchQuery = it }
-	}
 
 	val tabs = listOf(
 			MenuItem(title = "课程信息"),
@@ -157,13 +139,14 @@ fun RainClassDetailRoute(
 					3 -> UnfinishedSubTabs(unfinishedTab) { unfinishedTab = it }
 					4 -> DiscussionSubTabsWithSearch(
 							selectedTab = discussionTab,
-							searchBarState = discussionSearchBarState,
-							textFieldState = discussionTextFieldState,
+							query = discussionSearchQuery,
+							onQueryChange = { discussionSearchQuery = it },
 							onTabSelected = { discussionTab = it })
 
-					5 -> AnnouncementSearchBar(
-							searchBarState = announcementSearchBarState,
-							textFieldState = announcementTextFieldState
+					5 -> DesignSearchBar(
+							query = announcementSearchQuery,
+							onQueryChange = { announcementSearchQuery = it },
+							placeholder = "搜索公告",
 					)
 				}
 			},
@@ -260,8 +243,8 @@ private fun UnfinishedSubTabs(selectedTab: Int, onTabSelected: (Int) -> Unit) {
 @Composable
 private fun DiscussionSubTabsWithSearch(
 	selectedTab: Int,
-	searchBarState: androidx.compose.material3.SearchBarState,
-	textFieldState: androidx.compose.foundation.text.input.TextFieldState,
+	query: String,
+	onQueryChange: (String) -> Unit,
 	onTabSelected: (Int) -> Unit
 ) {
 	val coroutineScope = rememberCoroutineScope()
@@ -298,81 +281,12 @@ private fun DiscussionSubTabsWithSearch(
 					}
 				})
 
-		val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-		val appBarWithSearchColors = SearchBarDefaults.appBarWithSearchColors(
-				searchBarColors = SearchBarDefaults.containedColors(state = searchBarState)
-		)
-		val inputField = @Composable {
-			SearchBarDefaults.InputField(
-					textFieldState = textFieldState,
-					searchBarState = searchBarState,
-					colors = appBarWithSearchColors.searchBarColors.inputFieldColors,
-					onSearch = { },
-					placeholder = {
-						Text(
-								modifier = Modifier.clearAndSetSemantics {}, text = "搜索讨论内容"
-						)
-					},
-					leadingIcon = {
-						Icon(
-								Icons.Rounded.Search,
-								contentDescription = stringResource(R.string.search)
-						)
-					},
-			)
-		}
-		AppBarWithSearch(
-				scrollBehavior = scrollBehavior,
-				windowInsets = SearchBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal),
-				state = searchBarState,
-				colors = SearchBarDefaults.appBarWithSearchColors(
-						appBarContainerColor = Color.Transparent,
-				),
-				inputField = inputField,
+		DesignSearchBar(
+			query = query,
+			onQueryChange = onQueryChange,
+			placeholder = "搜索讨论内容",
 		)
 	}
-}
-
-// ── 公告 SearchBar ──────────────────────────────────────────────────────────
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AnnouncementSearchBar(
-	searchBarState: androidx.compose.material3.SearchBarState,
-	textFieldState: androidx.compose.foundation.text.input.TextFieldState,
-) {
-	val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-	val appBarWithSearchColors = SearchBarDefaults.appBarWithSearchColors(
-			searchBarColors = SearchBarDefaults.containedColors(state = searchBarState)
-	)
-	val inputField = @Composable {
-		SearchBarDefaults.InputField(
-				textFieldState = textFieldState,
-				searchBarState = searchBarState,
-				colors = appBarWithSearchColors.searchBarColors.inputFieldColors,
-				onSearch = { },
-				placeholder = {
-					Text(
-							modifier = Modifier.clearAndSetSemantics {}, text = "搜索公告"
-					)
-				},
-				leadingIcon = {
-					Icon(
-							Icons.Rounded.Search,
-							contentDescription = stringResource(R.string.search)
-					)
-				},
-		)
-	}
-	AppBarWithSearch(
-			scrollBehavior = scrollBehavior,
-			windowInsets = SearchBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal),
-			state = searchBarState,
-			colors = SearchBarDefaults.appBarWithSearchColors(
-					appBarContainerColor = Color.Transparent,
-			),
-			inputField = inputField,
-	)
 }
 
 @Composable
@@ -701,7 +615,7 @@ private fun LeafItemContent(
 			trailing = if (leafType == 3) {
 				{
 					if (isDownloading) {
-						CircularProgressIndicator(
+						DesignCircularProgressIndicator(
 							modifier = Modifier.size(24.dp),
 							strokeWidth = 2.dp
 						)

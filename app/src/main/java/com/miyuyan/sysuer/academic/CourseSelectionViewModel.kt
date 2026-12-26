@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.jsonPrimitive
 import java.util.Locale
 
 /** 选课阶段信息：阶段名（工具栏标题）、起止时间（副标题）、是否不在选课期间 */

@@ -2,11 +2,9 @@ package com.miyuyan.sysuer.view
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 
 @Composable fun EditDialog(
 	title: String,
@@ -28,22 +27,23 @@ import com.miyuyan.sysuer.R
 	onClear: (() -> Unit)? = null,
                                                                   ) {
 	var tempValue by remember { mutableStateOf(value) }
-	AlertDialog(onDismissRequest = onCancel, title = { Text(title) }, text = {
-		OutlinedTextField(value = tempValue, onValueChange = { tempValue = it }, label = { Text(title) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = inputType))
-	}, confirmButton = {
-		TextButton(onClick = { onConfirm(tempValue) }, shapes = ButtonDefaults.shapes()) {
-			Text(stringResource(R.string.confirm))
-		}
-	}, dismissButton = {
-		Row{
-			if (showClear && onClear != null) {
-				TextButton(onClick = { onClear() }, shapes = ButtonDefaults.shapes()) {
-					Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.error)
-				}
-			}
-			TextButton(onClick = { onCancel() }, shapes = ButtonDefaults.shapes()) {
-				Text(stringResource(R.string.cancel))
-			}
-		}
-	})
+	DesignAlertDialog(
+		title = title,
+		onDismissRequest = onCancel,
+		confirmText = stringResource(R.string.confirm),
+		onConfirm = { onConfirm(tempValue) },
+		dismissText = stringResource(R.string.cancel),
+		onDismiss = onCancel,
+		neutralText = if (showClear && onClear != null) stringResource(R.string.clear) else null,
+		onNeutral = if (showClear && onClear != null) { { onClear() } } else null,
+	) {
+		DesignOutlinedTextField(
+			value = tempValue,
+			onValueChange = { tempValue = it },
+			label = { Text(title) },
+			labelText = title,
+			singleLine = true,
+			keyboardOptions = KeyboardOptions(keyboardType = inputType),
+		)
+	}
 }

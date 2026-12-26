@@ -99,7 +99,7 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.getIntValue("code", -1) != 200) {
 					model.getUiState(code).value = UiState.Error
 					return@collect

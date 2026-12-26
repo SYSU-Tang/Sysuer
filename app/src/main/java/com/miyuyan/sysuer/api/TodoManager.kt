@@ -63,33 +63,26 @@ import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.SubdirectoryArrowRight
 import androidx.compose.material.icons.rounded.TableChart
-import androidx.compose.material3.AlertDialog
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DisplayMode
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
+import com.miyuyan.sysuer.theme.design.DesignSegmentAction
+import com.miyuyan.sysuer.theme.design.DesignSegmentedActionRow
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
@@ -130,7 +123,6 @@ import com.miyuyan.preference.LocalPreferenceIndex
 import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.Preference
 import com.miyuyan.preference.PreferenceCategory
-import com.miyuyan.preference.WheelPicker
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.todo.TodoEntity
 import com.miyuyan.sysuer.todo.TodoInfo
@@ -152,6 +144,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignTextField
+import com.miyuyan.sysuer.theme.design.DesignCheckbox
+import com.miyuyan.sysuer.theme.design.DesignSlider
+import com.miyuyan.sysuer.theme.design.DesignWheelPicker
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 class TodoManager(
 	private val context: Context,
@@ -776,29 +776,24 @@ class TodoManager(
 
 		if (todoState.showSubtaskDialog) {
 			var subtaskTitle by remember { mutableStateOf("") }
-			AlertDialog(
-					onDismissRequest = { todoState.showSubtaskDialog = false },
-					title = { Text(stringResource(R.string.subtask)) },
-					text = {
-						OutlinedTextField(
-								value = subtaskTitle,
-								onValueChange = { subtaskTitle = it },
-								label = { Text(stringResource(R.string.title)) })
-					},
-					confirmButton = {
-						TextButton(
-								onClick = {
-									todoState.addSubtask(subtaskTitle)
-									todoState.showSubtaskDialog = false
-								}, shapes = ButtonDefaults.shapes()
-						) { Text(stringResource(R.string.confirm)) }
-					},
-					dismissButton = {
-						TextButton(
-								onClick = { todoState.showSubtaskDialog = false },
-								shapes = ButtonDefaults.shapes()
-						) { Text(stringResource(R.string.cancel)) }
-					})
+			DesignAlertDialog(
+				title = stringResource(R.string.subtask),
+				onDismissRequest = { todoState.showSubtaskDialog = false },
+				confirmText = stringResource(R.string.confirm),
+				onConfirm = {
+					todoState.addSubtask(subtaskTitle)
+					todoState.showSubtaskDialog = false
+				},
+				dismissText = stringResource(R.string.cancel),
+				onDismiss = { todoState.showSubtaskDialog = false },
+			) {
+				DesignOutlinedTextField(
+					value = subtaskTitle,
+					onValueChange = { subtaskTitle = it },
+					label = { Text(stringResource(R.string.title)) },
+					labelText = stringResource(R.string.title),
+				)
+			}
 		}
 
 		if (todoState.showCustomRemindDialog) {
@@ -836,68 +831,61 @@ class TodoManager(
 			val effectiveMinute = minuteIndex.coerceAtMost(maxMinuteForHour)
 			val minutes = (0..maxMinuteForHour).map { it.toString() }
 			val wheelHeight = 44.dp * 3
-			AlertDialog(
-					onDismissRequest = { todoState.showCustomRemindDialog = false },
-					title = { Text(stringResource(R.string.custom_remind_title)) },
-					text = {
-						Row(
-								modifier = Modifier.fillMaxWidth(),
-								horizontalArrangement = Arrangement.Center,
-								verticalAlignment = Alignment.CenterVertically,
-						) {
-							WheelPicker(
-									entries = hours,
-									selectedIndex = hourIndex,
-									onSelected = { hourIndex = it },
-									modifier = Modifier.size(width = 72.dp, height = wheelHeight),
-							)
-							Text(
-									text = stringResource(R.string.hour),
-									style = MaterialTheme.typography.bodyMedium,
-									modifier = Modifier.padding(horizontal = 4.dp),
-							)
-							WheelPicker(
-									entries = minutes,
-									selectedIndex = effectiveMinute,
-									onSelected = { minuteIndex = it },
-									modifier = Modifier.size(width = 72.dp, height = wheelHeight),
-							)
-							Text(
-									text = stringResource(R.string.minute),
-									style = MaterialTheme.typography.bodyMedium,
-									modifier = Modifier.padding(horizontal = 4.dp),
-							)
-						}
-					},
-					confirmButton = {
-						TextButton(
-								onClick = {
-									val total = hourIndex * 60 + effectiveMinute
-									// 0 分钟等价于“准时”
-									val result = if (total == 0) {
-										context.getString(R.string.on_time)
-									} else {
-										String.format(
-												Locale.getDefault(),
-												"%02d%s",
-												total,
-												context.getString(R.string.minute)
-										)
-									}
-									when (todoState.remindTarget) {
-										"due" -> todoState.remindTime = result
-										"ddl" -> todoState.ddlRemindTime = result
-									}
-									todoState.showCustomRemindDialog = false
-								}, shapes = ButtonDefaults.shapes()
-						) { Text(stringResource(R.string.confirm)) }
-					},
-					dismissButton = {
-						TextButton(
-								onClick = { todoState.showCustomRemindDialog = false },
-								shapes = ButtonDefaults.shapes()
-						) { Text(stringResource(R.string.cancel)) }
-					})
+			DesignAlertDialog(
+				title = stringResource(R.string.custom_remind_title),
+				onDismissRequest = { todoState.showCustomRemindDialog = false },
+				confirmText = stringResource(R.string.confirm),
+				onConfirm = {
+					val total = hourIndex * 60 + effectiveMinute
+					// 0 分钟等价于“准时”
+					val result = if (total == 0) {
+						context.getString(R.string.on_time)
+					} else {
+						String.format(
+							Locale.getDefault(),
+							"%02d%s",
+							total,
+							context.getString(R.string.minute),
+						)
+					}
+					when (todoState.remindTarget) {
+						"due" -> todoState.remindTime = result
+						"ddl" -> todoState.ddlRemindTime = result
+					}
+					todoState.showCustomRemindDialog = false
+				},
+				dismissText = stringResource(R.string.cancel),
+				onDismiss = { todoState.showCustomRemindDialog = false },
+			) {
+				Row(
+					modifier = Modifier.fillMaxWidth(),
+					horizontalArrangement = Arrangement.Center,
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					DesignWheelPicker(
+						entries = hours,
+						selectedIndex = hourIndex,
+						onSelected = { hourIndex = it },
+						modifier = Modifier.size(width = 72.dp, height = wheelHeight),
+					)
+					Text(
+						text = stringResource(R.string.hour),
+						style = MaterialTheme.typography.bodyMedium,
+						modifier = Modifier.padding(horizontal = 4.dp),
+					)
+					DesignWheelPicker(
+						entries = minutes,
+						selectedIndex = effectiveMinute,
+						onSelected = { minuteIndex = it },
+						modifier = Modifier.size(width = 72.dp, height = wheelHeight),
+					)
+					Text(
+						text = stringResource(R.string.minute),
+						style = MaterialTheme.typography.bodyMedium,
+						modifier = Modifier.padding(horizontal = 4.dp),
+					)
+				}
+			}
 		}
 
 		if (todoState.showDatePicker) {
@@ -1002,7 +990,7 @@ class TodoManager(
 			onDispose { todoState.recording.cancel() }
 		}
 
-		ModalBottomSheet(onDismissRequest = {
+		DesignBottomSheet(onDismissRequest = {
 			todoState.recording.cancel(); todoState.discardPendingAttachments(); onDismiss()
 		}) {
 			Column {
@@ -1011,11 +999,16 @@ class TodoManager(
 						style = MaterialTheme.typography.titleLarge,
 						modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.horizontal_margin))
 				)
+				val scrollProvided = LocalBottomSheetProvidesScroll.current
 				Column(
-						modifier = Modifier
-							.fillMaxSize()
-							.weight(1f)
-							.verticalScroll(rememberScrollState())
+						modifier = (if (scrollProvided) {
+							Modifier.fillMaxWidth()
+						} else {
+							Modifier
+								.fillMaxSize()
+								.weight(1f)
+								.verticalScroll(rememberScrollState())
+						})
 							.imePadding()
 							.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
 						verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin))
@@ -1024,10 +1017,10 @@ class TodoManager(
 							verticalAlignment = Alignment.CenterVertically,
 							modifier = Modifier.fillMaxWidth()
 					) {
-						Checkbox(
+						DesignCheckbox(
 								checked = todoState.isDone,
 								onCheckedChange = { todoState.isDone = it })
-						TextField(
+						DesignTextField(
 								value = todoState.title,
 								onValueChange = { todoState.title = it },
 								placeholder = { Text(stringResource(R.string.title)) },
@@ -1289,7 +1282,7 @@ class TodoManager(
 								stringResource(R.string.cancel)
 						)
 					}
-					FilledTonalButton(
+					DesignFilledTonalButton(
 							onClick = { todoState.save(); onDismiss() },
 							shapes = ButtonDefaults.shapes()
 					) { Text(stringResource(if (isAdd) R.string.add else R.string.save)) }
@@ -1420,7 +1413,7 @@ class TodoManager(
 					Text(priorityLabels[priority])
 				},
 				content = {
-					Slider(
+					DesignSlider(
 							state = state,
 							modifier = Modifier.fillMaxWidth(),
 							enabled = true,
@@ -1749,25 +1742,19 @@ class TodoManager(
 									R.string.record_audio to onRecord,
 									R.string.pick_file to onPickFile,
 							)
-							SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-								actions.forEachIndexed { index, (label, action) ->
-									SegmentedButton(
-											selected = false,
-											onClick = action,
-											shape = SegmentedButtonDefaults.itemShape(
-													index = index, count = actions.size
-											),
-											label = {
-												Text(
-														stringResource(label),
-														style = MaterialTheme.typography.labelMedium,
-														maxLines = 1,
-														softWrap = false,
-												)
-											},
-									)
-								}
-							}
+							DesignSegmentedActionRow(
+								fillMaxWidth = true,
+								items = actions.map { (label, action) ->
+									DesignSegmentAction(onClick = action) {
+										Text(
+											stringResource(label),
+											style = MaterialTheme.typography.labelMedium,
+											maxLines = 1,
+											softWrap = false,
+										)
+									}
+								},
+							)
 						},
 				)
 			}
@@ -1875,7 +1862,7 @@ class TodoManager(
 		onFinished: (JSONObject?) -> Unit,
 		onDismiss: () -> Unit,
 	) {
-		ModalBottomSheet(
+		DesignBottomSheet(
 				onDismissRequest = onMinimize,
 				dragHandle = null,
 		) {
@@ -1902,7 +1889,7 @@ class TodoManager(
 							}, shapes = ButtonDefaults.shapes()
 					) { Text(stringResource(R.string.cancel)) }
 					if (!session.failed) {
-						FilledTonalButton(
+						DesignFilledTonalButton(
 								onClick = { session.toggle() },
 								shapes = ButtonDefaults.shapes()
 						) {
@@ -2048,7 +2035,7 @@ class TodoManager(
 						),
 						colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
 						leadingContent = {
-							Checkbox(checked = isDone, onCheckedChange = {
+							DesignCheckbox(checked = isDone, onCheckedChange = {
 								item["status"] = if (it) TodoInfo.TODO else TodoInfo.DONE
 								isDone = it
 							})
@@ -2062,7 +2049,7 @@ class TodoManager(
 								)
 							}
 						}) {
-					TextField(
+					DesignTextField(
 							value = itemTitle,
 							onValueChange = {
 								item["title"] = it
@@ -2101,7 +2088,7 @@ class TodoManager(
 					),
 					colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
 					leadingContent = {
-						Checkbox(checked = isDone, onCheckedChange = {
+						DesignCheckbox(checked = isDone, onCheckedChange = {
 							item["status"] = if (it) TodoInfo.TODO else TodoInfo.DONE
 							isDone = it
 						})
@@ -2115,7 +2102,7 @@ class TodoManager(
 							)
 						}
 					}) {
-				TextField(
+				DesignTextField(
 						value = itemTitle,
 						onValueChange = {
 							item["title"] = it
@@ -2194,23 +2181,16 @@ class TodoManager(
 		onDismiss: () -> Unit,
 		onConfirm: (String) -> Unit,
 	) {
-		AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = {
-			OutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(title) })
-		}, confirmButton = {
-			TextButton(onClick = { onConfirm(value) }, shapes = ButtonDefaults.shapes()) {
-				Text(
-						stringResource(R.string.confirm)
-				)
-			}
-		}, dismissButton = {
-			TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
-				Text(
-						stringResource(
-								R.string.cancel
-						)
-				)
-			}
-		})
+		DesignAlertDialog(
+			title = title,
+			onDismissRequest = onDismiss,
+			confirmText = stringResource(R.string.confirm),
+			onConfirm = { onConfirm(value) },
+			dismissText = stringResource(R.string.cancel),
+			onDismiss = onDismiss,
+		) {
+			DesignOutlinedTextField(value = value, onValueChange = onValueChange, label = { Text(title) }, labelText = title)
+		}
 	}
 
 	@Composable
@@ -2263,7 +2243,7 @@ class TodoManager(
 								vertical = dimensionResource(R.dimen.vertical_padding)
 						)
 			) {
-				grouped.forEach { (dateHeader, todos) ->
+				grouped.forEach { [dateHeader, todos] ->
 					Text(
 							dateHeader,
 							style = MaterialTheme.typography.titleMedium,
@@ -2330,7 +2310,7 @@ class TodoManager(
 				shapes = ListItemDefaults.segmentedShapes(index, count),
 //				colors = ListItemDefaults.colors(containerColor = color),
 				leadingContent = {
-					Checkbox(checked = isDone, onCheckedChange = {
+					DesignCheckbox(checked = isDone, onCheckedChange = {
 						onToggle()
 						isDone = it
 					})
@@ -2345,35 +2325,25 @@ class TodoManager(
 					)
 				},
 				trailingContent = {
-					SingleChoiceSegmentedButtonRow {
-						SegmentedButton(
-								selected = false,
-								onClick = onCopy,
-								contentPadding = PaddingValues(0.dp),
-								shape = SegmentedButtonDefaults.itemShape(0, 2),
-								label = {
-									Icon(
-											Icons.Rounded.ContentCopy,
-											contentDescription = stringResource(R.string.copy),
-											tint = MaterialTheme.colorScheme.primary
-									)
-								},
-								icon = {})
-
-						SegmentedButton(
-								selected = false,
-								contentPadding = PaddingValues(0.dp),
-								onClick = onDelete,
-								shape = SegmentedButtonDefaults.itemShape(1, 2),
-								label = {
-									Icon(
-											Icons.Rounded.Delete,
-											contentDescription = stringResource(R.string.delete),
-											tint = MaterialTheme.colorScheme.error
-									)
-								},
-								icon = {})
-					}
+					DesignSegmentedActionRow(
+						contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+						items = listOf(
+							DesignSegmentAction(onClick = onCopy) {
+								Icon(
+									Icons.Rounded.ContentCopy,
+									contentDescription = stringResource(R.string.copy),
+									tint = MaterialTheme.colorScheme.primary,
+								)
+							},
+							DesignSegmentAction(onClick = onDelete) {
+								Icon(
+									Icons.Rounded.Delete,
+									contentDescription = stringResource(R.string.delete),
+									tint = MaterialTheme.colorScheme.error,
+								)
+							},
+						),
+					)
 				},
 				supportingContent = {
 					val detailParts = mutableListOf<String>()

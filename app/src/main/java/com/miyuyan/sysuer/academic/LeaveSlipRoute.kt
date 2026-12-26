@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ElevatedFilterChip
@@ -32,10 +31,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -58,6 +54,7 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -75,6 +72,8 @@ import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.WarningCard
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignAssistChip
 
 @Composable
 fun LeaveSlipRoute(
@@ -210,7 +209,6 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 	var endMillis by rememberSaveable { mutableLongStateOf(viewModel.endMillis) }
 	val attachment by viewModel.attachment.observeAsState(null)
 	val hasAttachment = attachment != null
-	val context = LocalContext.current
 	val days = leaveDays.toDoubleOrNull()
 	val leaveTypeName = when {
 		days == null -> ""
@@ -297,19 +295,23 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 			DatePicker(state = endDatePickerState)
 		}
 	}
+	val hPad = dimensionResource(R.dimen.horizontal_padding)
+	val vPad = dimensionResource(R.dimen.vertical_padding)
 	Column(
 			modifier = Modifier
 				.fillMaxSize()
 				.verticalScroll(rememberScrollState())
 				.nestedScroll(rememberNestedScrollInteropConnection())
 				.padding(
-						dimensionResource(R.dimen.horizontal_padding),
-						dimensionResource(R.dimen.vertical_padding)
+					start = hPad,
+					top = vPad,
+					end = hPad,
+					bottom = vPad + 160.dp,
 				),
 			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin))
 	) {
 		WarningCard()
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				modifier = Modifier.fillMaxWidth(),
 				value = leaveDays,
 				singleLine = true,
@@ -332,11 +334,12 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 				keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
 		)
 
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				modifier = Modifier.fillMaxWidth(),
 				value = leaveReasonDescription,
 				onValueChange = { leaveReasonDescription = it },
 				label = { Text(stringResource(R.string.leave_reason)) },
+				labelText = stringResource(R.string.leave_reason),
 				leadingIcon = {
 					Icon(
 							imageVector = Icons.Default.Edit,
@@ -344,7 +347,7 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 					)
 				})
 		FlowRow(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin))) {
-			AssistChip(label = { Text(stringResource(R.string.leave_reason)) }, onClick = { })
+			DesignAssistChip(label = { Text(stringResource(R.string.leave_reason)) }, onClick = { })
 			leaveReasons.forEach { item ->
 				val dataNumber = item.getString("dataNumber")
 				val dataName = item.getString("dataName")
@@ -375,13 +378,14 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 				horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin)),
 				verticalAlignment = Alignment.CenterVertically
 		) {
-			OutlinedTextField(
+			DesignOutlinedTextField(
 					modifier = Modifier.weight(1f),
 					value = DateTimeManager.toDateString(startMillis),
 					onValueChange = {},
 					readOnly = true,
 					singleLine = true,
 					label = { Text(stringResource(R.string.start_time)) },
+					labelText = stringResource(R.string.start_time),
 					leadingIcon = {
 						IconButton(onClick = { showStartDatePicker = true }) {
 							Icon(
@@ -391,30 +395,26 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 						}
 					},
 			)
-			SingleChoiceSegmentedButtonRow {
-				listOf(R.string.morning, R.string.afternoon).forEachIndexed { index, label ->
-					SegmentedButton(
-							shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-							onClick = { startPeriod = index },
-							selected = index == startPeriod,
-					) {
-						Text(stringResource(label))
-					}
-				}
-			}
+			DesignSegmentedControl(
+				labels = listOf(stringResource(R.string.morning), stringResource(R.string.afternoon)),
+				selectedIndex = startPeriod,
+				onSelected = { startPeriod = it },
+				small = true,
+			)
 		}
 		Row(
 				modifier = Modifier.fillMaxWidth(),
 				horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin)),
 				verticalAlignment = Alignment.CenterVertically
 		) {
-			OutlinedTextField(
+			DesignOutlinedTextField(
 					modifier = Modifier.weight(1f),
 					value = DateTimeManager.toDateString(endMillis),
 					onValueChange = {},
 					readOnly = true,
 					singleLine = true,
 					label = { Text(stringResource(R.string.end_time)) },
+					labelText = stringResource(R.string.end_time),
 					leadingIcon = {
 						IconButton(onClick = { showEndDatePicker = true }) {
 							Icon(
@@ -424,17 +424,12 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 						}
 					},
 			)
-			SingleChoiceSegmentedButtonRow {
-				listOf(R.string.morning, R.string.afternoon).forEachIndexed { index, label ->
-					SegmentedButton(
-							shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-							onClick = { endPeriod = index },
-							selected = index == endPeriod,
-					) {
-						Text(stringResource(label))
-					}
-				}
-			}
+			DesignSegmentedControl(
+				labels = listOf(stringResource(R.string.morning), stringResource(R.string.afternoon)),
+				selectedIndex = endPeriod,
+				onSelected = { endPeriod = it },
+				small = true,
+			)
 		}
 		val upload = stringResource(R.string.upload)
 		val delete = stringResource(R.string.delete)

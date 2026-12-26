@@ -36,6 +36,8 @@ import com.miyuyan.sysuer.nav.Setting
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.preference.BrowserPreference
 import com.miyuyan.sysuer.preference.SettingPreference
+import com.miyuyan.sysuer.theme.NavBarStyle
+import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.view.ActivityPager
 
 @Composable
@@ -78,6 +80,41 @@ fun SettingRoute(
 		PreferenceScreen {
 			PreferenceCategory(title = stringResource(R.string.appearance)) {
 				item {
+					val rawStyle = prefs[SettingPreference.UI_STYLE] ?: UiStyle.AUTO.value
+					val allEntries = stringArrayResource(R.array.ui_style).toList()
+					val allValues = stringArrayResource(R.array.values_4).toList()
+					val entryEnabled = allValues.map { UiStyle.fromValue(it).isSupported() }
+					val currentStyle = UiStyle.fromValue(rawStyle)
+					val effectiveStyle = UiStyle.resolveEffectiveStyle(currentStyle)
+					val styleBaseSummary = when (currentStyle) {
+						UiStyle.AUTO -> {
+							val label = when (effectiveStyle) {
+								UiStyle.MIUIX -> stringResource(R.string.ui_style_miuix)
+								UiStyle.COUI -> stringResource(R.string.ui_style_coui)
+								else -> stringResource(R.string.ui_style_material3)
+							}
+							"${stringResource(R.string.ui_style_auto)} ($label)"
+						}
+
+						else -> allEntries.getOrElse(allValues.indexOf(rawStyle)) { "" }
+					}
+					val styleReqNote = stringResource(R.string.ui_style_coui_requires_s)
+					val styleSummary = if (styleBaseSummary.isNotEmpty()) "$styleBaseSummary\n$styleReqNote" else styleReqNote
+					MenuPreference(
+						title = stringResource(R.string.ui_style),
+						required = true,
+						icon = { PreferenceIcon(R.drawable.color) },
+						summary = styleSummary,
+						entries = allEntries,
+						entryValues = allValues,
+						entryEnabled = entryEnabled,
+						selectedIndex = allValues.indexOf(rawStyle).takeIf { it >= 0 },
+						onChange = { _, _, value ->
+							value?.let { sp.uiStyle = it }
+						},
+					)
+				}
+				item {
 					val theme = prefs[SettingPreference.THEME] ?: "2"
 					val themeEntries = stringArrayResource(R.array.theme).toList()
 					val themeValues = stringArrayResource(R.array.values_3).toList()
@@ -90,10 +127,7 @@ fun SettingRoute(
 							entryValues = themeValues,
 							selectedIndex = themeValues.indexOf(theme).takeIf { it >= 0 },
 							onChange = { _, _, value ->
-								value?.let {
-									sp.theme = it
-									activity?.recreate()
-								}
+								value?.let { sp.theme = it }
 							},
 					)
 				}
@@ -102,24 +136,47 @@ fun SettingRoute(
 							title = stringResource(R.string.dynamic_color),
 							summary = stringResource(R.string.dynamic_color_summary),
 							checked = prefs[SettingPreference.DYNAMIC_COLOR] ?: true,
-							onCheckedChange = {
-								sp.dynamicColor = it
-								activity?.recreate()
-							},
+							onCheckedChange = { sp.dynamicColor = it },
 							icon = { PreferenceIcon(R.drawable.palette) },
 					)
 				}
 				item {
-					val blurNavigationBar = prefs[SettingPreference.NAVIGATION_BAR] ?: true
-					SwitchPreference(
-							title = stringResource(R.string.navigation_bar),
-							summary = stringResource(
-									if (blurNavigationBar) R.string.floating_liquid_glass_navigation_bar_summary
-									else R.string.material_navigation_bar_summary
-							),
-							checked = blurNavigationBar,
-							onCheckedChange = { sp.blurNavigationBar = it },
-							icon = { PreferenceIcon(R.drawable.navigation_bar) },
+					val rawNavStyle = prefs[SettingPreference.NAV_BAR_STYLE] ?: NavBarStyle.FOLLOW_THEME.value
+					val allNavEntries = stringArrayResource(R.array.nav_bar_style).toList()
+					val allNavValues = stringArrayResource(R.array.values_5).toList()
+					val navEntryEnabled = allNavValues.map { NavBarStyle.fromValue(it).isSupported() }
+					val currentNavStyle = NavBarStyle.fromValue(rawNavStyle)
+					val currentUiStyle = UiStyle.resolveEffectiveStyle(
+						UiStyle.fromValue(prefs[SettingPreference.UI_STYLE])
+					)
+					val effectiveNavStyle = NavBarStyle.resolveEffectiveStyle(currentNavStyle, currentUiStyle)
+					val navBaseSummary = when (currentNavStyle) {
+						NavBarStyle.FOLLOW_THEME -> {
+							val label = when (effectiveNavStyle) {
+								NavBarStyle.MIUIX -> stringResource(R.string.nav_bar_style_miuix)
+								NavBarStyle.COUI -> stringResource(R.string.nav_bar_style_coui)
+								NavBarStyle.LIQUID_GLASS -> stringResource(R.string.nav_bar_style_liquid_glass)
+								else -> stringResource(R.string.nav_bar_style_material3)
+							}
+							"${stringResource(R.string.nav_bar_style_follow_theme)} ($label)"
+						}
+
+						else -> allNavEntries.getOrElse(allNavValues.indexOf(rawNavStyle)) { "" }
+					}
+					val navReqNote = stringResource(R.string.nav_bar_style_requirements)
+					val navSummary = if (navBaseSummary.isNotEmpty()) "$navBaseSummary\n$navReqNote" else navReqNote
+					MenuPreference(
+						title = stringResource(R.string.nav_bar_style),
+						required = true,
+						icon = { PreferenceIcon(R.drawable.navigation_bar) },
+						summary = navSummary,
+						entries = allNavEntries,
+						entryValues = allNavValues,
+						entryEnabled = navEntryEnabled,
+						selectedIndex = allNavValues.indexOf(rawNavStyle).takeIf { it >= 0 },
+						onChange = { _, _, value ->
+							value?.let { sp.navBarStyle = it }
+						},
 					)
 				}
 				item {

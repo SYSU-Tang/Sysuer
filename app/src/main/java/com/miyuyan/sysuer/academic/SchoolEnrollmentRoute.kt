@@ -394,7 +394,7 @@ fun SchoolEnrollmentRoute(
 	) {
 		val sections = Array(8) { mutableStateListOf<SectionData>() }
 		basicInfo?.let { data ->
-			basicNames.entries.forEachIndexed { index, (title, names) ->
+			basicNames.entries.forEachIndexed { index, [title, names] ->
 				sections[0].add(
 						SectionData(
 								title = title,

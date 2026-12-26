@@ -152,27 +152,25 @@ fun EditPreference(
 	// 值为空且没有占位提示时，标题独占内容区（与 Preference 无摘要时的布局一致）
 	val titleOnly = !editing && value.isEmpty() && placeholder.isNullOrEmpty()
 
-	SegmentedListItem(
-			onClick = if (enabled && !editing) {
-				{
-					editing = true
-					fieldHadFocus = false
-				}
-			} else {
-				{}
-			},
-			enabled = enabled,
-			verticalAlignment = Alignment.CenterVertically,
-			modifier = modifier
-				.fillMaxWidth()
-				.bringIntoViewRequester(bringIntoViewRequester),
-			shapes = ListItemDefaults.segmentedShapes(index, count),
-			colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-			leadingContent = { icon?.invoke() },
-			overlineContent = if (!titleOnly) {
-				{ Text(title, style = titleStyle) }
-			} else null,
-			trailingContent = {
+	LocalPreferenceStyleRenderer.current.EditItemContainer(
+		index = index,
+		count = count,
+		onClick = if (enabled && !editing) {
+			{
+				editing = true
+				fieldHadFocus = false
+			}
+		} else null,
+		enabled = enabled,
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = modifier
+			.fillMaxWidth()
+			.bringIntoViewRequester(bringIntoViewRequester),
+		leading = icon,
+		overline = if (!titleOnly) {
+			{ Text(title, style = titleStyle) }
+		} else null,
+		trailing = {
 				if (editing) {
 					IconButton(onClick = commit) {
 						Icon(

@@ -2,11 +2,9 @@ package com.miyuyan.sysuer.academic
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +27,7 @@ import com.miyuyan.preference.EditPreference
 import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DataStoreManager
 import com.miyuyan.sysuer.nav.RichText
@@ -139,7 +138,10 @@ private fun QueryPage(viewModel: AssistantEvaluationViewModel) {
 	val departmentNames by viewModel.departmentNames.collectAsStateWithLifecycle()
 	var departmentName by remember { mutableStateOf("") }
 
-	PreferenceScreen(modifier = Modifier.fillMaxSize()) {
+	PreferenceScreen(
+		modifier = Modifier.fillMaxSize(),
+		bottomPadding = LocalBottomOverlayPadding.current,
+	) {
 		PreferenceCategory(title = stringResource(R.string.filter)) {
 			item {
 				MenuPreference(

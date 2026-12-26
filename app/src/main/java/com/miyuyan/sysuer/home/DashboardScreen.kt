@@ -68,10 +68,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -80,25 +77,24 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.miyuyan.sysuer.theme.design.DesignSegmentAction
+import com.miyuyan.sysuer.theme.design.DesignSegmentedActionRow
+import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignOutlinedCard
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -110,6 +106,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -146,6 +143,7 @@ import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
+import com.miyuyan.sysuer.ClassIsland
 import com.miyuyan.sysuer.MainActivity
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil
@@ -169,7 +167,6 @@ import com.miyuyan.sysuer.todo.TodoEntity
 import com.miyuyan.sysuer.widget.WidgetUpdateWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -182,7 +179,9 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import kotlin.math.sqrt
-import kotlin.time.Duration.Companion.milliseconds
+import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
+import com.miyuyan.sysuer.theme.design.DesignVerticalDivider
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 
 @Composable
 internal fun DashboardScreen(
@@ -216,6 +215,7 @@ internal fun DashboardScreen(
 	val todayExamIndex by dashboardViewModel.todayExamIndex.collectAsStateWithLifecycle()
 	val nextClassIndex by dashboardViewModel.progressCurrent.collectAsStateWithLifecycle()
 	val nextClassInfo by dashboardViewModel.nextClassInfo.collectAsStateWithLifecycle()
+	val courseProgressState by dashboardViewModel.courseProgressState.collectAsStateWithLifecycle()
 	val clipboard = LocalClipboard.current
 	val visibleSections by spm.dashboardLiveData.observeAsState((0..5).map { "$it" }.toMutableSet())
 	val selectedSet = visibleSections?.mapNotNull { it?.toIntOrNull() }?.toSet().orEmpty()
@@ -253,14 +253,19 @@ internal fun DashboardScreen(
 			backStack = backStack,
 	)
 
+	val hPad = dimensionResource(R.dimen.horizontal_padding)
+	val vPad = dimensionResource(R.dimen.vertical_padding)
+	val bottomOverlay = LocalBottomOverlayPadding.current
 	FlowRow(
 			modifier = Modifier
 				.fillMaxSize()
 				.nestedScroll(rememberNestedScrollInteropConnection())
 				.verticalScroll(rememberScrollState())
 				.padding(
-						dimensionResource(R.dimen.horizontal_padding),
-						dimensionResource(R.dimen.vertical_padding)
+					start = hPad,
+					top = vPad,
+					end = hPad,
+					bottom = vPad + bottomOverlay,
 				),
 			maxItemsInEachRow = 2,
 			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin))
@@ -271,6 +276,7 @@ internal fun DashboardScreen(
 
 		TodayCoursesSection(
 				todayCourses = todayCourses,
+				courseProgressState = courseProgressState,
 				todoManager = todoManager,
 				backStack = backStack,
 		)
@@ -395,9 +401,10 @@ fun TodayCoursesSection(
 	todayCourses: List<CourseInfo>,
 	todoManager: TodoManager,
 	backStack: MutableList<NavKey>,
+	courseProgressState: ClassIsland.StateResult? = null,
 ) {
 	if (todayCourses.isEmpty()) return
-	val now by rememberTimelineNow(todayCourses)
+	val now = courseProgressState?.now ?: remember { LocalDateTime.now() }
 	val homeworkTitle = stringResource(R.string.homework)
 	var homeworkCourse by remember { mutableStateOf<CourseInfo?>(null) }
 	Column {
@@ -442,25 +449,6 @@ fun TodayCoursesSection(
 	}
 }
 
-/**
- * 时间线共用的当前时间,只用于展示层的倒计时和进度条。
- * 是否正在上课由 [CourseInfo.status] 判断:
- * - 正在上课:每 30 秒刷新一次,保证倒计时和进度条连续更新;
- * - 未在上课:不做任何定时工作,由 [DashboardViewModel.scheduleStatusUpdates] 在上下课时刻
- *   更新 todayCourses,status 变化会改变 key 并重启本循环。
- */
-@Composable
-private fun rememberTimelineNow(courses: List<CourseInfo>): State<LocalDateTime> = produceState(
-		LocalDateTime.now(),
-		courses,
-) {
-	if (courses.none { it.status == IN }) return@produceState
-	while (true) {
-		value = LocalDateTime.now()
-		delay(30_000.milliseconds)
-	}
-}
-
 private val timelineFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
 @Composable
@@ -484,8 +472,9 @@ private fun TimelineItem(
 				"${course.date} ${course.endTime}", timelineFormatter
 		)
 	}
-	val total = Duration.between(startTime, endTime).toMinutes().coerceAtLeast(1)
-	val elapsed = Duration.between(startTime, now).toMinutes().coerceIn(0, total)
+	val totalMillis = Duration.between(startTime, endTime).toMillis().coerceAtLeast(1L)
+	val elapsedMillis = Duration.between(startTime, now).toMillis().coerceIn(0L, totalMillis)
+	val remainingMinutes = Duration.between(now, endTime).toMinutes().coerceAtLeast(0L)
 
 	Row(
 			modifier = Modifier
@@ -500,24 +489,20 @@ private fun TimelineItem(
 					.align(Alignment.CenterVertically)
 					.fillMaxHeight()
 		)
-		Card(
+		DesignCard(
 				shape = MaterialTheme.shapes.medium,
 				onClick = onItemClick,
 				colors = CardDefaults.cardColors(
-						containerColor = when (status) {
-							IN -> MaterialTheme.colorScheme.surfaceDim
-							BEFORE -> MaterialTheme.colorScheme.surfaceContainerLowest
-							else -> MaterialTheme.colorScheme.surfaceContainer
-						}
+						containerColor = courseStatusContainerColor(status)
 				),
 				modifier = Modifier
 					.fillMaxWidth()
-					.alpha(if (status == BEFORE) 0.64f else 1f)
 					.padding(vertical = dimensionResource(R.dimen.vertical_padding))
 		) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
+						.alpha(if (status == BEFORE) 0.58f else 1f)
 						.padding(
 							vertical = dimensionResource(R.dimen.vertical_padding),
 							horizontal = dimensionResource(R.dimen.horizontal_padding)
@@ -555,7 +540,7 @@ private fun TimelineItem(
 
 						IN -> Text(
 								text = stringResource(
-										R.string.until_class_end, (total - elapsed).toInt()
+										R.string.until_class_end, remainingMinutes.toInt()
 								),
 								style = MaterialTheme.typography.labelSmall,
 								color = MaterialTheme.colorScheme.onSurface
@@ -591,7 +576,7 @@ private fun TimelineItem(
 				}
 				if (status == IN) {
 					LinearWavyProgressIndicator(
-							progress = { elapsed.toFloat() / total },
+							progress = { elapsedMillis.toFloat() / totalMillis },
 							modifier = Modifier.fillMaxWidth()
 					)
 				}
@@ -670,7 +655,7 @@ private fun DashboardOrderDialog(
 	val shortcuts by dashboardViewModel.orderShortcuts.collectAsStateWithLifecycle()
 	val confirmText = stringResource(R.string.confirm)
 	val orderText = stringResource(R.string.service_order)
-	ModalBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(onDismissRequest = onDismiss) {
 		Column(modifier = Modifier.fillMaxWidth()) {
 			Text(
 					orderText,
@@ -756,9 +741,9 @@ private fun DashboardActionDialog(
 		isShortcutCollected = dashboardViewModel.isDashboardShortcutCollected(itemId)
 	}
 
-	ModalBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(onDismissRequest = onDismiss) {
 		Column(modifier = Modifier.fillMaxWidth()) {
-			Card(
+			DesignCard(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(
@@ -987,7 +972,7 @@ private fun ScheduleSection(
 			modifier = Modifier.fillMaxWidth(),
 			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap))
 	) {
-		OutlinedCard(
+		DesignOutlinedCard(
 				modifier = Modifier.weight(1.25f), onClick = onNextClassClick
 		) {
 			AnimatedContent(nextClassInfo) { info ->
@@ -1026,7 +1011,7 @@ private fun NextClassContent(info: Map<String, String>, modifier: Modifier = Mod
 				color = MaterialTheme.colorScheme.primary,
 				modifier = Modifier.padding(vertical = dimensionResource(R.dimen.vertical_gap))
 		)
-		rows.forEach { (label, value) ->
+		rows.forEach { [label, value] ->
 			Row(
 					verticalAlignment = Alignment.Top,
 					horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -1078,7 +1063,7 @@ private fun DateCard(
 	val currentWeek = week.toIntOrNull()
 	val safeTotalWeek = totalWeek.coerceAtLeast(1)
 
-	OutlinedCard(modifier = modifier, onClick = onClick) {
+	DesignOutlinedCard(modifier = modifier, onClick = onClick) {
 		Column(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -1147,7 +1132,7 @@ private fun WeekBadge(week: String, currentWeek: Int?, totalWeek: Int) {
 	val badgeSize by animateDpAsState(targetValue = targetSize, label = "badgeSize")
 	Box(contentAlignment = Alignment.Center) {
 		Box(contentAlignment = Alignment.Center) {
-			CircularProgressIndicator(
+			DesignCircularProgressIndicator(
 					progress = { currentWeek?.let { it.toFloat() / totalWeek } ?: 0f },
 					modifier = Modifier.size(badgeSize),
 					strokeWidth = strokeWidth,
@@ -1199,24 +1184,18 @@ private fun CourseSection(
 			sharedTransitionScope = sharedTransitionScope,
 			animatedVisibilityScope = animatedVisibilityScope
 	) {
-		SingleChoiceSegmentedButtonRow {
-			listOf(R.string.today, R.string.recent).forEachIndexed { index, label ->
-				SegmentedButton(
-						shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-						onClick = { selectedIndex = index },
-						selected = selectedIndex == index,
-						icon = {},
-				) {
-					Text(stringResource(label))
-				}
-			}
-		}
+		DesignSegmentedControl(
+			labels = listOf(stringResource(R.string.today), stringResource(R.string.recent)),
+			selectedIndex = selectedIndex,
+			onSelected = { selectedIndex = it },
+			small = true,
+		)
 	}
 	val bringIntoViewRequester = remember { BringIntoViewRequester() }
 	LaunchedEffect(nextClassIndex) {
 		bringIntoViewRequester.bringIntoView()
 	}
-	ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		Crossfade(targetState = courses, label = "courseTab") { list ->
 			if (list.isEmpty()) Text(
 					text = stringResource(R.string.no_class_today),
@@ -1234,7 +1213,7 @@ private fun CourseSection(
 					verticalAlignment = Alignment.CenterVertically
 			) {
 				list.forEachIndexed { index, item ->
-					if (index > 0) VerticalDivider()
+					if (index > 0) DesignVerticalDivider()
 					CourseItem(
 							modifier = (if (index == nextClassIndex) Modifier.bringIntoViewRequester(
 							bringIntoViewRequester
@@ -1258,6 +1237,16 @@ private fun CourseSection(
 }
 
 @Composable
+private fun courseStatusContainerColor(status: CourseState): Color {
+	val base = MaterialTheme.colorScheme.surfaceContainer
+	return when (status) {
+		IN -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f).compositeOver(base)
+		BEFORE -> MaterialTheme.colorScheme.surfaceContainerLow
+		else -> base
+	}
+}
+
+@Composable
 private fun CourseItem(
 	modifier: Modifier = Modifier,
 	item: CourseInfo,
@@ -1265,26 +1254,22 @@ private fun CourseItem(
 	onLongClick: () -> Unit,
 ) {
 	val isBefore = item.status == BEFORE
-	val alpha = if (isBefore) 0.64f else 1.0f
-	val backgroundColor = when (item.status) {
-		IN -> MaterialTheme.colorScheme.surfaceDim
-		BEFORE -> Color.Transparent
-		else -> MaterialTheme.colorScheme.surface
-	}
+	val alpha = if (isBefore) 0.58f else 1.0f
+	val backgroundColor = courseStatusContainerColor(item.status)
 	val clipboard = LocalClipboard.current
 	val coroutineScope = rememberCoroutineScope()
-	Card(
-			colors = CardDefaults.cardColors(containerColor = backgroundColor),
-			shape = RoundedCornerShape(0.dp),
-			modifier = Modifier
-				.fillMaxHeight()
-				.combinedClickable(onClick = onClick, onLongClick = onLongClick)
-				.alpha(alpha)
+	Box(
+		modifier = Modifier
+			.fillMaxHeight()
+			.background(backgroundColor)
+			.combinedClickable(onClick = onClick, onLongClick = onLongClick)
 	) {
 		Column(
-				modifier = modifier.padding(
-						dimensionResource(R.dimen.horizontal_margin),
-						dimensionResource(R.dimen.vertical_margin)
+			modifier = modifier
+				.alpha(alpha)
+				.padding(
+					dimensionResource(R.dimen.horizontal_margin),
+					dimensionResource(R.dimen.vertical_margin)
 				)
 		) {
 			Spacer(modifier = Modifier.height(4.dp))
@@ -1349,21 +1334,15 @@ private fun ExamSection(
 			animatedVisibilityScope = animatedVisibilityScope,
 			onClick = onTitleClick
 	) {
-		SingleChoiceSegmentedButtonRow {
-			listOf(R.string.week18, R.string.week19).forEachIndexed { index, label ->
-				SegmentedButton(
-						shape = SegmentedButtonDefaults.itemShape(index = index, count = 2),
-						onClick = { selectedIndex = index },
-						selected = selectedIndex == index,
-						icon = {},
-				) {
-					Text(stringResource(label))
-				}
-			}
-		}
+		DesignSegmentedControl(
+			labels = listOf(stringResource(R.string.week18), stringResource(R.string.week19)),
+			selectedIndex = selectedIndex,
+			onSelected = { selectedIndex = it },
+			small = true,
+		)
 	}
 
-	ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		AnimatedContent(
 				targetState = exams, transitionSpec = {
 			slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Left) togetherWith slideOutOfContainer(
@@ -1388,7 +1367,7 @@ private fun ExamSection(
 						verticalAlignment = Alignment.CenterVertically
 				) {
 					exams.forEachIndexed { index, exam ->
-						if (index > 0) VerticalDivider()
+						if (index > 0) DesignVerticalDivider()
 						ExamItem(
 								exam = exam,
 								onClick = { onExamClick(exam) },
@@ -1409,29 +1388,31 @@ private fun ExamItem(
 	onLongClick: (String) -> Unit,
 	coroutineScope: CoroutineScope,
 ) {
-	val status = exam.getString("status") ?: "after"
-	val isBefore = status == "before"
-	val alpha = if (isBefore) 0.64f else 1.0f
-	val backgroundColor = when (status) {
-		"in" -> MaterialTheme.colorScheme.surfaceDim
-		"before" -> Color.Transparent
-		else -> MaterialTheme.colorScheme.surface
+	val status = when (exam.getString("status") ?: "after") {
+		"in" -> IN
+		"before" -> BEFORE
+		else -> AFTER
 	}
+	val isBefore = status == BEFORE
+	val alpha = if (isBefore) 0.58f else 1.0f
+	val backgroundColor = courseStatusContainerColor(status)
 	val weeks = stringArrayResource(R.array.weeks)
 	val clipboard = LocalClipboard.current
-	Card(
-			colors = CardDefaults.cardColors(containerColor = backgroundColor),
-			modifier = Modifier
-				.fillMaxHeight()
-				.combinedClickable(
-						onClick = onClick,
-						onLongClick = { onLongClick(exam.getString("examSubjectName") ?: "") })
-				.alpha(alpha)
+	Box(
+		modifier = Modifier
+			.fillMaxHeight()
+			.background(backgroundColor)
+			.combinedClickable(
+				onClick = onClick,
+				onLongClick = { onLongClick(exam.getString("examSubjectName") ?: "") }
+			)
 	) {
 		Column(
-				modifier = Modifier.padding(
-						dimensionResource(R.dimen.horizontal_margin),
-						dimensionResource(R.dimen.vertical_margin)
+			modifier = Modifier
+				.alpha(alpha)
+				.padding(
+					dimensionResource(R.dimen.horizontal_margin),
+					dimensionResource(R.dimen.vertical_margin)
 				)
 		) {
 			Spacer(modifier = Modifier.height(4.dp))
@@ -1495,35 +1476,26 @@ private fun TodoSection(
 			sharedTransitionScope = sharedTransitionScope,
 			animatedVisibilityScope = animatedVisibilityScope
 	) {
-		SingleChoiceSegmentedButtonRow {
-			SegmentedButton(
-					onClick = { isAddRequested = true },
-					selected = false,
-					shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-					icon = {},
-					contentPadding = PaddingValues(0.dp)
-			) {
-				Icon(
+		DesignSegmentedActionRow(
+			contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+			items = listOf(
+				DesignSegmentAction(onClick = { isAddRequested = true }) {
+					Icon(
 						painter = painterResource(R.drawable.add),
-						contentDescription = stringResource(R.string.add)
-				)
-			}
-			SegmentedButton(
-					onClick = onViewAllClick,
-					selected = false,
-					shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-					icon = {},
-					contentPadding = PaddingValues(0.dp)
-			) {
-				Icon(
+						contentDescription = stringResource(R.string.add),
+					)
+				},
+				DesignSegmentAction(onClick = onViewAllClick) {
+					Icon(
 						painter = painterResource(R.drawable.view),
-						contentDescription = stringResource(R.string.view_detail)
-				)
-			}
-		}
+						contentDescription = stringResource(R.string.view_detail),
+					)
+				},
+			),
+		)
 	}
 
-	ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		todoManager.TodoListScreen(
 				todoList = todoList,
 				isAddRequested = isAddRequested,
@@ -1547,8 +1519,20 @@ fun GenericButton(
 	enable: Boolean = true,
 	onClick: () -> Unit = {},
 ) {
-	TextButton(onClick = onClick, enabled = enable, shapes = ButtonDefaults.shapes()) {
-		Icon(icon, contentDescription = text, modifier = Modifier.size(ButtonDefaults.IconSize))
+	TextButton(
+		onClick = onClick,
+		enabled = enable,
+		shapes = ButtonDefaults.shapes(),
+		colors = ButtonDefaults.textButtonColors(
+			contentColor = MaterialTheme.colorScheme.onSurface,
+		),
+	) {
+		Icon(
+			icon,
+			contentDescription = text,
+			modifier = Modifier.size(ButtonDefaults.IconSize),
+			tint = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
 		Spacer(Modifier.size(ButtonDefaults.IconSpacing))
 		Text(text)
 	}

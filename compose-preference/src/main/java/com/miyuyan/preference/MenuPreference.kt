@@ -38,76 +38,31 @@ fun <T> MenuPreference(
 	summary: String? = null,
 	entries: List<String>,
 	entryValues: List<T>? = null,
+	entryEnabled: List<Boolean>? = null,
 	selectedIndex: Int? = null,
 	required: Boolean = false,
 	onChange: ((Int?, String?, T?) -> Unit)? = null,
 ) {
-	var popupVisible by remember { mutableStateOf(false) }
-	var itemBounds by remember { mutableStateOf(IntRect.Zero) }
-	var titleBounds by remember { mutableStateOf(IntRect.Zero) }
-
-	val clickAction = if (enabled && entries.isNotEmpty()) {
-		{ popupVisible = true }
-	} else null
-
-	Box(
-			modifier.onGloballyPositioned { coordinates ->
-				val bounds = coordinates.boundsInWindow()
-				itemBounds = IntRect(
-						bounds.left.roundToInt(),
-						bounds.top.roundToInt(),
-						bounds.right.roundToInt(),
-						bounds.bottom.roundToInt()
-				)
-			}) {
-		Preference(
-				onClick = clickAction,
-				title = title,
-				modifier = Modifier.fillMaxWidth(),
-				enabled = enabled,
-				icon = icon,
-				summary = summary,
-				titleModifier = Modifier.onGloballyPositioned { coordinates ->
-					val bounds = coordinates.boundsInWindow()
-					titleBounds = IntRect(
-							bounds.left.roundToInt(),
-							bounds.top.roundToInt(),
-							bounds.right.roundToInt(),
-							bounds.bottom.roundToInt()
-					)
-				},
-				trailing = if (selectedIndex != null && !required) {
-					{
-						IconButton(onClick = { onChange?.invoke(null, null, null) }) {
-							Icon(
-									imageVector = Icons.Rounded.Close,
-									tint = MaterialTheme.colorScheme.primary,
-									contentDescription = stringResource(R.string.clear),
-							)
-						}
-					}
-				} else {
-					{
-						Icon(
-								imageVector = Icons.Rounded.ArrowDropDown,
-								tint = MaterialTheme.colorScheme.primary,
-								contentDescription = null,
-						)
-					}
-				},
-
-				)
-		if (popupVisible) {
-			SimpleMenuPopup(
-					entries = entries,
-					selectedIndex = selectedIndex,
-					anchorBounds = if (titleBounds != IntRect.Zero) titleBounds else itemBounds,
-					onDismiss = { popupVisible = false },
-			) { index ->
-				onChange?.invoke(index, entries.getOrNull(index), entryValues?.getOrNull(index))
-			}
-		}
-	}
+	LocalPreferenceStyleRenderer.current.MenuPreferenceItem(
+		modifier = modifier,
+		index = LocalPreferenceIndex.current,
+		count = LocalPreferenceCount.current,
+		title = title,
+		enabled = enabled,
+		icon = icon,
+		summary = summary,
+		entries = entries,
+		selectedIndex = selectedIndex,
+		required = required,
+		titleModifier = Modifier,
+		entryEnabled = entryEnabled,
+		onSelect = { index ->
+			onChange?.invoke(index, entries.getOrNull(index), entryValues?.getOrNull(index))
+		},
+		onClear = {
+			onChange?.invoke(null, null, null)
+		},
+	)
 }
 
 
@@ -120,6 +75,7 @@ fun <T> MenuPreference(
 	required: Boolean = false,
 	entries: List<String>,
 	entryValues: List<T>? = null,
+	entryEnabled: List<Boolean>? = null,
 	initialIndex: Int? = null,
 	onChange: ((Int?, String?, T?) -> Unit)? = null,
 ) {
@@ -137,6 +93,7 @@ fun <T> MenuPreference(
 			summary = summary,
 			entries = entries,
 			entryValues = entryValues,
+			entryEnabled = entryEnabled,
 			selectedIndex = selectedIndex,
 			onChange = { index, name, value ->
 				selectedIndex = index

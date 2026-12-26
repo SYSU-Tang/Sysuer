@@ -251,24 +251,24 @@ fun <T> EditMenuPreference(
 		}
 	}
 
-	SegmentedListItem(
-			onClick = {
-		if (enabled && !editing) {
-			editing = true
-			fieldHadFocus = false
-		}
-		menuExpanded = !menuExpanded
-	},
-			enabled = enabled,
-			verticalAlignment = Alignment.CenterVertically,
-			modifier = modifier.fillMaxWidth(),
-			shapes = ListItemDefaults.segmentedShapes(index, count),
-			colors = ListItemDefaults.colors(containerColor = colorScheme.surfaceContainer),
-			leadingContent = { icon?.invoke() },
-			overlineContent = {
-				Text(text = annotatedTitle, style = titleStyle)
-			},
-			trailingContent = if (editing) {
+	LocalPreferenceStyleRenderer.current.EditItemContainer(
+		index = index,
+		count = count,
+		onClick = {
+			if (enabled && !editing) {
+				editing = true
+				fieldHadFocus = false
+			}
+			menuExpanded = !menuExpanded
+		},
+		enabled = enabled,
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = modifier.fillMaxWidth(),
+		leading = icon,
+		overline = {
+			Text(text = annotatedTitle, style = titleStyle)
+		},
+		trailing = if (editing) {
 				{
 					IconButton(onClick = { commitText() }) {
 						Icon(

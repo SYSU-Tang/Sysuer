@@ -14,12 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AlertDialog
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,6 +46,7 @@ import com.miyuyan.sysuer.view.SingleSelectChipDropdown
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.WarningCard
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 
 /**
  * 勤工俭学：单个 ActivityPager 承载招聘信息、简历与申请记录三页（申请记录暂未开发）。
@@ -323,29 +323,22 @@ private fun FilterInputDialog(
 		}
 	}
 	if (show) {
-		AlertDialog(
-				onDismissRequest = { show = false },
-				title = { Text(text = label) },
-				text = {
-					OutlinedTextField(
-							value = text,
-							onValueChange = { text = it },
-							singleLine = true,
-					)
-				},
-				confirmButton = {
-					TextButton(
-							onClick = {
-								onConfirm(text)
-								show = false
-							}, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.confirm)) }
-				},
-				dismissButton = {
-					TextButton(
-							onClick = { show = false }, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.cancel)) }
-				},
-		)
+		DesignAlertDialog(
+			title = label,
+			onDismissRequest = { show = false },
+			confirmText = stringResource(R.string.confirm),
+			onConfirm = {
+				onConfirm(text)
+				show = false
+			},
+			dismissText = stringResource(R.string.cancel),
+			onDismiss = { show = false },
+		) {
+			DesignOutlinedTextField(
+				value = text,
+				onValueChange = { text = it },
+				singleLine = true,
+			)
+		}
 	}
 }

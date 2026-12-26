@@ -27,6 +27,16 @@ class SettingPreference(context: Context) {
 		}
 
 	/**
+	 * 界面风格
+	 * 0: 跟随设备 1: Material 3 2: Miuix 3: COUI
+	 * */
+	var uiStyle: String
+		get() = store.get(UI_STYLE, "0")
+		set(value) {
+			store.set(UI_STYLE, value)
+		}
+
+	/**
 	 * 语言
 	 * 0: 中文 1: 英文 2: 系统语言
 	 * */
@@ -53,11 +63,21 @@ class SettingPreference(context: Context) {
 			store.set(DYNAMIC_COLOR, value)
 		}
 
-	/** 是否开启导航栏模糊效果 @default true */
+	/** 是否开启导航栏模糊效果 @default true（保留供旧引用兼容，新界面使用 [navBarStyle]） */
 	var blurNavigationBar: Boolean
 		get() = store.get(NAVIGATION_BAR, true)
 		set(value) {
 			store.set(NAVIGATION_BAR, value)
+		}
+
+	/**
+	 * 底部导航栏样式（不做旧 [blurNavigationBar] 迁移）
+	 * 0: 跟随主题 1: Material 3 2: 浮动液态玻璃 3: Miuix 4: COUI
+	 * */
+	var navBarStyle: String
+		get() = store.get(NAV_BAR_STYLE, "0")
+		set(value) {
+			store.set(NAV_BAR_STYLE, value)
 		}
 
 	/** 图标主题 0: 默认 1: 浅色 2: 深色 */
@@ -140,10 +160,12 @@ class SettingPreference(context: Context) {
 		private const val FILE_NAME = "settings"
 
 		internal val THEME = stringPreferencesKey("theme")
+		internal val UI_STYLE = stringPreferencesKey("ui_style")
 		internal val LANGUAGE = stringPreferencesKey("language")
 		internal val FONT_SIZE = stringPreferencesKey("fontSize")
 		internal val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
 		internal val NAVIGATION_BAR = booleanPreferencesKey("navigation_bar")
+		internal val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
 		internal val ICON_THEME = stringPreferencesKey("icon_theme")
 		internal val DEVELOPER_MODE = booleanPreferencesKey("developer_mode")
 		internal val BETA_CHECK = booleanPreferencesKey("beta_check")

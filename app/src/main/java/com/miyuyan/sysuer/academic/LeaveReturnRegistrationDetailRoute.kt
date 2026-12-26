@@ -3,7 +3,6 @@ package com.miyuyan.sysuer.academic
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,13 +14,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -29,10 +27,7 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -60,6 +55,8 @@ import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.SectionCard
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StatePage
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignButton
 
 @Composable
 fun LeaveReturnRegistrationDetailRoute(
@@ -161,7 +158,7 @@ fun LeaveReturnRegistrationDetailRoute(
 					) {
 						SectionCard(section = basicInfoSection, isExpandable = true)
 
-						ElevatedCard(
+						DesignElevatedCard(
 								modifier = Modifier.fillMaxWidth()
 						) {
 							Column(
@@ -179,28 +176,13 @@ fun LeaveReturnRegistrationDetailRoute(
 										color = MaterialTheme.colorScheme.primary
 								)
 
-								SingleChoiceSegmentedButtonRow(
-										modifier = Modifier.fillMaxWidth()
-								) {
-									SegmentedButton(
-											selected = isStayVal == "0",
-											onClick = { viewModel.setIsStay("0") },
-											shape = SegmentedButtonDefaults.itemShape(
-													index = 0, count = 2
-											)
-									) {
-										Text("离校")
-									}
-									SegmentedButton(
-											selected = isStayVal == "1",
-											onClick = { viewModel.setIsStay("1") },
-											shape = SegmentedButtonDefaults.itemShape(
-													index = 1, count = 2
-											)
-									) {
-										Text("留校")
-									}
-								}
+								DesignSegmentedControl(
+									labels = listOf("离校", "留校"),
+									selectedIndex = if (isStayVal == "1") 1 else 0,
+									onSelected = { viewModel.setIsStay(if (it == 1) "1" else "0") },
+									small = false,
+									fillMaxWidth = true,
+								)
 
 								if (isStayVal == "0") {
 									DatePickerField(
@@ -278,7 +260,7 @@ fun LeaveReturnRegistrationDetailRoute(
 											onValueChange = { viewModel.setStayReason(it) })
 								}
 
-								Button(
+								DesignButton(
 										onClick = { viewModel.save(key.id) },
 										enabled = !outDateVal,
 										shapes = ButtonDefaults.shapes(),
@@ -310,26 +292,29 @@ private fun ExposedDropdownField(
 			onExpandedChange = { if (enabled) expanded = it },
 			modifier = modifier
 	) {
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				value = value,
 				onValueChange = {},
 				readOnly = true,
 				enabled = enabled,
 				label = { Text(label) },
+				labelText = label,
 				trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
 				modifier = Modifier
 					.fillMaxWidth()
 					.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
 		)
-		ExposedDropdownMenu(
-				expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
-			options.forEach { option ->
-				DropdownMenuItem(text = { Text(option) }, onClick = {
-					onValueChange(option)
-					expanded = false
-				})
-			}
-		}
+		DesignPopupMenu(
+			expanded = expanded && enabled,
+			onDismissRequest = { expanded = false },
+			items = options.map { option ->
+				DesignMenuItem(
+					text = option,
+					selected = option == value,
+					onClick = { onValueChange(option) },
+				)
+			},
+		)
 	}
 }
 
@@ -346,11 +331,12 @@ private fun DatePickerField(
 		DateTimeManager.toMillis(value)
 	}
 
-	OutlinedTextField(
+	DesignOutlinedTextField(
 			value = value,
 			onValueChange = {},
 			readOnly = true,
 			label = { Text(label) },
+			labelText = label,
 			trailingIcon = {
 				IconButton(onClick = { showDialog = true }) {
 					Icon(Icons.Default.CalendarMonth, contentDescription = label)

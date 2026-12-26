@@ -255,10 +255,6 @@ class LoginManager(private val context: Context) {
 		}
 	}
 
-	//fun loginForSysu(username: String, password: String, service: String) {
-	//	login(username, password, service, TargetHost.SYSU)
-	//}
-
 	fun loginForSysu(username: String, password: String, service: String, captcha: String? = null) {
 		login(username, password, service, TargetHost.SYSU, captcha)
 	}

@@ -9,20 +9,22 @@ import com.miyuyan.sysuer.api.SettingManager
 import com.miyuyan.sysuer.api.ShizukuHelper
 import com.miyuyan.sysuer.preference.PreferenceStore
 import com.miyuyan.sysuer.preference.sharedPreferencesMigration
-import dagger.hilt.android.HiltAndroidApp
+import com.miyuyan.sysuer.theme.CouiBootstrap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
-@HiltAndroidApp
 class Application : Application() {
 	var currentActivity: FragmentActivity? = null
 		private set
 
 	override fun onCreate() {
 		super.onCreate()
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiBootstrap.init()
+		}
 		SettingManager.getInstance(this).setTheme()
 
 		val appContext = this

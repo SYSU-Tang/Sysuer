@@ -37,18 +37,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -94,6 +90,9 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.UiState
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
+import com.miyuyan.sysuer.theme.design.DesignButton
 
 @Composable
 fun CourseScreen(
@@ -130,7 +129,7 @@ fun CourseScreen(
 				val teacher = courseItem.getJSONObject("teacher")
 				val termColor = getTermColor(courseItem.getInteger("term"))
 				val classId = courseItem.getInteger("classroom_id")?.toString() ?: ""
-				Card(
+				DesignCard(
 						modifier = Modifier
 							.fillMaxWidth()
 							.then(
@@ -228,7 +227,7 @@ fun ExamScreen(
 		Column(modifier = Modifier.fillMaxSize()) {
 			if (examsUiState == UiState.Loading) {
 				Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-					CircularProgressIndicator()
+					DesignCircularProgressIndicator()
 				}
 			} else if (examList.isEmpty()) {
 				Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -281,7 +280,7 @@ fun ExamItem(
 	exam: JSONObject, backStack: MutableList<NavKey>? = null, onClick: () -> Unit
 ) {
 	val context = LocalContext.current
-	ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+	DesignElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
 		Column(modifier = Modifier.padding(16.dp)) {
 			Row(verticalAlignment = Alignment.CenterVertically) {
 				AsyncImage(
@@ -401,7 +400,7 @@ fun ExamDetailScreen(
 							.fillMaxWidth()
 							.padding(16.dp)
 				) {
-					Button(
+					DesignButton(
 							onClick = onStartExam,
 							modifier = Modifier.fillMaxWidth(),
 							enabled = examInfoUiState != UiState.Loading
@@ -416,7 +415,7 @@ fun ExamDetailScreen(
 					.padding(top = innerPadding.calculateTopPadding())
 		) {
 			if (examInfoUiState == UiState.Loading) {
-				CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+				DesignCircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 			} else {
 				examInfo?.let { info ->
 					val sections = remember { mutableStateListOf<SectionData>() }
@@ -591,7 +590,7 @@ fun ExamPaperScreen(
 							.fillMaxWidth()
 							.padding(16.dp)
 				) {
-					Button(
+					DesignButton(
 							onClick = { /* TODO: Submit exam */ },
 							modifier = Modifier.fillMaxWidth(),
 							enabled = problemUiState != UiState.Loading
@@ -606,7 +605,7 @@ fun ExamPaperScreen(
 					.padding(innerPadding)
 		) {
 			if (problemUiState == UiState.Loading) {
-				CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+				DesignCircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 			} else {
 				LazyColumn(
 						modifier = Modifier.fillMaxSize(),
@@ -657,11 +656,12 @@ fun ProblemItem(problem: JSONObject, answer: String, onAnswerChange: (String) ->
 		}, modifier = Modifier.fillMaxWidth())
 
 		if (problem.getString("Type") == "ShortAnswer") {
-			OutlinedTextField(
+			DesignOutlinedTextField(
 					value = answer,
 					onValueChange = onAnswerChange,
 					modifier = Modifier.fillMaxWidth(),
 					placeholder = { Text("请输入你的回答") },
+					placeholderText = "请输入你的回答",
 					minLines = 3
 			)
 		} else {
@@ -692,12 +692,12 @@ fun AccountScreen() {
 	) {
 		if (userUiState == UiState.Loading) {
 			Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-				CircularProgressIndicator()
+				DesignCircularProgressIndicator()
 			}
 		} else if (isLoginRequired) {
 			Text(text = "请扫码登录雨课堂", style = MaterialTheme.typography.titleMedium)
 			Spacer(modifier = Modifier.height(16.dp))
-			Card(elevation = CardDefaults.cardElevation()) {
+			DesignCard(elevation = CardDefaults.cardElevation()) {
 				AndroidView(factory = { ctx ->
 					ImageView(ctx).apply {
 						ctx.let {

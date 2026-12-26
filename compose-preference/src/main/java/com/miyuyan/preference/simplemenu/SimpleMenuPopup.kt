@@ -120,6 +120,7 @@ fun SimpleMenuPopup(
 	containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
 	shape: Shape = RoundedCornerShape(4.dp),
 	alignToSelectedItem: Boolean = true,
+	entryEnabled: List<Boolean>? = null,
 	onDismiss: () -> Unit,
 	onSelect: (Int) -> Unit,
 ) {
@@ -377,6 +378,7 @@ fun SimpleMenuPopup(
 					selectedIndex = checkedIndex ?: -1,
 					itemPaddingH = itemHorizontalPadding,
 					maxLines = itemMaxLines,
+					entryEnabled = entryEnabled,
 					itemAlphas = itemAlphas,
 					itemTranslations = itemTranslations,
 					onSelect = onItemSelect,
@@ -427,6 +429,7 @@ private fun SimpleMenuSurface(
 	selectedIndex: Int,
 	itemPaddingH: Dp,
 	maxLines: Int,
+	entryEnabled: List<Boolean>? = null,
 	itemAlphas: List<Animatable<Float, *>>,
 	itemTranslations: List<Animatable<Float, *>>,
 	onSelect: (Int) -> Unit,
@@ -461,9 +464,11 @@ private fun SimpleMenuSurface(
 					}
 					.clip(shape)) {
 			itemsIndexed(entries) { i, entry ->
+				val enabled = entryEnabled?.getOrNull(i) ?: true
 				SimpleMenuItem(
 						entry = entry,
 						checked = i == selectedIndex,
+						enabled = enabled,
 						alpha = itemAlphas[i],
 						translationY = itemTranslations[i],
 						paddingH = itemPaddingH,
@@ -491,6 +496,7 @@ private fun Modifier.revealSize(bounds: Animatable<Rect, *>) = layout { measurab
 private fun SimpleMenuItem(
 	entry: String,
 	checked: Boolean,
+	enabled: Boolean = true,
 	alpha: Animatable<Float, *>,
 	translationY: Animatable<Float, *>,
 	paddingH: Dp,
@@ -507,12 +513,13 @@ private fun SimpleMenuItem(
 			this.translationY = translationY.value
 		}
 		.background(if (checked) checkedColor else Color.Transparent)
-		.selectable(selected = checked, onClick = onClick)
+		.selectable(selected = checked, enabled = enabled, onClick = onClick)
 		.padding(horizontal = paddingH, vertical = 8.dp)) {
 		Text(
 				entry,
 				modifier = Modifier.align(Alignment.CenterStart),
-				color = MaterialTheme.colorScheme.onSurface,
+				color = if (enabled) MaterialTheme.colorScheme.onSurface
+				else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
 				style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
 				maxLines = maxLines,
 				overflow = TextOverflow.Clip,

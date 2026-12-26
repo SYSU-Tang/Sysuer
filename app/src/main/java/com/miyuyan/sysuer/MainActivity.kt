@@ -106,6 +106,7 @@ import com.miyuyan.sysuer.life.GymRoute
 import com.miyuyan.sysuer.life.PayRoute
 import com.miyuyan.sysuer.life.SchoolBusRoute
 import com.miyuyan.sysuer.todo.TodoRoute
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.nav.About
 import com.miyuyan.sysuer.nav.AcademyNotification
 import com.miyuyan.sysuer.nav.Agenda
@@ -162,6 +163,7 @@ import com.miyuyan.sysuer.rainClass.RainClassDetailRoute
 import com.miyuyan.sysuer.rainClass.RainClassRoute
 import com.miyuyan.sysuer.studentAffair.StudentPartTimeRoute
 import com.miyuyan.sysuer.theme.SysuerTheme
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import com.miyuyan.sysuer.widget.TomorrowClassWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -201,21 +203,13 @@ class MainActivity : BaseActivity() {
 
 	private fun checkPermission(): Boolean = when {
 		// Shizuku 未运行或 binder 尚未送达时，任何权限 API 都会抛 "binder haven't been received"
-		!Shizuku.pingBinder() -> {
-			false
-		}
+		!Shizuku.pingBinder() -> false
 
-		Shizuku.isPreV11() -> {
-			false
-		}
+		Shizuku.isPreV11() -> false
 
-		Shizuku.checkSelfPermission() == PERMISSION_GRANTED -> {
-			true
-		}
+		Shizuku.checkSelfPermission() == PERMISSION_GRANTED -> true
 
-		Shizuku.shouldShowRequestPermissionRationale() -> {
-			false
-		}
+		Shizuku.shouldShowRequestPermissionRationale() -> false
 
 		else -> {
 			Shizuku.requestPermission(shizukuPermissionRequestCode)
@@ -303,31 +297,19 @@ class MainActivity : BaseActivity() {
 				if (isAgree == true) {
 					MainScreen()
 				} else {
-					AlertDialog(
-							title = { Text(stringResource(R.string.user_agreement_and_privacy_policy)) },
-							text = {
-								Markdown(
-										"请认真阅读[用户协议](https://sysu-tang.github.io/sysuer-website/docs/userAgreement)和[隐私政策](https://sysu-tang.github.io/sysuer-website/docs/privacyPolicy)",
-										modifier = Modifier
-								)
-							},
-							onDismissRequest = {},
-							dismissButton = {
-								TextButton(
-										onClick = { supportFinishAfterTransition() },
-										shapes = ButtonDefaults.shapes()
-								) {
-									Text(stringResource(R.string.exit))
-								}
-							},
-							confirmButton = {
-								TextButton(
-										onClick = { spm.isAgree = true },
-										shapes = ButtonDefaults.shapes()
-								) {
-									Text(stringResource(R.string.confirm))
-								}
-							})
+					DesignAlertDialog(
+						title = stringResource(R.string.user_agreement_and_privacy_policy),
+						onDismissRequest = {},
+						dismissText = stringResource(R.string.exit),
+						onDismiss = { supportFinishAfterTransition() },
+						confirmText = stringResource(R.string.confirm),
+						onConfirm = { spm.isAgree = true },
+					) {
+						Markdown(
+							"请认真阅读[用户协议](https://sysu-tang.github.io/sysuer-website/docs/userAgreement)和[隐私政策](https://sysu-tang.github.io/sysuer-website/docs/privacyPolicy)",
+							modifier = Modifier,
+						)
+					}
 				}
 			}
 		}
@@ -336,7 +318,7 @@ class MainActivity : BaseActivity() {
 	@Composable
 	private fun MainScreen() {
 		val backStack = rememberNavBackStack(Home)
-		SysuerTheme(settingManager) {
+		run {
 			SharedTransitionLayout {
 				SysuerNavDisplay(backStack = backStack, entryProvider = entryProvider {
 					entry<Home> {
@@ -762,58 +744,47 @@ class MainActivity : BaseActivity() {
 			}
 		}
 
-		if (showUpdateDialog) AlertDialog(title = { Text(stringResource(title)) }, text = {
-			Markdown(
+		if (showUpdateDialog) DesignAlertDialog(
+			title = stringResource(title),
+			onDismissRequest = { close() },
+			dismissText = if (!enforce) stringResource(R.string.cancel) else null,
+			onDismiss = if (!enforce) { { close() } } else null,
+			neutralText = stringResource(R.string.download_in_browser),
+			onNeutral = {
+				startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
+				close()
+			},
+			confirmText = stringResource(R.string.download_in_app),
+			onConfirm = {
+				com.miyuyan.sysuer.api.DownloadManager.downloadFile(
+					this@MainActivity, link, path
+				)
+				close()
+			},
+		) {
+			androidx.compose.foundation.layout.Column {
+				Markdown(
 					content,
-					modifier = Modifier.verticalScroll(rememberScrollState()),
+					modifier = Modifier.bottomSheetVerticalScroll(),
 					typography = markdownTypography(
-							h3 = MaterialTheme.typography.titleLarge
-					)
-			)
-		}, onDismissRequest = { close() }, dismissButton = {
-			if (!enforce) TextButton(
-					onClick = { close() }, shapes = ButtonDefaults.shapes()
-			) {
-				Text(stringResource(R.string.cancel))
-			}
-		}, confirmButton = {
-			FlowRow(horizontalArrangement = Arrangement.End) {
+						h3 = MaterialTheme.typography.titleLarge
+					),
+				)
 				TextButton(
-						onClick = {
-							startActivity(
-									Intent(
-											Intent.ACTION_VIEW, link.toUri()
-									)
-							)
-							close()
-						}, shapes = ButtonDefaults.shapes()
-				) {
-					Text(stringResource(R.string.download_in_browser))
-				}
-				TextButton(
-						onClick = {
-							downloadId = getSystemService(DownloadManager::class.java).enqueue(
-									DownloadManager.Request(link.toUri())
-										.setDestinationUri(Uri.fromFile(File(path)))
-										.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-							)
-							close()
-						}, shapes = ButtonDefaults.shapes()
+					onClick = {
+						downloadId = getSystemService(DownloadManager::class.java).enqueue(
+							DownloadManager.Request(link.toUri())
+								.setDestinationUri(Uri.fromFile(File(path)))
+								.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+						)
+						close()
+					},
+					shapes = ButtonDefaults.shapes(),
 				) {
 					Text(stringResource(R.string.download_in_system))
 				}
-				TextButton(
-						onClick = {
-							com.miyuyan.sysuer.api.DownloadManager.downloadFile(
-									this@MainActivity, link, path
-							)
-							close()
-						}, shapes = ButtonDefaults.shapes()
-				) {
-					Text(stringResource(R.string.download_in_app))
-				}
 			}
-		})
+		}
 	}
 
 	override fun onRequestPermissionsResult(

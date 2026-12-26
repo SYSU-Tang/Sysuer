@@ -213,7 +213,7 @@ class HttpManager {
 		if (isTokenRequired && authorizationJar != null) request.header(
 				"token", authorizationJar?.getToken(host) ?: ""
 		)
-		header?.forEach { (name: String, value: String?) ->
+		header?.forEach { [name: String, value: String?] ->
 			request.header(
 					name, value ?: ""
 			)

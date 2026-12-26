@@ -4,6 +4,26 @@
         <item>@string/dark</item>
         <item>@string/follow_system</item>
     </string-array>
+    <string-array name="ui_style">
+        <item>@string/ui_style_auto</item>
+        <item>@string/ui_style_material3</item>
+        <item>@string/ui_style_miuix</item>
+        <item>@string/ui_style_coui</item>
+    </string-array>
+    <string-array name="nav_bar_style">
+        <item>@string/nav_bar_style_follow_theme</item>
+        <item>@string/nav_bar_style_material3</item>
+        <item>@string/nav_bar_style_liquid_glass</item>
+        <item>@string/nav_bar_style_miuix</item>
+        <item>@string/nav_bar_style_coui</item>
+    </string-array>
+    <string-array name="values_5">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+    </string-array>
     <string-array name="values_2">
         <item>0</item>
         <item>1</item>

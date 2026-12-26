@@ -1,7 +1,6 @@
 package com.miyuyan.preference
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -52,28 +51,20 @@ fun <T> FilterPreference(
 			modifier = modifier,
 			icon = icon,
 			content = {
+				val renderer = LocalPreferenceStyleRenderer.current
 				FlowRow(
-						horizontalArrangement = Arrangement.spacedBy(8.dp)
+					horizontalArrangement = Arrangement.spacedBy(8.dp),
+					verticalArrangement = Arrangement.spacedBy(4.dp),
 				) {
 					entries.forEachIndexed { i, entry ->
-						FilterChip(
-								selected = i in selections,
-								onClick = {
-									onChange?.invoke(i, entry, entryValues?.getOrNull(i))
-								},
-								label = {
-									Text(entry, style = MaterialTheme.typography.labelMedium)
-								},
-								leadingIcon = if (i in selections) {
-									{
-										Icon(
-												imageVector = Icons.Rounded.Check,
-												contentDescription = null,
-												modifier = Modifier.size(18.dp),
-										)
-									}
-								} else null,
-								enabled = enabled,
+						renderer.FilterChipControl(
+							selected = i in selections,
+							onClick = {
+								onChange?.invoke(i, entry, entryValues?.getOrNull(i))
+							},
+							label = entry,
+							enabled = enabled,
+							modifier = Modifier,
 						)
 					}
 				}

@@ -21,21 +21,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -71,6 +66,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import com.miyuyan.sysuer.theme.design.DesignAssistChip
 
 /**
  * 主选课页：选课轮次/课程类别/筛选 chips + 瀑布流课程卡片，
@@ -221,7 +221,7 @@ internal fun CourseSelectionFilterPanel(
 						dimensionResource(R.dimen.horizontal_gap)
 				),
 		) {
-			AssistChip(
+			DesignAssistChip(
 					onClick = {},
 					label = { Text(stringResource(R.string.type)) },
 			)
@@ -247,7 +247,7 @@ internal fun CourseSelectionFilterPanel(
 							dimensionResource(R.dimen.horizontal_gap)
 					),
 			) {
-				AssistChip(
+				DesignAssistChip(
 						onClick = {},
 						label = { Text(stringResource(R.string.category)) },
 				)
@@ -277,7 +277,7 @@ internal fun CourseSelectionFilterPanel(
 						dimensionResource(R.dimen.horizontal_gap)
 				),
 		) {
-			AssistChip(
+			DesignAssistChip(
 					onClick = {},
 					label = { Text(stringResource(R.string.filter)) },
 			)
@@ -333,7 +333,7 @@ internal fun CourseSelectionFilterPanel(
 		}
 		// 体育课程志愿排序入口
 		if (showPeSort) {
-			OutlinedButton(
+			DesignOutlinedButton(
 					onClick = onShowPeDialog,
 					modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
 			) {
@@ -353,7 +353,7 @@ internal fun PeSortDialog(
 	val courses = remember {
 		mutableStateListOf<JSONObject>().apply { addAll(viewModel.peCourses) }
 	}
-	ModalBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(onDismissRequest = onDismiss) {
 		Column(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -417,7 +417,7 @@ internal fun PeSortDialog(
 					modifier = Modifier.fillMaxWidth(),
 					horizontalArrangement = Arrangement.End,
 			) {
-				FilledTonalButton(onClick = {
+				DesignFilledTonalButton(onClick = {
 					viewModel.submitPeOrder(courses)
 					onDismiss()
 				}) {
@@ -454,11 +454,11 @@ private fun CourseCard(
 
 	fun conv(key: String): String = trim(item.getString(key)).replace("\n\n", "\n")
 	val divider = @Composable {
-		HorizontalDivider(
+		DesignHorizontalDivider(
 				modifier = Modifier.padding(vertical = dimensionResource(R.dimen.vertical_margin))
 		)
 	}
-	Card(
+	DesignCard(
 			onClick = onOpen,
 			colors = CardDefaults.cardColors(
 					containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -524,7 +524,7 @@ private fun CourseCard(
 							dimensionResource(R.dimen.horizontal_gap)
 					),
 			) {
-				FilledTonalButton(
+				DesignFilledTonalButton(
 						modifier = Modifier.weight(1f),
 						shapes = ButtonDefaults.shapes(),
 						colors = ButtonDefaults.filledTonalButtonColors(
@@ -537,7 +537,7 @@ private fun CourseCard(
 				) {
 					Text(stringResource(if (isLike) R.string.unlike else R.string.like))
 				}
-				FilledTonalButton(
+				DesignFilledTonalButton(
 						modifier = Modifier.weight(1f),
 						shapes = ButtonDefaults.shapes(),
 						colors = ButtonDefaults.filledTonalButtonColors(
@@ -550,7 +550,7 @@ private fun CourseCard(
 				) {
 					Text(stringResource(if (isSelected) R.string.drop_course else R.string.select_course))
 				}
-				FilledTonalButton(
+				DesignFilledTonalButton(
 						modifier = Modifier.weight(1f),
 						shapes = ButtonDefaults.shapes(),
 						onClick = onOpen,

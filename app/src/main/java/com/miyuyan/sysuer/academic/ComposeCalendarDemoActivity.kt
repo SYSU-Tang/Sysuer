@@ -23,11 +23,11 @@ import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.Card
+import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -212,29 +212,23 @@ fun ComposeCalendarDemoScreen() {
 						IconButton(onClick = { showSelectMenu = true }) {
 							Icon(Icons.Rounded.MoreVert, contentDescription = "选择模式")
 						}
-						DropdownMenu(
+						DesignPopupMenu(
 							expanded = showSelectMenu,
 							onDismissRequest = { showSelectMenu = false },
-						) {
-							selectModeOptions.forEach { (mode, label) ->
-								DropdownMenuItem(
-									text = { Text(label) },
-									leadingIcon = {
-										if (selectMode == mode) {
-											Icon(Icons.Rounded.Check, contentDescription = null)
-										}
-									},
+							items = selectModeOptions.map { (mode, label) ->
+								DesignMenuItem(
+									text = label,
+									selected = selectMode == mode,
 									onClick = {
 										selectMode = mode
-									// 同时同步状态与配置，避免两者不一致
-									state.config = state.config.copy(selectMode = mode)
+										// 同时同步状态与配置，避免两者不一致
+										state.config = state.config.copy(selectMode = mode)
 										state.clearSelect()
 										selectedDay = null
-										showSelectMenu = false
 									},
 								)
-							}
-						}
+							},
+						)
 					}
 				},
 			)
@@ -299,7 +293,7 @@ private fun DayEventsList(day: CalendarDay?) {
 /** 单条安排卡片 */
 @Composable
 private fun EventCard(event: DemoEvent) {
-	Card(
+	DesignCard(
 		modifier = Modifier.fillMaxWidth(),
 		shape = RoundedCornerShape(16.dp),
 		colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),

@@ -12,8 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.HorizontalDivider
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +33,7 @@ import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.SingleSelectChipDropdown
 import com.miyuyan.sysuer.view.StaggerScreen
+import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 
 @Composable
 fun GradeRoute(
@@ -129,7 +129,7 @@ fun GradeRoute(
 			}
 			if (viewModel.scores.isNotEmpty()) {
 				item {
-					HorizontalDivider()
+					DesignHorizontalDivider()
 				}
 				itemsIndexed(viewModel.scores) { index, score ->
 					ScoreItem(
@@ -180,7 +180,7 @@ fun ScoreItem(
 	}**
     """.trimIndent()
 
-	ElevatedCard(
+	DesignElevatedCard(
 			onClick = { if (score.getString("originalScore") == null) onClick() },
 			modifier = modifier.fillMaxWidth()
 	) {
@@ -200,7 +200,7 @@ fun ScoreItem(
 						text = score.getString("scoCourseName") ?: "",
 						style = MaterialTheme.typography.titleLarge
 				)
-				HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+				DesignHorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 				Markdown(
 						content = markdown,
 						colors = markdownColor(),

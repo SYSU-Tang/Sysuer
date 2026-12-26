@@ -2,20 +2,18 @@ package com.miyuyan.sysuer.academic
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +35,7 @@ import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 
 @Composable
 fun ExamRoute(
@@ -96,7 +95,7 @@ fun ExamRoute(
 			) {
 				ExposedDropdownMenuBox(
 					expanded = termExpanded, onExpandedChange = { termExpanded = it }) {
-					OutlinedTextField(
+					DesignOutlinedTextField(
 						modifier = Modifier
 							.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
 							.fillMaxWidth(),
@@ -105,29 +104,26 @@ fun ExamRoute(
 						readOnly = true,
 						singleLine = true,
 						label = { Text(stringResource(R.string.term)) },
+						labelText = stringResource(R.string.term),
 						trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = termExpanded) },
 						colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
 					)
-					ExposedDropdownMenu(
-						expanded = termExpanded, onDismissRequest = { termExpanded = false }) {
-						terms?.forEach { option ->
+					DesignPopupMenu(
+						expanded = termExpanded,
+						onDismissRequest = { termExpanded = false },
+						items = terms?.map { option ->
 							val termOption = (option as JSONObject).getString("acadYearSemester")
-							val isSelected = termOption == term
-							DropdownMenuItem(
-								text = { Text(termOption) },
-								onClick = {
-									examViewModel.term.value = termOption
-									termExpanded = false
-								},
-								contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-								modifier = Modifier.background(if (isSelected) Color.LightGray else Color.Transparent),
+							DesignMenuItem(
+								text = termOption,
+								selected = termOption == term,
+								onClick = { examViewModel.term.value = termOption },
 							)
-						}
-					}
+						}.orEmpty(),
+					)
 				}
 				ExposedDropdownMenuBox(
 					expanded = examExpanded, onExpandedChange = { examExpanded = it }) {
-					OutlinedTextField(
+					DesignOutlinedTextField(
 						modifier = Modifier
 							.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
 							.fillMaxWidth(),
@@ -136,27 +132,26 @@ fun ExamRoute(
 						readOnly = true,
 						singleLine = true,
 						label = { Text(stringResource(R.string.exam_week)) },
+						labelText = stringResource(R.string.exam_week),
 						trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = examExpanded) },
 						colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
 					)
-					ExposedDropdownMenu(
-						expanded = examExpanded, onDismissRequest = { examExpanded = false }) {
-						examWeeks?.forEach { option ->
+					DesignPopupMenu(
+						expanded = examExpanded,
+						onDismissRequest = { examExpanded = false },
+						items = examWeeks?.map { option ->
 							val examWeekName = (option as JSONObject).getString("examWeekName")
 							val examWeekId = option.getString("examWeekId")
-							val isSelected = examWeekName == examWeek
-							DropdownMenuItem(
-								text = { Text(examWeekName) },
+							DesignMenuItem(
+								text = examWeekName,
+								selected = examWeekName == examWeek,
 								onClick = {
 									examViewModel.examWeek.value = examWeekName
 									examViewModel.examWeekId.value = examWeekId
-									examExpanded = false
 								},
-								contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding,
-								modifier = Modifier.background(if (isSelected) Color.LightGray else Color.Transparent),
 							)
-						}
-					}
+						}.orEmpty(),
+					)
 				}
 			}
 		}) {

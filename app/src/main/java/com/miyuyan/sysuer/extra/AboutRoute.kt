@@ -240,6 +240,7 @@ fun AboutRoute(
 								"Shizuku" to "https://github.com/RikkaApps/Shizuku",
 								"RikkaX" to "https://github.com/RikkaApps/RikkaX",
 								"Miuix" to "https://github.com/topYukonga/Miuix",
+								"COUI-Kit" to "https://github.com/ItosEO/COUI-Kit",
 								"compose-richtext" to "https://github.com/halilozercan/compose-richtext",
 								"multiplatform-markdown-renderer" to "https://github.com/mikepenz/multiplatform-markdown-renderer",
 								"CalendarView" to "https://github.com/huanghaibin-dev/CalendarView",

@@ -19,13 +19,11 @@ import androidx.compose.material.icons.rounded.AttachMoney
 import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult.ActionPerformed
@@ -55,6 +53,8 @@ import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 @Composable
 fun NetPayRoute(
@@ -127,7 +127,7 @@ fun NetPayDialog(viewModel: NetPayViewModel) {
 	val fee by viewModel.fee.collectAsStateWithLifecycle()
 
 	if (showPayDialog) {
-		ModalBottomSheet(
+		DesignBottomSheet(
 				onDismissRequest = { viewModel.closePayDialog() },
 				sheetState = sheetState,
 				dragHandle = { BottomSheetDefaults.DragHandle() },
@@ -154,7 +154,7 @@ fun NetPayDialog(viewModel: NetPayViewModel) {
 						options = viewModel.timeOptions,
 						onSelect = { viewModel.selectTime(it) },
 				)
-				FilledTonalButton(
+				DesignFilledTonalButton(
 						onClick = { viewModel.submitOrder() },
 						enabled = timeIndex >= 0,
 						shapes = ButtonDefaults.shapes(),
@@ -218,26 +218,17 @@ private fun TimeDropdown(
 			}
 		}
 		Box(modifier = Modifier.align(Alignment.End)) {
-			DropdownMenu(
-					expanded = expanded,
-					onDismissRequest = { expanded = false },
-			) {
-				options.forEachIndexed { index, option ->
-					DropdownMenuItem(
-							text = {
-								Text(
-										text = option,
-										color = if (index == selectedIndex) MaterialTheme.colorScheme.primary
-										else MaterialTheme.colorScheme.onSurface,
-								)
-							},
-							onClick = {
-								onSelect(index)
-								expanded = false
-							},
+			DesignPopupMenu(
+				expanded = expanded,
+				onDismissRequest = { expanded = false },
+				items = options.mapIndexed { index, option ->
+					DesignMenuItem(
+						text = option,
+						selected = index == selectedIndex,
+						onClick = { onSelect(index) },
 					)
-				}
-			}
+				},
+			)
 		}
 	}
 }

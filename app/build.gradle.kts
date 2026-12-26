@@ -8,7 +8,7 @@ plugins {
 	id("kotlin-parcelize")
 	id("androidx.navigation.safeargs")
 	id("androidx.room3")
-	id("com.google.dagger.hilt.android")
+//	id("com.google.dagger.hilt.android")
 }
 room3 {
 	schemaDirectory("$projectDir/schemas")
@@ -130,7 +130,7 @@ dependencies {
 	androidTestImplementation(libs.espresso.core)
 	androidTestImplementation(platform(libs.compose.bom))
 	androidTestImplementation(libs.ui.test.junit4)
-	debugImplementation(libs.leakcanary)
+	// debugImplementation(libs.leakcanary)
 	debugImplementation(libs.ui.tooling)
 	debugImplementation(libs.ui.test.manifest)
 	implementation(libs.api)
@@ -147,10 +147,15 @@ dependencies {
 	implementation(libs.miuix.preference)
 	implementation(libs.miuix.icons)
 	implementation(libs.miuix.blur)
+	implementation(libs.miuix.glass)
+	implementation(libs.miuix.material)
 //	implementation(libs.miuix.navigation3.ui){
 //		exclude(group = "androidx.navigation3")
 //	}
 	implementation(libs.miuix.squircle)
+	implementation(libs.coui)
+	implementation(libs.coui.material3)
+	implementation(libs.coui.icons)
 	implementation(libs.jsoup)
 	ksp(libs.androidx.room3.compiler)
 	implementation(libs.richtext.commonmark)
@@ -163,4 +168,5 @@ dependencies {
 	implementation(libs.androidx.webkit)
 	implementation(libs.backdrop)  // 玻璃效果引擎
 	implementation(libs.shapes)    // Capsule 等形状
+//	implementation(libs.kotlin.metadata.jvm)
 }

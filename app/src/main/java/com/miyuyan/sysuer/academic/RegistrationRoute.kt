@@ -5,8 +5,8 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FilterAlt
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -177,16 +177,16 @@ fun RegistrationRoute(
 									stringResource(R.string.year),
 									iconVector = Icons.Rounded.FilterAlt,
 									content = {
-										DropdownMenu(
-												expanded = dropDownExpanded,
-												onDismissRequest = { dropDownExpanded = false }) {
-											years.forEach { year ->
-												DropdownMenuItem(text = { Text(year) }, onClick = {
-													dropDownExpanded = false
-													viewModel.fetchPayInfo(year)
-												})
-											}
-										}
+										DesignPopupMenu(
+											expanded = dropDownExpanded,
+											onDismissRequest = { dropDownExpanded = false },
+											items = years.map { year ->
+												DesignMenuItem(
+													text = year,
+													onClick = { viewModel.fetchPayInfo(year) },
+												)
+											},
+										)
 									}) {
 								dropDownExpanded = true
 							})

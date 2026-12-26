@@ -25,7 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +62,7 @@ import com.miyuyan.preference.FilterPreference
 import com.miyuyan.preference.ItemPreference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import com.miyuyan.preference.RangeSliderPreference
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
@@ -149,7 +150,10 @@ private fun QueryPage(viewModel: ClassroomQueryViewModel) {
 	val dateMillis by viewModel.dateMillis.collectAsStateWithLifecycle()
 	var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
-	PreferenceScreen(modifier = Modifier.fillMaxSize()) {
+	PreferenceScreen(
+		modifier = Modifier.fillMaxSize(),
+		bottomPadding = LocalBottomOverlayPadding.current,
+	) {
 		PreferenceCategory(title = stringResource(R.string.campus)) {
 			item {
 				FilterPreference(
@@ -249,11 +253,12 @@ private fun ClassroomResult(viewModel: ClassroomQueryViewModel) {
 	LaunchedEffect(reachBottom) {
 		if (reachBottom) viewModel.fetchResult()
 	}
+	val pad = dimensionResource(R.dimen.content_padding)
 	LazyVerticalStaggeredGrid(
 			columns = StaggeredGridCells.Adaptive(320.dp),
 			state = state,
 			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(dimensionResource(R.dimen.content_padding)),
+			contentPadding = PaddingValues(start = pad, top = pad, end = pad, bottom = pad + 88.dp),
 			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_padding)),
 			verticalItemSpacing = dimensionResource(R.dimen.vertical_padding)
 	) {
@@ -266,7 +271,7 @@ private fun ClassroomResult(viewModel: ClassroomQueryViewModel) {
 @Composable
 private fun ClassroomCard(room: JSONObject, host: String, cookie: String) {
 	val context = LocalContext.current
-	ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		Row(
 				modifier = Modifier.padding(dimensionResource(R.dimen.horizontal_margin)),
 				horizontalArrangement = Arrangement.spacedBy(

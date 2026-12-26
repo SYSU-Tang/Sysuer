@@ -4,7 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,19 +14,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -47,10 +41,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,6 +63,11 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import kotlinx.coroutines.launch
+import com.miyuyan.sysuer.theme.design.DesignFloatingToolbar
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignRadioButton
+import com.miyuyan.sysuer.theme.design.DesignFloatingToolbarHost
+import com.miyuyan.sysuer.theme.design.DesignSlider
 
 /**
  * 教学评价（评教）：单个 [ActivityPager] 承载「评价任务 → 被评课程 → 问卷」三级下钻。
@@ -91,7 +90,6 @@ fun EvaluationRoute(
 	val snackbarHostState = remember { SnackbarHostState() }
 
 	var level by rememberSaveable { mutableIntStateOf(0) }
-	// 顶栏标题跟随当前层级，替代旧版固定的「评教」
 	var taskTitle by rememberSaveable { mutableStateOf<String?>(null) }
 	var courseTitle by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -271,7 +269,6 @@ private fun QuestionnairePage(
 	val state by viewModel.questionnaireState.collectAsStateWithLifecycle()
 	val scope = rememberCoroutineScope()
 	val keyboard = LocalSoftwareKeyboardController.current
-
 	val save = stringResource(R.string.save)
 	val reset = stringResource(R.string.reset)
 	val fill = stringResource(R.string.fill)
@@ -279,18 +276,53 @@ private fun QuestionnairePage(
 	val confirm = stringResource(R.string.confirm)
 	val unchangeable = stringResource(R.string.unchangeable_after_submission)
 
-	Box(modifier = Modifier.fillMaxSize()) {
+	val toolbarActions = listOf(
+		MenuItem(title = save, iconResource = R.drawable.save) { viewModel.save() },
+		MenuItem(title = reset, iconResource = R.drawable.reset) {
+			keyboard?.hide()
+			scope.launch {
+				if (snackbarHostState.showSnackbar(
+						message = reset,
+						actionLabel = confirm,
+						duration = SnackbarDuration.Short,
+					) == SnackbarResult.ActionPerformed
+				) viewModel.reset()
+			}
+		},
+		MenuItem(title = fill, iconResource = R.drawable.edit) { viewModel.autoFill() },
+		MenuItem(title = submit, iconResource = R.drawable.submit) {
+			keyboard?.hide()
+			scope.launch {
+				if (snackbarHostState.showSnackbar(
+						message = unchangeable,
+						actionLabel = confirm,
+						duration = SnackbarDuration.Long,
+					) == SnackbarResult.ActionPerformed
+				) viewModel.submit()
+			}
+		},
+	)
+
+	DesignFloatingToolbarHost(
+		actions = toolbarActions,
+		toolbarModifier = Modifier
+			.navigationBarsPadding()
+			.imePadding()
+			.padding(
+				horizontal = dimensionResource(R.dimen.horizontal_margin),
+				vertical = 16.dp,
+			),
+	) {
 		StatePage(
 				state = state,
 				onRetry = { viewModel.retryQuestionnaire() },
 		) {
 			LazyColumn(
 					modifier = Modifier.fillMaxSize(),
-					// 底部预留工具栏高度，避免最后一题被浮层遮挡（旧版 paddingBottom = 64dp）
 					contentPadding = PaddingValues(
 							start = dimensionResource(R.dimen.horizontal_margin),
 							end = dimensionResource(R.dimen.horizontal_margin),
-							bottom = 72.dp,
+							bottom = 96.dp,
 					),
 					verticalArrangement = Arrangement.spacedBy(
 							dimensionResource(R.dimen.vertical_margin)
@@ -310,69 +342,6 @@ private fun QuestionnairePage(
 							QuestionCard(question)
 						}
 					}
-				}
-			}
-		}
-
-		Surface(
-				modifier = Modifier
-					.align(Alignment.BottomCenter)
-					.fillMaxWidth()
-					.imePadding()
-					.padding(
-							horizontal = dimensionResource(R.dimen.horizontal_margin),
-							vertical = dimensionResource(R.dimen.vertical_margin),
-					),
-				shape = CircleShape,
-				color = MaterialTheme.colorScheme.surfaceContainer,
-		) {
-			Row(
-					modifier = Modifier
-						.horizontalScroll(rememberScrollState())
-						.padding(vertical = dimensionResource(R.dimen.vertical_margin)),
-					horizontalArrangement = Arrangement.SpaceEvenly,
-					verticalAlignment = Alignment.CenterVertically,
-			) {
-				FilledTonalButton(onClick = { viewModel.save() }, shapes = ButtonDefaults.shapes()) {
-					ToolbarLabel(R.drawable.save, save)
-				}
-				FilledTonalButton(
-						onClick = {
-							keyboard?.hide()
-							scope.launch {
-								if (snackbarHostState.showSnackbar(
-											message = reset,
-											actionLabel = confirm,
-											duration = SnackbarDuration.Short,
-									) == SnackbarResult.ActionPerformed
-								) viewModel.reset()
-							}
-						},
-						shapes = ButtonDefaults.shapes(),
-				) {
-					ToolbarLabel(R.drawable.reset, reset)
-				}
-				FilledTonalButton(
-						onClick = { viewModel.autoFill() },
-						shapes = ButtonDefaults.shapes(),
-				) {
-					ToolbarLabel(R.drawable.edit, fill)
-				}
-				FilledTonalButton(
-						onClick = {
-							keyboard?.hide()
-							scope.launch {
-								if (snackbarHostState.showSnackbar(
-											message = unchangeable,
-											actionLabel = confirm,
-											duration = SnackbarDuration.Long,
-									) == SnackbarResult.ActionPerformed
-								) viewModel.submit()
-							}
-						},
-						shapes = ButtonDefaults.shapes(),
-				) {
-					ToolbarLabel(R.drawable.submit, submit)
 				}
 			}
 		}
@@ -435,9 +404,12 @@ private fun SingleChoiceBody(question: EvalQuestion) {
 				verticalAlignment = Alignment.CenterVertically,
 				modifier = Modifier
 					.fillMaxWidth()
-					.padding(vertical = 2.dp),
+					.padding(vertical = 2.dp)
+					.clip(RoundedCornerShape(12.dp))
+					.clickable { question.selectOption(index) }
+					.padding(horizontal = 10.dp, vertical = 8.dp),
 		) {
-			RadioButton(
+			DesignRadioButton(
 					selected = question.selectedIndex.intValue == index,
 					onClick = { question.selectOption(index) },
 			)
@@ -467,7 +439,7 @@ private fun RankBody(question: EvalQuestion) {
 			style = MaterialTheme.typography.titleMedium,
 			color = MaterialTheme.colorScheme.primary,
 	)
-	Slider(
+	DesignSlider(
 			state = sliderState,
 			onValueChange = {
 				question.setRank(it.toInt())
@@ -483,24 +455,14 @@ private fun RankBody(question: EvalQuestion) {
 /** 文本题 */
 @Composable
 private fun TextBody(question: EvalQuestion) {
-	OutlinedTextField(
+	val enterContent = stringResource(R.string.please_enter_content)
+	DesignOutlinedTextField(
 			value = question.text.value,
 			onValueChange = { question.setText(it) },
-			placeholder = { Text(stringResource(R.string.please_enter_content)) },
+			placeholder = { Text(enterContent) },
+			placeholderText = enterContent,
 			modifier = Modifier
 				.fillMaxWidth()
 				.imePadding(),
 	)
-}
-
-/** 工具栏按钮：图标 + 文案，对应旧版 MaterialButton 的 icon + text */
-@Composable
-private fun ToolbarLabel(iconResource: Int, text: String) {
-	Icon(
-			painter = painterResource(iconResource),
-			contentDescription = text,
-			modifier = Modifier.size(18.dp),
-	)
-	Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-	Text(text)
 }

@@ -41,7 +41,7 @@ fun CheckBoxPreference(
 		enabled = enabled,
 		summary = summary,
 		icon = {
-			Checkbox(
+			LocalPreferenceStyleRenderer.current.CheckBoxControl(
 				checked = checked,
 				onCheckedChange = onCheckedChange,
 				enabled = enabled,

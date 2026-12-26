@@ -11,12 +11,11 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
@@ -29,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.theme.design.DesignFilterChip
 
 /**
  * 单选下拉 Chip，参数与行为对齐 [com.miyuyan.preference.MenuPreference]：
@@ -53,7 +53,7 @@ fun <T> SingleSelectChipDropdown(
 	val isSelected = selectedIndex != null && entries.getOrNull(selectedIndex) != null
 
 	Box(modifier = modifier) {
-		FilterChip(
+		DesignFilterChip(
 				selected = isSelected,
 				enabled = enabled && entries.isNotEmpty(),
 				onClick = { expanded = true },
@@ -86,23 +86,19 @@ fun <T> SingleSelectChipDropdown(
 						)
 					}
 				})
-		DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-			entries.forEachIndexed { index, entry ->
-				DropdownMenuItem(
-						text = { Text(entry) },
-						modifier = Modifier.background(
-								if (index == selectedIndex) androidx.compose.ui.graphics.Color.LightGray
-								else androidx.compose.ui.graphics.Color.Transparent
-						),
-						onClick = {
-							onChange?.invoke(index, entry, entryValues?.getOrNull(index))
-							expanded = false
-						},
-						leadingIcon = if (index == selectedIndex) {
-							{ Icon(Icons.Default.Check, contentDescription = null) }
-						} else null)
-			}
-		}
+		DesignPopupMenu(
+			expanded = expanded,
+			onDismissRequest = { expanded = false },
+			items = entries.mapIndexed { index, entry ->
+				DesignMenuItem(
+					text = entry,
+					selected = index == selectedIndex,
+					onClick = {
+						onChange?.invoke(index, entry, entryValues?.getOrNull(index))
+					},
+				)
+			},
+		)
 	}
 }
 
@@ -124,7 +120,7 @@ fun MultiSelectChipDropdown(
 	}
 
 	Box {
-		FilterChip(
+		DesignFilterChip(
 				selected = isSelected,
 				onClick = { expanded = true },
 				label = { Text(displayText) },
@@ -134,19 +130,23 @@ fun MultiSelectChipDropdown(
 							contentDescription = stringResource(R.string.expand)
 					)
 				})
-		DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-			options.forEach { option ->
+		DesignPopupMenu(
+			expanded = expanded,
+			onDismissRequest = { expanded = false },
+			items = options.map { option ->
 				val isChecked = currentValues.contains(option)
-				DropdownMenuItem(text = { Text(option) }, onClick = {
-					val newValues =
-						if (isChecked) currentValues - option else currentValues + option
-					if (onValueChange != null) onValueChange(newValues) else internalValues =
-						newValues
-				}, leadingIcon = {
-					Checkbox(checked = isChecked, onCheckedChange = null)
-				})
-			}
-		}
+				DesignMenuItem(
+					text = option,
+					selected = isChecked,
+					onClick = {
+						val newValues =
+							if (isChecked) currentValues - option else currentValues + option
+						if (onValueChange != null) onValueChange(newValues) else internalValues =
+							newValues
+					},
+				)
+			},
+		)
 	}
 }
 
@@ -160,7 +160,7 @@ fun InputDialogChip(
 	var showDialog by remember { mutableStateOf(false) }
 	val isSelected = value?.isNotEmpty() == true
 
-	FilterChip(selected = isSelected, onClick = {
+	DesignFilterChip(selected = isSelected, onClick = {
 		showDialog = true
 	}, label = {
 		Text(if (isSelected) "$category: $value" else category)

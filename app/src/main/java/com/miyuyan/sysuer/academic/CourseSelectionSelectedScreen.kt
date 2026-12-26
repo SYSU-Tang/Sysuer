@@ -22,13 +22,10 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedFilterChip
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -61,6 +58,9 @@ import com.miyuyan.sysuer.api.CommonUtil.trim
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
+import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignAssistChip
 
 /**
  * 已选课程页：类别/状态筛选 chips + 瀑布流课程卡片，
@@ -219,7 +219,7 @@ private fun CourseSelectedCard(
 
 	fun conv(key: String): String = trim(item.getString(key)).replace("\n\n", "\n")
 	SelectionContainer {
-		Card(
+		DesignCard(
 				onClick = onOpen,
 				colors = CardDefaults.cardColors(
 						containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -234,12 +234,12 @@ private fun CourseSelectedCard(
 						style = MaterialTheme.typography.titleLarge,
 						color = MaterialTheme.colorScheme.primary,
 				)
-				HorizontalDivider()
+				DesignHorizontalDivider()
 				Text(
 						conv("teachingTimePlace").replace(";", " | ").replace(",", "\n"),
 						style = MaterialTheme.typography.bodyMedium,
 				)
-				HorizontalDivider()
+				DesignHorizontalDivider()
 				FlowRow(
 						horizontalArrangement = Arrangement.spacedBy(
 								dimensionResource(R.dimen.horizontal_gap)
@@ -255,7 +255,7 @@ private fun CourseSelectedCard(
 						)
 					}
 				}
-				HorizontalDivider()
+				DesignHorizontalDivider()
 				Row(
 						modifier = Modifier.fillMaxWidth(),
 						horizontalArrangement = Arrangement.SpaceEvenly
@@ -279,14 +279,14 @@ private fun CourseSelectedCard(
 							modifier = Modifier.weight(1f),
 					)
 				}
-				HorizontalDivider()
+				DesignHorizontalDivider()
 				Row(
 						modifier = Modifier.fillMaxWidth(),
 						horizontalArrangement = Arrangement.spacedBy(
 								dimensionResource(R.dimen.horizontal_gap)
 						),
 				) {
-					FilledTonalButton(
+					DesignFilledTonalButton(
 							modifier = Modifier.weight(1f),
 							shapes = ButtonDefaults.shapes(),
 							colors = ButtonDefaults.filledTonalButtonColors(
@@ -300,7 +300,7 @@ private fun CourseSelectedCard(
 						Text(stringResource(if (isSelected) R.string.drop_course else R.string.select_course))
 					}
 					if (canPNP) {
-						FilledTonalButton(
+						DesignFilledTonalButton(
 								modifier = Modifier.weight(1f),
 								shapes = ButtonDefaults.shapes(),
 								colors = ButtonDefaults.filledTonalButtonColors(
@@ -314,7 +314,7 @@ private fun CourseSelectedCard(
 							Text(stringResource(if (isPNP) R.string.set_pnp else R.string.cancel_pnp))
 						}
 					}
-					FilledTonalButton(
+					DesignFilledTonalButton(
 							modifier = Modifier.weight(1f),
 							shapes = ButtonDefaults.shapes(),
 							onClick = onOpen,
@@ -366,7 +366,6 @@ private fun InfoChip(
 }
 
 /** 已选课程筛选面板：类别/状态 chips（置于 topBarContent） */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewModel) {
 	val success by viewModel.selectedSuccess.collectAsStateWithLifecycle()
@@ -384,7 +383,7 @@ internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewMo
 							dimensionResource(R.dimen.horizontal_gap)
 					),
 			) {
-				AssistChip(
+				DesignAssistChip(
 						onClick = {},
 						label = { Text(stringResource(R.string.category)) },
 				)
@@ -413,7 +412,7 @@ internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewMo
 							dimensionResource(R.dimen.horizontal_gap)
 					),
 			) {
-				AssistChip(
+				DesignAssistChip(
 						onClick = {},
 						label = { Text(stringResource(R.string.filter)) },
 				)

@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material3.Card
+import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.miyuyan.sysuer.R
 
 @Preview(showBackground = true) @Composable fun WarningCard() {
-	Card(modifier = Modifier.fillMaxWidth(), onClick = {}) {
+	DesignCard(modifier = Modifier.fillMaxWidth(), onClick = {}) {
 		Row(modifier = Modifier
 			.fillMaxWidth()
 			.padding(dimensionResource(R.dimen.content_padding)), verticalAlignment = Alignment.CenterVertically) {

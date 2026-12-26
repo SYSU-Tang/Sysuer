@@ -2,18 +2,16 @@ package com.miyuyan.sysuer.academic
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +35,7 @@ import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 
 @Composable
 fun LeaveReturnRegistrationRoute(
@@ -114,7 +113,7 @@ fun LeaveReturnRegistrationRoute(
 					) {
 						ExposedDropdownMenuBox(
 								expanded = expanded, onExpandedChange = { expanded = it }) {
-							OutlinedTextField(
+							DesignOutlinedTextField(
 									value = years
 								.find { it.getString("value") == selectedYear }?.getString("label")
 								?: selectedYear ?: "",
@@ -127,17 +126,19 @@ fun LeaveReturnRegistrationRoute(
 										.fillMaxWidth()
 										.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
 							)
-							ExposedDropdownMenu(
-									expanded = expanded, onDismissRequest = { expanded = false }) {
-								years.forEach { yearObj ->
+							DesignPopupMenu(
+								expanded = expanded,
+								onDismissRequest = { expanded = false },
+								items = years.map { yearObj ->
 									val label = yearObj.getString("label", "")
 									val value = yearObj.getString("value", "")
-									DropdownMenuItem(text = { Text(label) }, onClick = {
-										viewModel.selectYear(value)
-										expanded = false
-									})
-								}
-							}
+									DesignMenuItem(
+										text = label,
+										selected = value == selectedYear,
+										onClick = { viewModel.selectYear(value) },
+									)
+								},
+							)
 						}
 					}
 				}

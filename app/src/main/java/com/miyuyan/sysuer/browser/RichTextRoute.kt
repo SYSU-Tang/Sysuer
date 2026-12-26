@@ -27,6 +27,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.halilibo.richtext.ui.material3.RichText
 import com.mikepenz.markdown.compose.Markdown
@@ -67,12 +68,16 @@ fun RichTextRoute(
 			title = title,
 			onNavigationClick = { backStack.navigateBack(activity) },
 			pageContent = {
+				val hPad = dimensionResource(R.dimen.horizontal_padding)
+				val vPad = dimensionResource(R.dimen.vertical_padding)
 				Column(
 						modifier = Modifier
 							.fillMaxWidth()
 							.padding(
-									dimensionResource(R.dimen.horizontal_padding),
-									dimensionResource(R.dimen.vertical_padding)
+								start = hPad,
+								top = vPad,
+								end = hPad,
+								bottom = vPad + 88.dp,
 							)
 				) {
 					if (contentType == DataStoreManager.ContentType.MARKDOWN.name) Markdown(

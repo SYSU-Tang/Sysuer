@@ -110,12 +110,7 @@ fun JumpPreference(
 			)
 		},
 		trailing = {
-			Icon(
-				imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
-				tint = MaterialTheme.colorScheme.primary,
-				contentDescription = null,
-				modifier = Modifier.size(20.dp),
-			)
+			LocalPreferenceStyleRenderer.current.JumpTrailingIcon()
 		},
 		summary = summary,
 	)

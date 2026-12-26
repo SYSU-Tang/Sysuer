@@ -9,7 +9,6 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -156,25 +155,24 @@ fun EditFilterPreference(
 			progress,
 	)
 
-	SegmentedListItem(
-			onClick = if (enabled && !editing) {
-		{
-			editing = true
-			fieldHadFocus = false
-		}
-	} else {
-		{}
-	},
-			enabled = enabled,
-			verticalAlignment = Alignment.Top,
-			modifier = modifier.fillMaxWidth(),
-			shapes = ListItemDefaults.segmentedShapes(index, count),
-			colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-			leadingContent = { icon?.invoke() },
-			overlineContent = {
-				Text(title, style = titleStyle)
-			},
-			trailingContent = if (editing) {
+	val renderer = LocalPreferenceStyleRenderer.current
+	renderer.EditItemContainer(
+		index = index,
+		count = count,
+		onClick = if (enabled && !editing) {
+			{
+				editing = true
+				fieldHadFocus = false
+			}
+		} else null,
+		enabled = enabled,
+		verticalAlignment = Alignment.Top,
+		modifier = modifier.fillMaxWidth(),
+		leading = icon,
+		overline = {
+			Text(title, style = titleStyle)
+		},
+		trailing = if (editing) {
 				{
 					IconButton(onClick = commit) {
 						Icon(
@@ -249,34 +247,19 @@ fun EditFilterPreference(
 						verticalArrangement = Arrangement.spacedBy(4.dp),
 				) {
 					filteredIndices.forEach { i ->
-						FilterChip(
-								selected = entryValues.getOrNull(i) == name,
-								onClick = {
-									// 与菜单版一致：点选即提交并退出编辑
-									editing = false
-									keyboard?.hide()
-									entryValues.getOrNull(i)?.takeIf { it != name }?.let { selected ->
-										onChange?.invoke(i, entries.getOrNull(i), selected)
-									}
-								},
-								label = {
-									Text(
-											entries[i],
-											style = MaterialTheme.typography.labelMedium,
-											maxLines = 1,
-											overflow = TextOverflow.Ellipsis,
-									)
-								},
-								leadingIcon = if (entryValues.getOrNull(i) == name) {
-									{
-										Icon(
-												imageVector = Icons.Rounded.Check,
-												contentDescription = null,
-												modifier = Modifier.size(18.dp),
-										)
-									}
-								} else null,
-								enabled = enabled,
+						renderer.FilterChipControl(
+							selected = entryValues.getOrNull(i) == name,
+							onClick = {
+								// 与菜单版一致：点选即提交并退出编辑
+								editing = false
+								keyboard?.hide()
+								entryValues.getOrNull(i)?.takeIf { it != name }?.let { selected ->
+									onChange?.invoke(i, entries.getOrNull(i), selected)
+								}
+							},
+							label = entries[i],
+							enabled = enabled,
+							modifier = Modifier,
 						)
 					}
 				}

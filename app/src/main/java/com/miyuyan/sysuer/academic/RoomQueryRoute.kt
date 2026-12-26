@@ -2,14 +2,12 @@ package com.miyuyan.sysuer.academic
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +38,7 @@ import com.miyuyan.preference.ItemPreference
 import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import com.miyuyan.preference.SliderPreference
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DataStoreManager
@@ -182,7 +181,10 @@ private fun QueryPage(viewModel: RoomQueryViewModel) {
 	val noneText = stringResource(R.string.none)
 	var showDatePicker by rememberSaveable { mutableStateOf(false) }
 
-	PreferenceScreen(modifier = Modifier.fillMaxSize()) {
+	PreferenceScreen(
+		modifier = Modifier.fillMaxSize(),
+		bottomPadding = LocalBottomOverlayPadding.current,
+	) {
 		PreferenceCategory {
 			item {
 				ItemPreference(

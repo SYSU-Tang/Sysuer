@@ -808,7 +808,7 @@ class CalendarViewDelegate internal constructor(context: Context, attrs: Attribu
 	 * @param mSchemeDates mSchemeDates
 	 */
 	fun addSchemes(mSchemeDates: MutableMap<String, SysuerCalendar?>) {
-		mSchemeDates.forEach { (string, calendar) ->
+		mSchemeDates.forEach { [string, calendar] ->
 			if (calendar == null) mSchemeDatesMap.remove(string) else mSchemeDatesMap[string] =
 				calendar
 		}

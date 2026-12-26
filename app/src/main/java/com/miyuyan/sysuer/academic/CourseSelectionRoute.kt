@@ -10,9 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +35,9 @@ import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 /**
  * 选课：主选课 / 预览 / 已选 三个子页共用一个统一 ViewModel，
@@ -204,8 +205,8 @@ private fun CourseSelectionFilterSheet(
 		onDismiss()
 	}
 
-	ModalBottomSheet(onDismissRequest = onDismiss) {
-		PreferenceScreen {
+	DesignBottomSheet(onDismissRequest = onDismiss) {
+		PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 			PreferenceCategory {
 				item {
 					EditPreference(
@@ -412,7 +413,7 @@ private fun CourseSelectionFilterSheet(
 					}
 				}
 				item {
-					FilledTonalButton(onClick = { submit() }, modifier = Modifier.fillMaxWidth()) {
+					DesignFilledTonalButton(onClick = { submit() }, modifier = Modifier.fillMaxWidth()) {
 						Text(stringResource(R.string.confirm))
 					}
 				}

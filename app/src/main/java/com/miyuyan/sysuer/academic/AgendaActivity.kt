@@ -13,7 +13,6 @@ import com.miyuyan.sysuer.nav.Agenda
 import com.miyuyan.sysuer.nav.SysuerNavDisplay
 import com.miyuyan.sysuer.theme.SysuerTheme
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 class AgendaActivity : BaseActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)

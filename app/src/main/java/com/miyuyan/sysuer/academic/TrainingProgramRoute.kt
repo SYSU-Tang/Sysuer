@@ -24,6 +24,7 @@ import com.miyuyan.preference.FilterPreference
 import com.miyuyan.preference.Preference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import com.miyuyan.preference.WheelPreference
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DataStoreManager
@@ -146,7 +147,10 @@ private fun QueryPage(viewModel: TrainingProgramViewModel) {
 	val selectedCollegeName by viewModel.selectedCollegeName.collectAsState()
 	val selectedProfessionName by viewModel.selectedProfessionName.collectAsState()
 
-	PreferenceScreen(modifier = Modifier.fillMaxSize()) {
+	PreferenceScreen(
+		modifier = Modifier.fillMaxSize(),
+		bottomPadding = LocalBottomOverlayPadding.current,
+	) {
 		PreferenceCategory(title = stringResource(R.string.filter)) {
 			item {
 				EditMenuPreference(

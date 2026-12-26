@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 /**
  * 体育场馆预订：场地 / 预约 / 订单 / 我的 四个页签。
@@ -159,7 +159,7 @@ private fun GymSubmitBar(viewModel: GymViewModel) {
 				style = MaterialTheme.typography.bodyMedium,
 				modifier = Modifier.weight(1f),
 		)
-		FilledTonalButton(
+		DesignFilledTonalButton(
 				onClick = { viewModel.submit() },
 				enabled = selection != null,
 				shape = ButtonDefaults.shape,

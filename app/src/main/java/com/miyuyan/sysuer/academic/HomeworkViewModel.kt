@@ -2,11 +2,9 @@ package com.miyuyan.sysuer.academic
 
 import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.alibaba.fastjson2.JSONObject
-import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.TargetUrl
 import com.miyuyan.sysuer.model.LmsModel
 import com.miyuyan.sysuer.view.RecyclerStateViewModel

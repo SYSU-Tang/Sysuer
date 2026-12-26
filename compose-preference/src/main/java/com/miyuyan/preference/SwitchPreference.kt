@@ -27,7 +27,7 @@ fun SwitchPreference(
 		icon = icon,
 		summary = summary,
 		trailing = {
-			Switch(
+			LocalPreferenceStyleRenderer.current.SwitchControl(
 				checked = checked,
 				onCheckedChange = onCheckedChange,
 				enabled = enabled,

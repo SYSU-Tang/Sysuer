@@ -2,7 +2,6 @@ package com.miyuyan.sysuer.academic
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,7 +68,7 @@ fun PersonalInformationRoute(
             val data = item.getJSONObject("data")
             if (data != null && data.isNotEmpty()) {
                 val rows = mutableStateListOf<RowData>()
-                data.forEach { (k, v) ->
+                data.forEach { [k, v] ->
                     rows.add(RowData(dict.getOrDefault(k, k), toStringOrDefault<Any?>(v)))
                 }
                 sections.add(SectionData(title = item.getString("zdflmc"), rows = rows))
@@ -77,7 +76,7 @@ fun PersonalInformationRoute(
                 var count = 1
                 item.getJSONArray("dataList")?.filterIsInstance<JSONObject>()?.forEach { j ->
                     val rows = mutableStateListOf<RowData>()
-                    j.forEach { (k, v) ->
+                    j.forEach { [k, v] ->
                         val value = when (k) {
                             "gx", "gxrzzmm", "qdxl" -> (v as? JSONObject)?.getString("label")
                             else -> "$v"

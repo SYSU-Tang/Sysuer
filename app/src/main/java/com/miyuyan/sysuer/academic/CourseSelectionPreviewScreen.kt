@@ -3,7 +3,6 @@ package com.miyuyan.sysuer.academic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,19 +23,15 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ElevatedFilterChip
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,6 +60,7 @@ import com.mikepenz.markdown.model.rememberMarkdownState
 import com.miyuyan.sysuer.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 @Composable
 fun CourseSelectionPreviewScreen(
@@ -189,7 +185,7 @@ private fun CourseCard(
     }
     val isCollect = item.getString("collectionStatus") == "1"
     val isSelect = item.getString("selectedStatus") == "1"
-    Card(
+    DesignCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -261,12 +257,12 @@ private fun CourseCard(
                 horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilledTonalButton(
+                DesignFilledTonalButton(
                     modifier = Modifier.weight(1f),
                     shapes = ButtonDefaults.shapes(),
                     onClick = onCollect
                 ) { Text(stringResource(if (isCollect) R.string.cancel_collect else R.string.collect)) }
-                FilledTonalButton(
+                DesignFilledTonalButton(
                     modifier = Modifier.weight(1f),
                     shapes = ButtonDefaults.shapes(),
                     onClick = onClick
@@ -287,31 +283,23 @@ internal fun CourseSelectionPreviewFilterPanel(
     val hiddenSelectedStatus by viewModel.hiddenSelectedStatus.collectAsStateWithLifecycle()
     val previewType by viewModel.previewType.collectAsStateWithLifecycle()
     Column {
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-				.fillMaxWidth()
-				.padding(
-					dimensionResource(R.dimen.horizontal_margin),
-					dimensionResource(R.dimen.vertical_margin)
-				)
-        ) {
-            intArrayOf(1, 4, 2).zip(
-                intArrayOf(
-                    R.string.my_major,
-                    R.string.public_selection,
-                    R.string.transdisciplinary
-                )
-            ).forEachIndexed { index, (type, text) ->
-                SegmentedButton(
-                    selected = previewType == type,
-                    onClick = { viewModel.setPreviewType(type) },
-                    icon = {},
-                    shape = SegmentedButtonDefaults.itemShape(index, 3),
-                ) {
-                    Text(stringResource(text))
-                }
-            }
-        }
+        val previewTypes = intArrayOf(1, 4, 2)
+        val previewLabels = listOf(
+            stringResource(R.string.my_major),
+            stringResource(R.string.public_selection),
+            stringResource(R.string.transdisciplinary),
+        )
+        DesignSegmentedControl(
+            labels = previewLabels,
+            selectedIndex = previewTypes.indexOf(previewType).coerceAtLeast(0),
+            onSelected = { viewModel.setPreviewType(previewTypes[it]) },
+            small = false,
+            fillMaxWidth = true,
+            modifier = Modifier.padding(
+                dimensionResource(R.dimen.horizontal_margin),
+                dimensionResource(R.dimen.vertical_margin),
+            ),
+        )
         val activeFilters = listOf(
             filterName.courseName,
             filterName.studyCampusId,

@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -143,31 +143,14 @@ private fun CalendarImage(
 							onLongClick = { menuExpanded = true },
 					),
 		)
-		DropdownMenu(
-				expanded = menuExpanded,
-				onDismissRequest = { menuExpanded = false },
-		) {
-			DropdownMenuItem(
-					text = { Text(stringResource(R.string.save)) },
-					onClick = {
-						menuExpanded = false
-						onSave()
-					},
-			)
-			DropdownMenuItem(
-					text = { Text(stringResource(R.string.copy_link)) },
-					onClick = {
-						menuExpanded = false
-						onCopy()
-					},
-			)
-			DropdownMenuItem(
-					text = { Text(stringResource(R.string.share)) },
-					onClick = {
-						menuExpanded = false
-						onShare()
-					},
-			)
-		}
+		DesignPopupMenu(
+			expanded = menuExpanded,
+			onDismissRequest = { menuExpanded = false },
+			items = listOf(
+				DesignMenuItem(text = stringResource(R.string.save), onClick = onSave),
+				DesignMenuItem(text = stringResource(R.string.copy_link), onClick = onCopy),
+				DesignMenuItem(text = stringResource(R.string.share), onClick = onShare),
+			),
+		)
 	}
 }

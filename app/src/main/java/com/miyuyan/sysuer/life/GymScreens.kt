@@ -27,10 +27,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.Icon
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -77,6 +75,8 @@ import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.UiState
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 
 // ================================================================================================
 // 场地：校区 → 场馆 → 时段详情（下钻，不下沉为导航节点）
@@ -150,7 +150,7 @@ private fun GymFieldCard(
 	onClick: () -> Unit,
 ) {
 	val context = LocalContext.current
-	ElevatedCard(
+	DesignElevatedCard(
 			onClick = onClick,
 			modifier = Modifier.fillMaxWidth(),
 			/*
@@ -368,7 +368,7 @@ private fun GymSlotCell(cell: JSONObject, selected: Boolean, onClick: () -> Unit
 	if (type == 1 && selectable) {
 		// 可预约格：未选中为描边，选中变为填充并打勾，即 Outline -> Fill 的 check 效果
 		if (selected) {
-			FilledTonalButton(
+			DesignFilledTonalButton(
 					onClick = onClick,
 					shape = shape,
 					contentPadding = contentPadding,
@@ -379,7 +379,7 @@ private fun GymSlotCell(cell: JSONObject, selected: Boolean, onClick: () -> Unit
 					modifier = modifier,
 			) { label() }
 		} else {
-			OutlinedButton(
+			DesignOutlinedButton(
 					onClick = onClick,
 					shape = shape,
 					contentPadding = contentPadding,
@@ -387,7 +387,7 @@ private fun GymSlotCell(cell: JSONObject, selected: Boolean, onClick: () -> Unit
 			) { label() }
 		}
 	} else {
-		FilledTonalButton(
+		DesignFilledTonalButton(
 				onClick = onClick,
 				enabled = false,
 				shape = shape,
@@ -626,14 +626,14 @@ fun GymDateRange(from: Long, to: Long, onChange: (Long, Long) -> Unit) {
 						dimensionResource(R.dimen.vertical_margin),
 				),
 	) {
-		OutlinedButton(onClick = { pickingFrom = true }, shape = ButtonDefaults.shape) {
+		DesignOutlinedButton(onClick = { pickingFrom = true }, shape = ButtonDefaults.shape) {
 			Text(DateTimeManager.toDateString(from))
 		}
 		Text(
 				text = between,
 				modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
 		)
-		OutlinedButton(onClick = { pickingTo = true }, shape = ButtonDefaults.shape) {
+		DesignOutlinedButton(onClick = { pickingTo = true }, shape = ButtonDefaults.shape) {
 			Text(DateTimeManager.toDateString(to))
 		}
 	}

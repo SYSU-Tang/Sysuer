@@ -3,7 +3,6 @@ package com.miyuyan.sysuer.view
 import android.content.Context
 import android.util.AttributeSet
 import android.widget.FrameLayout
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -33,15 +32,9 @@ class MarkdownView @JvmOverloads constructor(
 
 	init {
 		addView(composeView)
-		val settingManager = SettingManager(context)
+		val settingManager = SettingManager.getInstance(context)
 		composeView.setContent({
-			SysuerTheme(
-					darkTheme = when (settingManager.getTheme()) {
-						0 -> false
-						1 -> true
-						else -> isSystemInDarkTheme()
-					}
-			) {
+			SysuerTheme(settingManager = settingManager) {
 				val markdownText by content.collectAsStateWithLifecycle()
 				CompositionLocalProvider(LocalInspectionMode provides true) {
 					Markdown(

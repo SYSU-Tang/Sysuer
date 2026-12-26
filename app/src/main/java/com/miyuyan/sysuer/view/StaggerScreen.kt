@@ -31,8 +31,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,7 +59,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import kotlinx.coroutines.launch
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 data class RowData(
 	val key: String?,
@@ -91,7 +92,7 @@ fun SectionCard(
 	var expanded by rememberSaveable { mutableStateOf(defaultExpanded) }
 
 	SelectionContainer {
-		ElevatedCard(
+		DesignElevatedCard(
 				modifier = Modifier
 					.fillMaxWidth()
 					.then(
@@ -176,7 +177,7 @@ fun SectionCard(
 							horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin))
 					) {
 						section.footerMenus.forEach { item ->
-							FilledTonalButton(
+							DesignFilledTonalButton(
 									onClick = { item.onClick() },
 									modifier = Modifier
 										.weight(1f)
@@ -343,13 +344,20 @@ fun StaggerScreen(
 		return
 	}
 
+	val margin = dimensionResource(R.dimen.horizontal_margin)
+	val bottomOverlay = LocalBottomOverlayPadding.current
 	LazyVerticalStaggeredGrid(
 			state = state,
 			columns = StaggeredGridCells.Adaptive(240.dp),
 			modifier = modifier
 				.fillMaxSize()
 				.nestedScroll(nestedScrollConnection),
-			contentPadding = PaddingValues(dimensionResource(R.dimen.horizontal_margin)),
+			contentPadding = PaddingValues(
+				start = margin,
+				top = margin,
+				end = margin,
+				bottom = margin + bottomOverlay,
+			),
 			verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
 			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap))
 	) {

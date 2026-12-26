@@ -279,7 +279,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 			override fun onResponse(call: Call, response: Response) {
 				response.use {
 					if (it.isSuccessful) {
-						val (from, to) = _reservationFromTo.value
+						val [from, to] = _reservationFromTo.value
 						fetchReservations(from, to)
 					}
 				}
@@ -345,7 +345,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				when (code) {
 					Code.CAMPUS, Code.VENUE -> {
 						fields.clear()

@@ -24,7 +24,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButtonShapes
@@ -72,6 +71,8 @@ import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.InputDialogChip
 import com.miyuyan.sysuer.view.MultiSelectChipDropdown
 import java.time.LocalDate
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 /**
  * 待办页：Compose 版 [ComposeCalendar] + 可组合多维筛选的待办列表。
@@ -258,7 +259,8 @@ private fun TodoContent(
 		Column(
 				modifier = Modifier
 					.fillMaxSize()
-					.verticalScroll(rememberScrollState()),
+					.verticalScroll(rememberScrollState())
+					.padding(bottom = 88.dp),
 		) {
 			TodoRangeRow(
 					range = filter.range,
@@ -617,8 +619,8 @@ private fun TodoAdvancedSheet(
 	val subjectEntries =
 		subjectValues.map { if (it == TODO_UNCLASSIFIED) unclassifiedLabel else it }
 	val typeEntries = typeValues.map { if (it == TODO_UNCLASSIFIED) unclassifiedLabel else it }
-	ModalBottomSheet(onDismissRequest = onDismiss) {
-		PreferenceScreen {
+	DesignBottomSheet(onDismissRequest = onDismiss) {
+		PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 			PreferenceCategory(title = stringResource(R.string.add_filter)) {
 				item {
 					FilterPreference(

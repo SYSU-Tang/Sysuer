@@ -29,13 +29,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+import com.miyuyan.sysuer.theme.design.DesignOutlinedCard
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SnackbarHostState
@@ -83,7 +80,8 @@ import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.preference.RangeSliderPreference
-import com.miyuyan.preference.simplemenu.SimpleMenuPopup
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.nav.navigateBack
@@ -95,6 +93,10 @@ import java.time.LocalTime
 import java.time.format.TextStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 /**
  * 课程表：按学期与周次展示课表网格，支持周次切换、今日定位、课程详情、
@@ -197,7 +199,7 @@ fun CourseScheduleRoute(
 	}
 
 	selectedCourse?.let { course ->
-		ModalBottomSheet(onDismissRequest = { selectedCourse = null }) {
+		DesignBottomSheet(onDismissRequest = { selectedCourse = null }) {
 			CourseDetailContent(
 					course = course,
 					onOpen = {
@@ -209,7 +211,7 @@ fun CourseScheduleRoute(
 	}
 
 	if (showAddDialog) {
-		ModalBottomSheet(onDismissRequest = { showAddDialog = false }) {
+		DesignBottomSheet(onDismissRequest = { showAddDialog = false }) {
 			AddCourseContent(
 					terms = terms,
 					currentTerm = currentTerm,
@@ -287,30 +289,34 @@ private fun WeekBar(
 			// 当前正处于当前学期时用带背景色的按钮标记，否则用描边按钮
 			val termLabel = term.ifEmpty { stringResource(R.string.term) }
 			if (isCurrentTerm) {
-				FilledTonalButton(
+				DesignFilledTonalButton(
 						onClick = { termPopupVisible = true }, shapes = ButtonDefaults.shapes()
 				) {
 					Text(termLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
 				}
 			} else {
-				OutlinedButton(
+				DesignOutlinedButton(
 						onClick = { termPopupVisible = true }, shapes = ButtonDefaults.shapes()
 				) {
 					Text(termLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
 				}
 			}
-			if (termPopupVisible) {
-				SimpleMenuPopup(
-						entries = terms.map { stringResource(R.string.term_x, it) },
-						selectedIndex = terms.indexOf(term).takeIf { it >= 0 },
-						anchorBounds = termAnchor,
-						onDismiss = { termPopupVisible = false },
-				) { index -> onTermChange(terms[index]) }
-			}
+			DesignPopupMenu(
+				expanded = termPopupVisible,
+				onDismissRequest = { termPopupVisible = false },
+				anchorBounds = termAnchor,
+				items = terms.map { item ->
+					DesignMenuItem(
+						text = stringResource(R.string.term_x, item),
+						selected = item == term,
+						onClick = { onTermChange(item) },
+					)
+				},
+			)
 		}
 		// 当前正处于今天的学期与周次时用带背景色的按钮标记，否则用描边按钮
 		if (isCurrentTerm && isCurrentWeek) {
-			FilledTonalButton(
+			DesignFilledTonalButton(
 					onClick = onToday,
 					shapes = ButtonDefaults.shapes(),
 					contentPadding = PaddingValues(0.dp)
@@ -318,7 +324,7 @@ private fun WeekBar(
 				Text(stringResource(R.string.today))
 			}
 		} else {
-			OutlinedButton(
+			DesignOutlinedButton(
 					onClick = onToday,
 					shapes = ButtonDefaults.shapes(),
 					contentPadding = PaddingValues(0.dp)
@@ -340,22 +346,26 @@ private fun WeekBar(
 			val weekLabel = weeks.getOrNull(weekIndex)?.let { stringResource(R.string.week_d, it) }
 					?: stringResource(R.string.week_range)
 			if (isCurrentWeek) {
-				FilledTonalButton(onClick = { weekPopupVisible = true }) {
+				DesignFilledTonalButton(onClick = { weekPopupVisible = true }) {
 					Text(weekLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
 				}
 			} else {
-				OutlinedButton(onClick = { weekPopupVisible = true }) {
+				DesignOutlinedButton(onClick = { weekPopupVisible = true }) {
 					Text(weekLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
 				}
 			}
-			if (weekPopupVisible) {
-				SimpleMenuPopup(
-						entries = weeks.map { stringResource(R.string.week_d, it) },
-						selectedIndex = weekIndex.takeIf { it >= 0 },
-						anchorBounds = weekAnchor,
-						onDismiss = { weekPopupVisible = false },
-				) { index -> onWeekIndexChange(index) }
-			}
+			DesignPopupMenu(
+				expanded = weekPopupVisible,
+				onDismissRequest = { weekPopupVisible = false },
+				anchorBounds = weekAnchor,
+				items = weeks.mapIndexed { idx, week ->
+					DesignMenuItem(
+						text = stringResource(R.string.week_d, week),
+						selected = idx == weekIndex,
+						onClick = { onWeekIndexChange(idx) },
+					)
+				},
+			)
 		}
 		TooltipBox(
 				positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
@@ -409,28 +419,23 @@ private fun ScheduleBoard(
 	val gap = 8.dp
 	val leftWidth = 48.dp
 
-	// 同名课程分配同一种配色，优先使用未被占用的调色板槽位
+	// 同名课程分配同一种柔和配色，避免高饱和纯色块刺眼
+	val cs = MaterialTheme.colorScheme
 	val palettes = listOf(
-			MaterialTheme.colorScheme.primary to MaterialTheme.colorScheme.onPrimary,
-			MaterialTheme.colorScheme.secondary to MaterialTheme.colorScheme.onSecondary,
-			MaterialTheme.colorScheme.tertiary to MaterialTheme.colorScheme.onTertiary,
-			MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer,
-			MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer,
-			MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer,
-			MaterialTheme.colorScheme.primaryFixed to MaterialTheme.colorScheme.onPrimaryFixed,
-			MaterialTheme.colorScheme.secondaryFixed to MaterialTheme.colorScheme.onSecondaryFixed,
-			MaterialTheme.colorScheme.tertiaryFixed to MaterialTheme.colorScheme.onTertiaryFixed,
-			MaterialTheme.colorScheme.primaryFixedDim to MaterialTheme.colorScheme.onPrimaryFixed,
-			MaterialTheme.colorScheme.secondaryFixedDim to MaterialTheme.colorScheme.onSecondaryFixed,
-			MaterialTheme.colorScheme.tertiaryFixedDim to MaterialTheme.colorScheme.onTertiaryFixed,
-			MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer,
-//			MaterialTheme.colorScheme.inversePrimary to MaterialTheme.colorScheme.onSurface,
-			MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant,
-//			MaterialTheme.colorScheme.surfaceContainerLow to MaterialTheme.colorScheme.onSurface,
-//			MaterialTheme.colorScheme.surfaceContainer to MaterialTheme.colorScheme.onSurface,
-//			MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurface,
-//			MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface,
-//			MaterialTheme.colorScheme.surfaceDim to MaterialTheme.colorScheme.onSurface,
+		cs.primaryContainer to cs.onPrimaryContainer,
+		cs.secondaryContainer to cs.onSecondaryContainer,
+		cs.tertiaryContainer to cs.onTertiaryContainer,
+		cs.primaryFixed to cs.onPrimaryFixed,
+		cs.secondaryFixed to cs.onSecondaryFixed,
+		cs.tertiaryFixed to cs.onTertiaryFixed,
+		cs.primaryFixedDim to cs.onPrimaryFixed,
+		cs.secondaryFixedDim to cs.onSecondaryFixed,
+		cs.tertiaryFixedDim to cs.onTertiaryFixed,
+		cs.errorContainer to cs.onErrorContainer,
+		cs.surfaceVariant to cs.onSurfaceVariant,
+		cs.primary.copy(alpha = 0.16f) to cs.primary,
+		cs.primary.copy(alpha = 0.10f) to cs.onSurface,
+		cs.secondary.copy(alpha = 0.14f) to cs.onSurface,
 	)
 	val assignedColors = remember(courses) {
 		val used = mutableSetOf<Int>()
@@ -521,7 +526,7 @@ private fun ScheduleBoard(
 			) {
 				val nowTime = LocalTime.now()
 				val currentSection = durations.indexOfFirst { period ->
-					val (startStr, endStr) = period.split("~")
+					val [startStr, endStr] = period.split("~")
 					nowTime.isAfter(LocalTime.parse(startStr)) && nowTime.isBefore(
 							LocalTime.parse(
 									endStr
@@ -685,7 +690,7 @@ private fun ScheduleBoard(
 									)
 //									.padding(1.dp),
 						) {
-							OutlinedCard(
+							DesignOutlinedCard(
 									onClick = { onCourseClick(card) },
 									shape = RoundedCornerShape(cellCornerRadius),
 									colors = CardDefaults.outlinedCardColors(
@@ -742,13 +747,13 @@ private fun CourseDetailContent(course: CourseCard, onOpen: () -> Unit) {
 					),
 			),
 	)
-	PreferenceScreen {
+	PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 		PreferenceCategory {
 			items(rows) { row ->
 				ItemPreference(title = row.label, icon = row.icon, summary = row.value)
 			}
 		}
-		FilledTonalButton(
+		DesignFilledTonalButton(
 				onClick = onOpen, modifier = Modifier.fillMaxWidth()
 //					.padding(bottom = dimensionResource(R.dimen.vertical_padding)),
 		) {
@@ -799,7 +804,7 @@ private fun AddCourseContent(
 		)
 	}
 
-	PreferenceScreen {
+	PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 		PreferenceCategory {
 			item {
 				EditPreference(
@@ -939,7 +944,7 @@ private fun AddCourseContent(
 		}
 		PreferenceCategory {
 			item {
-				OutlinedButton(
+				DesignOutlinedButton(
 						onClick = { segments.add(SegmentDraft(term = currentTerm)) },
 						modifier = Modifier.fillMaxWidth(),
 				) {
@@ -957,7 +962,7 @@ private fun AddCourseContent(
 						Text(stringResource(R.string.cancel))
 					}
 					Spacer(modifier = Modifier.width(8.dp))
-					FilledTonalButton(onClick = {
+					DesignFilledTonalButton(onClick = {
 						onSave(
 								CourseData(
 										name = courseName.trim(),

@@ -16,12 +16,9 @@ import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AppBarWithSearch
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberContainedSearchBarState
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,15 +54,8 @@ fun RainClassRoute(
 ) {
 	val viewModel: RainClassViewModel = viewModel()
 	val activity = LocalActivity.current
-	val searchBarState = rememberContainedSearchBarState()
-	val textFieldState = rememberTextFieldState()
 	var searchQuery by remember { mutableStateOf("") }
 	val pagerState = rememberPagerState(0, pageCount = { 3 })
-
-	LaunchedEffect(textFieldState) {
-		snapshotFlow { textFieldState.text.toString() }.mapLatest { it }.distinctUntilChanged()
-			.collect { searchQuery = it }
-	}
 
 	LaunchedEffect(Unit) {
 		if (viewModel.courseUiState.value == UiState.Unstarted || viewModel.courseUiState.value == UiState.Error) {
@@ -127,38 +117,10 @@ fun RainClassRoute(
 				) {
 					WarningCard()
 					if (page == 0) {
-						val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-						val appBarWithSearchColors = SearchBarDefaults.appBarWithSearchColors(
-								searchBarColors = SearchBarDefaults.containedColors(state = searchBarState)
-						)
-						val inputField = @Composable {
-							SearchBarDefaults.InputField(
-									textFieldState = textFieldState,
-									searchBarState = searchBarState,
-									colors = appBarWithSearchColors.searchBarColors.inputFieldColors,
-									onSearch = { },
-									placeholder = {
-										Text(
-												modifier = Modifier.clearAndSetSemantics {},
-												text = stringResource(R.string.search_course)
-										)
-									},
-									leadingIcon = {
-										Icon(
-												Icons.Rounded.Search,
-												contentDescription = stringResource(R.string.search)
-										)
-									},
-							)
-						}
-						AppBarWithSearch(
-								scrollBehavior = scrollBehavior,
-								windowInsets = SearchBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal),
-								state = searchBarState,
-								colors = SearchBarDefaults.appBarWithSearchColors(
-										appBarContainerColor = Color.Transparent,
-								),
-								inputField = inputField,
+						DesignSearchBar(
+							query = searchQuery,
+							onQueryChange = { searchQuery = it },
+							placeholder = stringResource(R.string.search_course),
 						)
 					}
 				}

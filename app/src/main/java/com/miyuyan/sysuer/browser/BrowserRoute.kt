@@ -33,7 +33,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -46,22 +48,18 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.AlertDialog
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -116,6 +114,11 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignTextField
+import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 
 /** 网页长按命中的链接或图片 */
 data class WebViewHitTest(val x: Float, val y: Float, val url: String, val isImage: Boolean)
@@ -174,27 +177,6 @@ class BrowserState(
 		// 不向父级分发嵌套滚动：否则 WebView 会驱动顶栏折叠行为，上滑时顶栏抖动
 		webView.isNestedScrollingEnabled = false
 		webView.webViewClient = object : WebViewClient() {
-			override fun onRenderProcessGone(
-				view: WebView?, detail: RenderProcessGoneDetail?
-			): Boolean {
-				return super.onRenderProcessGone(view, detail)
-			}
-
-			override fun shouldOverrideUrlLoading(
-				view: WebView,
-				request: WebResourceRequest,
-			): Boolean {
-				val target = request.url.toString()
-				if (target.startsWith("https://") || target.startsWith("http://")) {
-					view.loadUrl(target)
-				} else {
-					Intent(Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-						.setData(target.toUri())
-						.takeIf { it.resolveActivity(context.packageManager) != null }
-						?.let { context.startActivity(it) }
-				}
-				return true
-			}
 
 			override fun shouldInterceptRequest(
 				view: WebView?,
@@ -640,9 +622,9 @@ fun BrowserRoute(
 			topBarContent = {
 				Column {
 					if (state.progress < 100) {
-						LinearProgressIndicator(
-								progress = { state.progress / 100f },
-								modifier = Modifier.fillMaxWidth()
+						DesignLinearProgressIndicator(
+							progress = state.progress / 100f,
+							modifier = Modifier.fillMaxWidth(),
 						)
 					}
 					if (showFindBar) {
@@ -677,54 +659,46 @@ fun BrowserRoute(
 				AndroidView(factory = { state.webView }, modifier = Modifier.fillMaxSize())
 				val density = LocalDensity.current
 				state.hitTest?.let { hit ->
-					DropdownMenu(
-							expanded = true,
-							onDismissRequest = { state.hitTest = null },
-							offset = with(density) { DpOffset(hit.x.toDp(), hit.y.toDp()) },
-							modifier = Modifier.background(MaterialTheme.colorScheme.surface),
-					) {
+					val openLabel = stringResource(R.string.open_in_browser)
+					val copyLabel = stringResource(R.string.copy)
+					val shareLabel = stringResource(R.string.share)
+					val downloadLabel = stringResource(R.string.download)
+					val menuItems = buildList {
 						if (hit.isImage) {
-							DropdownMenuItem(
-									text = { Text(stringResource(R.string.download)) },
-									onClick = {
-										state.hitTest = null
-										state.downloadImage(hit.url) { path ->
-											if (path != null) {
-												contextUtil.toast("下载完成，保存到：$path")
-												openFile(context, path)
-											}
+							add(
+								DesignMenuItem(text = downloadLabel) {
+									state.downloadImage(hit.url) { path ->
+										if (path != null) {
+											contextUtil.toast("下载完成，保存到：$path")
+											openFile(context, path)
 										}
-									},
+									}
+								}
 							)
 						}
-						DropdownMenuItem(
-								text = { Text(stringResource(R.string.open_in_browser)) },
-								onClick = {
-									state.hitTest = null
-									state.loadUrl(hit.url)
-								},
+						add(DesignMenuItem(text = openLabel) { state.loadUrl(hit.url) })
+						add(
+							DesignMenuItem(text = copyLabel) {
+								contextUtil.copy(if (hit.isImage) "image" else "link", hit.url)
+							}
 						)
-						DropdownMenuItem(
-								text = { Text(stringResource(R.string.copy)) },
-								onClick = {
-									state.hitTest = null
-									contextUtil.copy(if (hit.isImage) "image" else "link", hit.url)
-								},
-						)
-						DropdownMenuItem(
-								text = { Text(stringResource(R.string.share)) },
-								onClick = {
-									state.hitTest = null
-									context.startActivity(
-											Intent.createChooser(
-													Intent(Intent.ACTION_SEND).setType("text/plain")
-														.putExtra(Intent.EXTRA_TEXT, hit.url),
-													shareString
-											)
+						add(
+							DesignMenuItem(text = shareLabel) {
+								context.startActivity(
+									Intent.createChooser(
+										Intent(Intent.ACTION_SEND).setType("text/plain")
+											.putExtra(Intent.EXTRA_TEXT, hit.url),
+										shareString,
 									)
-								},
+								)
+							}
 						)
 					}
+					DesignPopupMenu(
+						expanded = true,
+						onDismissRequest = { state.hitTest = null },
+						items = menuItems,
+					)
 				}
 			}
 			// 底部操作栏
@@ -784,97 +758,65 @@ fun BrowserRoute(
 
 	// JS alert / confirm 对话框
 	state.jsDialog?.let { (message, result) ->
-		AlertDialog(
-				onDismissRequest = {
-					result.confirm()
-					state.jsDialog = null
-				},
-				text = { Text(message) },
-				confirmButton = {
-					TextButton(
-							onClick = {
-								result.confirm()
-								state.jsDialog = null
-							}, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.confirm)) }
-				},
-		)
+		DesignAlertDialog(
+			title = stringResource(R.string.notice),
+			onDismissRequest = {
+				result.confirm()
+				state.jsDialog = null
+			},
+			confirmText = stringResource(R.string.confirm),
+			onConfirm = {
+				result.confirm()
+				state.jsDialog = null
+			},
+		) { Text(message) }
 	}
 	// 下载确认对话框
 	state.downloadRequest?.let { (link, path) ->
-		AlertDialog(
-				onDismissRequest = { state.downloadRequest = null },
-				title = { Text(stringResource(R.string.download)) },
-				text = {
-					Column(
-							verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
-							modifier = Modifier
-								.fillMaxWidth()
-								.verticalScroll(rememberScrollState())
-					) {
-//						KeyValueRow(
-//								row = RowData(
-//										key = stringResource(R.string.download_link), value = link
-//								), orientation = RowOrientation.Vertical
-//						)
-						Preference(
-								title = stringResource(R.string.download_link),
-								summary = link,
-								icon = {
-									Icon(
-											Icons.Rounded.Link,
-											contentDescription = stringResource(R.string.link)
-									)
-								},
-								onClick = {
-									contextUtil.copy("link", link)
-									contextUtil.toast(R.string.copy_successfully)
-								})
-						Preference(
-								title = stringResource(R.string.download_path),
-								summary = path,
-								icon = {
-									Icon(
-											Icons.Rounded.FileDownload,
-											contentDescription = stringResource(R.string.download_path)
-									)
-								},
-								onClick = {
-									contextUtil.copy("path", path)
-									contextUtil.toast(R.string.copy_successfully)
-								})
-//						KeyValueRow(
-//								row = RowData(
-//										key = stringResource(R.string.download_path), value = path
-//								), orientation = RowOrientation.Vertical
-//						)
-//						Text(
-//								link,
-//								style = MaterialTheme.typography.bodySmall,
-//								modifier = Modifier.combinedClickable(onClick = {}, onLongClick = {
-//									contextUtil.copy("link", link)
-//									contextUtil.toast(R.string.copy_successfully)
-//								})
-//						)
-//						Text(
-//								path,
-//								style = MaterialTheme.typography.bodySmall,
-//								color = MaterialTheme.colorScheme.onSurfaceVariant
-//						)
-					}
-				},
-				confirmButton = {
-					TextButton(
-							onClick = { state.confirmDownload() }, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.download)) }
-				},
-				dismissButton = {
-					TextButton(
-							onClick = { state.downloadRequest = null },
-							shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.cancel)) }
-				},
-		)
+		DesignAlertDialog(
+			title = stringResource(R.string.download),
+			onDismissRequest = { state.downloadRequest = null },
+			confirmText = stringResource(R.string.download),
+			onConfirm = { state.confirmDownload() },
+			dismissText = stringResource(R.string.cancel),
+			onDismiss = { state.downloadRequest = null },
+		) {
+			Column(
+				verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
+				modifier = Modifier
+					.fillMaxWidth()
+					.bottomSheetVerticalScroll(),
+			) {
+				Preference(
+					title = stringResource(R.string.download_link),
+					summary = link,
+					icon = {
+						Icon(
+							Icons.Rounded.Link,
+							contentDescription = stringResource(R.string.link),
+						)
+					},
+					onClick = {
+						contextUtil.copy("link", link)
+						contextUtil.toast(R.string.copy_successfully)
+					},
+				)
+				Preference(
+					title = stringResource(R.string.download_path),
+					summary = path,
+					icon = {
+						Icon(
+							Icons.Rounded.FileDownload,
+							contentDescription = stringResource(R.string.download_path),
+						)
+					},
+					onClick = {
+						contextUtil.copy("path", path)
+						contextUtil.toast(R.string.copy_successfully)
+					},
+				)
+			}
+		}
 	}
 	// 页面操作菜单
 	if (showMenuSheet) {
@@ -913,11 +855,11 @@ fun BrowserRoute(
 	}
 	// 浏览设置
 	if (showSettingsSheet) {
-		ModalBottomSheet(onDismissRequest = { showSettingsSheet = false }) {
+		DesignBottomSheet(onDismissRequest = { showSettingsSheet = false }) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
-						.verticalScroll(rememberScrollState())
+						.bottomSheetVerticalScroll()
 			) {
 				PreferenceCategory {
 					item {
@@ -1058,11 +1000,11 @@ fun BrowserRoute(
 				R.drawable.laptop,
 				R.drawable.android
 		)
-		ModalBottomSheet(onDismissRequest = { showUaSheet = false }) {
+		DesignBottomSheet(onDismissRequest = { showUaSheet = false }) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
-						.verticalScroll(rememberScrollState())
+						.bottomSheetVerticalScroll()
 			) {
 				PreferenceCategory {
 					item {
@@ -1123,11 +1065,11 @@ fun BrowserRoute(
 				Triple(R.string.dark_mode, R.drawable.dark, 1),
 				Triple(R.string.light_mode, R.drawable.light, 2),
 		)
-		ModalBottomSheet(onDismissRequest = { showThemeSheet = false }) {
+		DesignBottomSheet(onDismissRequest = { showThemeSheet = false }) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
-						.verticalScroll(rememberScrollState())
+						.bottomSheetVerticalScroll()
 			) {
 				PreferenceCategory {
 					themes.forEachIndexed { _, (titleRes, iconRes, value) ->
@@ -1159,11 +1101,11 @@ fun BrowserRoute(
 	}
 	// Cookie 开关
 	if (showCookieSheet) {
-		ModalBottomSheet(onDismissRequest = { showCookieSheet = false }) {
+		DesignBottomSheet(onDismissRequest = { showCookieSheet = false }) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
-						.verticalScroll(rememberScrollState())
+						.bottomSheetVerticalScroll()
 			) {
 				PreferenceCategory {
 					item {
@@ -1234,45 +1176,48 @@ fun BrowserRoute(
 	}
 	// Cookie 编辑对话框
 	if (showCookieEditor) {
-		AlertDialog(
-				onDismissRequest = { showCookieEditor = false },
-				title = { Text(stringResource(R.string.cookie)) },
-				text = {
-					OutlinedTextField(
-							value = cookieDraft,
-							onValueChange = { cookieDraft = it },
-							modifier = Modifier.fillMaxWidth()
+		DesignAlertDialog(
+			title = stringResource(R.string.cookie),
+			onDismissRequest = { showCookieEditor = false },
+			confirmText = stringResource(R.string.save),
+			onConfirm = {
+				state.setCookie(trim(state.url), cookieDraft)
+				showCookieEditor = false
+			},
+			neutralText = stringResource(R.string.clear),
+			onNeutral = { state.clearCookie(trim(state.url)); cookieDraft = "" },
+			dismissText = stringResource(R.string.cancel),
+			onDismiss = { showCookieEditor = false },
+		) {
+			Box(modifier = Modifier.fillMaxWidth()) {
+				DesignOutlinedTextField(
+					value = cookieDraft,
+					onValueChange = { cookieDraft = it },
+					maxLines = 8,
+					modifier = Modifier
+						.fillMaxWidth()
+						.heightIn(min = 96.dp, max = 240.dp),
+				)
+				IconButton(
+					onClick = { contextUtil.copy("Cookie:", cookieDraft) },
+					modifier = Modifier
+						.align(Alignment.TopEnd)
+						.padding(top = 8.dp, end = 4.dp)
+						.size(32.dp),
+				) {
+					Icon(
+						painter = painterResource(R.drawable.copy),
+						contentDescription = stringResource(R.string.copy),
+						tint = MaterialTheme.colorScheme.onSurfaceVariant,
+						modifier = Modifier.size(18.dp),
 					)
-				},
-				confirmButton = {
-					TextButton(
-							onClick = {
-								state.setCookie(trim(state.url), cookieDraft)
-								showCookieEditor = false
-							}, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.save)) }
-				},
-				dismissButton = {
-					FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-						TextButton(
-								onClick = { state.clearCookie(trim(state.url)); cookieDraft = "" },
-								shapes = ButtonDefaults.shapes()
-						) { Text(stringResource(R.string.clear)) }
-						TextButton(
-								onClick = { contextUtil.copy("Cookie:", cookieDraft) },
-								shapes = ButtonDefaults.shapes()
-						) { Text(stringResource(R.string.copy)) }
-						TextButton(
-								onClick = { showCookieEditor = false },
-								shapes = ButtonDefaults.shapes()
-						) { Text(stringResource(R.string.cancel)) }
-					}
-				},
-		)
+				}
+			}
+		}
 	}
 	// 脚本面板
 	if (showJsSheet) {
-		ModalBottomSheet(onDismissRequest = { showJsSheet = false }) {
+		DesignBottomSheet(onDismissRequest = { showJsSheet = false }) {
 			Row(
 					modifier = Modifier
 						.fillMaxWidth()
@@ -1303,11 +1248,11 @@ fun BrowserRoute(
 				) { Text(stringResource(R.string.manage)) }
 //				}
 			}
-			HorizontalDivider()
+			DesignHorizontalDivider()
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
-						.verticalScroll(rememberScrollState())
+						.bottomSheetVerticalScroll()
 			) {
 				PreferenceCategory {
 					ScriptManager.getMatchingScripts(
@@ -1344,61 +1289,50 @@ fun BrowserRoute(
 												)
 											}
 											val scriptId = "${item.title}_${item.namespace ?: ""}"
-											DropdownMenu(
-													expanded = menuScript == item,
-													onDismissRequest = { menuScript = null },
-											) {
-												state.gmBridge.getCommands(scriptId)
-													.forEach { commandName ->
-														DropdownMenuItem(
-																text = { Text(commandName) },
-																onClick = {
-																	menuScript = null
-																	state.webView.evaluateJavascript(
-																			"if (window.gm_commands && window.gm_commands['${scriptId}_${commandName}']) window.gm_commands['${scriptId}_${commandName}']();",
-																			null
-																	)
-																},
+											val commands = state.gmBridge.getCommands(scriptId)
+											val runLabel = stringResource(R.string.run)
+											val editLabel = stringResource(R.string.edit)
+											val toggleLabel = stringResource(
+												if (item.state == 0) R.string.enable else R.string.disable
+											)
+											val deleteLabel = stringResource(R.string.delete)
+											DesignPopupMenu(
+												expanded = menuScript == item,
+												onDismissRequest = { menuScript = null },
+												items = buildList {
+													commands.forEach { commandName ->
+														add(
+															DesignMenuItem(text = commandName) {
+																state.webView.evaluateJavascript(
+																	"if (window.gm_commands && window.gm_commands['${scriptId}_${commandName}']) window.gm_commands['${scriptId}_${commandName}']();",
+																	null,
+																)
+															}
 														)
 													}
-												DropdownMenuItem(
-														text = { Text(stringResource(R.string.run)) },
-														onClick = {
-															menuScript = null
-															ScriptManager.executeScript(
-																	item, state.webView
-															)
-														},
-												)
-												DropdownMenuItem(
-														text = { Text(stringResource(R.string.edit)) },
-														onClick = {
-															menuScript = null
+													add(
+														DesignMenuItem(text = runLabel) {
+															ScriptManager.executeScript(item, state.webView)
+														}
+													)
+													add(
+														DesignMenuItem(text = editLabel) {
 															backStack.add(JsDetail(item.id))
-														},
-												)
-												DropdownMenuItem(
-														text = {
-															Text(
-																	stringResource(
-																			if (item.state == 0) R.string.enable else R.string.disable
-																	)
-															)
-														},
-														onClick = {
-															menuScript = null
+														}
+													)
+													add(
+														DesignMenuItem(text = toggleLabel) {
 															item.state = 1 - item.state
 															jsModel.updateJs(item)
-														},
-												)
-												DropdownMenuItem(
-														text = { Text(stringResource(R.string.delete)) },
-														onClick = {
-															menuScript = null
+														}
+													)
+													add(
+														DesignMenuItem(text = deleteLabel) {
 															jsModel.deleteJs(item)
-														},
-												)
-											}
+														}
+													)
+												},
+											)
 										}
 									},
 							)
@@ -1431,7 +1365,7 @@ private fun FindBar(
 		IconButton(onClick = onClose) {
 			Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close))
 		}
-		TextField(
+		DesignTextField(
 				value = keyword,
 				onValueChange = onKeywordChange,
 				placeholder = {

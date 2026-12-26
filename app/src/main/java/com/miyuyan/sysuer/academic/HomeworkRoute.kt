@@ -16,10 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,8 @@ import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 
 /**
  * 学习平台作业：单个 ActivityPager 承载作业列表与设置两页（设置页暂未开发）。
@@ -103,9 +104,16 @@ private fun HomeworkList(
 	items: List<HomeworkItem>,
 	onOpen: (String) -> Unit,
 ) {
+	val pad = dimensionResource(R.dimen.content_padding)
+	val bottomOverlay = LocalBottomOverlayPadding.current
 	LazyColumn(
 			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(dimensionResource(R.dimen.content_padding)),
+			contentPadding = PaddingValues(
+				start = pad,
+				top = pad,
+				end = pad,
+				bottom = pad + bottomOverlay,
+			),
 			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
 	) {
 		items(items) { item ->
@@ -125,7 +133,7 @@ private fun HomeworkList(
 @Composable
 private fun HomeworkCard(event: JSONObject, onOpen: (String) -> Unit) {
 	var showDescription by remember { mutableStateOf(false) }
-	ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		Column(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -153,7 +161,7 @@ private fun HomeworkCard(event: JSONObject, onOpen: (String) -> Unit) {
 					style = MaterialTheme.typography.labelMedium,
 			)
 			Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin))) {
-				FilledTonalButton(
+				DesignFilledTonalButton(
 						onClick = { onOpen(event.getString("url") ?: "") },
 						shapes = ButtonDefaults.shapes(),
 						modifier = Modifier.weight(1f),
@@ -166,7 +174,7 @@ private fun HomeworkCard(event: JSONObject, onOpen: (String) -> Unit) {
 					Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
 					Text(stringResource(R.string.view_detail))
 				}
-				FilledTonalButton(
+				DesignFilledTonalButton(
 						onClick = { onOpen(event.getString("viewurl") ?: "") },
 						shapes = ButtonDefaults.shapes(),
 						modifier = Modifier.weight(1f),
@@ -183,20 +191,17 @@ private fun HomeworkCard(event: JSONObject, onOpen: (String) -> Unit) {
 		}
 	}
 	if (showDescription) {
-		AlertDialog(
-				onDismissRequest = { showDescription = false },
-				text = {
-					Text(
-							text = Html.fromHtml(
-									event.getString("description", ""), Html.FROM_HTML_MODE_COMPACT
-							).toString()
-					)
-				},
-				confirmButton = {
-					TextButton(
-							onClick = { showDescription = false }, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.confirm)) }
-				},
-		)
+		DesignAlertDialog(
+			title = event.getString("title", stringResource(R.string.homework)),
+			onDismissRequest = { showDescription = false },
+			confirmText = stringResource(R.string.confirm),
+			onConfirm = { showDescription = false },
+		) {
+			Text(
+				text = Html.fromHtml(
+					event.getString("description", ""), Html.FROM_HTML_MODE_COMPACT
+				).toString()
+			)
+		}
 	}
 }

@@ -14,32 +14,21 @@ import android.os.StatFs
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,7 +49,9 @@ import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.nav.Crash
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignFloatingToolbarHost
 import com.miyuyan.sysuer.view.ActivityPager
+import com.miyuyan.sysuer.view.MenuItem
 import java.time.LocalDateTime
 import java.util.Locale
 import java.util.TimeZone
@@ -81,6 +72,26 @@ fun CrashRoute(
 		createDetailedIssueBody(context, contextUtil, RuntimeException(crashInfo))
 	}
 
+	val restartLabel = stringResource(R.string.restart)
+	val copyLabel = stringResource(R.string.copy)
+	val submitIssueLabel = stringResource(R.string.submit_issues)
+	val crashActions = listOf(
+		MenuItem(title = restartLabel, iconResource = R.drawable.refresh) {
+			context.packageManager
+				.getLaunchIntentForPackage(context.packageName)?.also {
+					context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
+				}
+			backStack.navigateBack(activity)
+		},
+		MenuItem(title = copyLabel, iconResource = R.drawable.copy) {
+			contextUtil.copy("crash", crashInfo)
+			contextUtil.toast(R.string.copy_successfully)
+		},
+		MenuItem(title = submitIssueLabel, iconResource = R.drawable.share) {
+			openIssueInBrowser(context, contextUtil, crashInfo)
+		},
+	)
+
 	ActivityPager(
 			isNestedScrollEnabled = false,
 			title = stringResource(R.string.crash),
@@ -88,7 +99,12 @@ fun CrashRoute(
 			sharedTransitionScope = sharedTransitionScope,
 			animatedVisibilityScope = animatedVisibilityScope,
 			pageContent = {
-				Box(modifier = Modifier.fillMaxSize()) {
+				DesignFloatingToolbarHost(
+					actions = crashActions,
+					toolbarModifier = Modifier
+						.navigationBarsPadding()
+						.padding(horizontal = 16.dp, vertical = 16.dp),
+				) {
 					SelectionContainer(
 							modifier = Modifier.fillMaxSize()
 					) {
@@ -97,7 +113,7 @@ fun CrashRoute(
 									.fillMaxSize()
 									.verticalScroll(rememberScrollState())
 									.padding(
-											start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp
+											start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp
 									)
 						) {
 							SelectionContainer {
@@ -138,55 +154,6 @@ fun CrashRoute(
 											)
 										})
 								)
-							}
-						}
-					}
-
-					Surface(
-							modifier = Modifier
-								.align(Alignment.BottomCenter)
-								.fillMaxWidth()
-								.padding(
-										horizontal = dimensionResource(R.dimen.horizontal_margin),
-										vertical = dimensionResource(R.dimen.vertical_margin)
-								),
-							shape = CircleShape,
-							color = MaterialTheme.colorScheme.surfaceContainer,
-					) {
-						Row(
-								modifier = Modifier.padding(
-										vertical = dimensionResource(R.dimen.vertical_margin)
-								),
-								horizontalArrangement = Arrangement.SpaceEvenly,
-								verticalAlignment = Alignment.CenterVertically
-						) {
-							FilledTonalButton(onClick = {
-								context.packageManager
-									.getLaunchIntentForPackage(context.packageName)?.also {
-										context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
-									}
-								backStack.navigateBack(activity)
-							}, shapes = ButtonDefaults.shapes()) {
-								Icon(painterResource(R.drawable.refresh), contentDescription = null)
-								Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-								Text(stringResource(R.string.restart))
-							}
-
-							FilledTonalButton(onClick = {
-								contextUtil.copy("crash", crashInfo)
-								contextUtil.toast(R.string.copy_successfully)
-							}, shapes = ButtonDefaults.shapes()) {
-								Icon(painterResource(R.drawable.copy), contentDescription = null)
-								Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-								Text(stringResource(R.string.copy))
-							}
-
-							FilledTonalButton(onClick = {
-								openIssueInBrowser(context, contextUtil, crashInfo)
-							}, shapes = ButtonDefaults.shapes()) {
-								Icon(painterResource(R.drawable.share), contentDescription = null)
-								Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-								Text(stringResource(R.string.submit_issues))
 							}
 						}
 					}

@@ -20,13 +20,12 @@ import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Card
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -141,35 +140,10 @@ fun AcademyNotificationRoute(
 					else -> textFieldState2
 				}
 
-				val searchBarState = rememberSearchBarState()
-				SearchBarDefaults.InputField(
-						textFieldState = getQuery(),
-						searchBarState = searchBarState,
-						onSearch = {},
-						placeholder = {
-							Text(
-									modifier = Modifier.clearAndSetSemantics {},
-									text = stringResource(R.string.search)
-							)
-						},
-						leadingIcon = {
-							IconButton(onClick = {}) {
-								Icon(
-										Icons.Rounded.Search,
-										contentDescription = stringResource(R.string.search)
-								)
-							}
-						},
-						trailingIcon = {
-							if (getQuery().text.isNotEmpty()) IconButton(onClick = {
-								setQuery("")
-							}) {
-								Icon(
-										Icons.Rounded.Close,
-										contentDescription = stringResource(R.string.clear)
-								)
-							}
-						},
+				DesignSearchBar(
+					query = getQuery().text.toString(),
+					onQueryChange = { setQuery(it) },
+					placeholder = stringResource(R.string.search),
 				)
 //			AppBarWithSearch(
 //				scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior(),
@@ -246,15 +220,22 @@ fun NewsList(
 	animatedVisibilityScope: AnimatedVisibilityScope? = null,
 	onItemClick: (JSONObject) -> Unit,
 ) {
+	val pad = dimensionResource(R.dimen.content_padding)
+	val bottomOverlay = LocalBottomOverlayPadding.current
 	LazyVerticalStaggeredGrid(
 			columns = StaggeredGridCells.Adaptive(240.dp),
 			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(dimensionResource(R.dimen.content_padding)),
+			contentPadding = PaddingValues(
+				start = pad,
+				top = pad,
+				end = pad,
+				bottom = pad + bottomOverlay,
+			),
 			horizontalArrangement = Arrangement.spacedBy(dimensionResource(horizontal_padding)),
 			verticalItemSpacing = dimensionResource(vertical_padding)
 	) {
 		items(newsList) { item ->
-			Card(
+			DesignCard(
 					onClick = { onItemClick(item) },
 					modifier = (if (sharedTransitionScope != null && animatedVisibilityScope != null) {
 						with(sharedTransitionScope) {

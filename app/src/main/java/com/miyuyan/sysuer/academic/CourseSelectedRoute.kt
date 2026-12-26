@@ -9,7 +9,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +26,7 @@ import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
 
 @Composable fun CourseSelectedRoute(
 	backStack: MutableList<NavKey>, sharedTransitionScope: SharedTransitionScope? = null,
@@ -49,13 +49,11 @@ import com.miyuyan.sysuer.view.exportMarkdownMenuItem
 	ActivityPager(title = stringResource(R.string.course_selected), onNavigationClick = { backStack.navigateBack(activity) }, isNestedScrollEnabled = false, topBarMenus = {
 		listOf(exportMarkdownMenuItem(backStack, viewModel.sections, stringResource(R.string.course_selected), stringResource(R.string.course_selected)))
 	}, topBarContent = {
-		OutlinedTextField(value = searchQuery, onValueChange = { searchQuery = it }, trailingIcon = {
-			if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) {
-				Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.clear))
-			}
-		}, label = { Text(stringResource(R.string.search_course)) }, singleLine = true, modifier = Modifier
-			.fillMaxWidth()
-			.padding(dimensionResource(R.dimen.horizontal_padding), dimensionResource(R.dimen.vertical_padding)))
+		DesignSearchBar(
+			query = searchQuery,
+			onQueryChange = { searchQuery = it },
+			placeholder = stringResource(R.string.search_course),
+		)
 	}, sharedTransitionScope = sharedTransitionScope, animatedVisibilityScope = animatedVisibilityScope,sharedKey = "CourseSelected") {
 		StaggerScreen(sections = viewModel.sections, onScrollBottom = {
 			if (viewModel.hasMore()) viewModel.fetchCourseList()

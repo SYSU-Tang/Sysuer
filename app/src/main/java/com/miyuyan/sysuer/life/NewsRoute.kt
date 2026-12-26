@@ -24,23 +24,19 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AppBarWithSearch
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberContainedSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,12 +90,10 @@ fun NewsRoute(
 	val subscriptionUiState by viewModel.subscriptionUiState.collectAsStateWithLifecycle()
 	val noticeUiState by viewModel.noticeUiState.collectAsStateWithLifecycle()
 	val dailyNewsUiState by viewModel.dailyNewsUiState.collectAsStateWithLifecycle()
-	val searchBarState = rememberContainedSearchBarState()
-	val textFieldState = rememberTextFieldState()
-	val scope = rememberCoroutineScope()
+	var searchQuery by remember { mutableStateOf("") }
 
-	LaunchedEffect(textFieldState) {
-		snapshotFlow { textFieldState.text.toString() }.debounce(300.milliseconds)
+	LaunchedEffect(Unit) {
+		snapshotFlow { searchQuery }.debounce(300.milliseconds)
 			.collect { keyword ->
 				if (keyword.isBlank()) viewModel.clearSuggestions() else viewModel.fetchSuggestions(
 						keyword
@@ -126,79 +120,22 @@ fun NewsRoute(
 			animatedVisibilityScope = animatedVisibilityScope,
 			sharedKey = "News",
 			topBarContent = {
-				val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
-				val appBarWithSearchColors = SearchBarDefaults.appBarWithSearchColors(
-						searchBarColors = SearchBarDefaults.containedColors(state = searchBarState)
+				DesignSearchBar(
+					query = searchQuery,
+					onQueryChange = { searchQuery = it },
+					placeholder = stringResource(R.string.query),
+					onSearch = { keyword ->
+						if (keyword.isNotBlank()) {
+							backStack.add(Browser(viewModel.searchUrl(keyword)))
+						}
+					},
+					expandedContent = { onCollapse ->
+						SuggestionList(suggestions) { suggestion ->
+							onCollapse()
+							backStack.add(Browser(viewModel.searchUrl(suggestion)))
+						}
+					},
 				)
-				AppBarWithSearch(
-						scrollBehavior = scrollBehavior,
-						windowInsets = SearchBarDefaults.windowInsets.only(WindowInsetsSides.Horizontal),
-						state = searchBarState,
-						colors = SearchBarDefaults.appBarWithSearchColors(
-								appBarContainerColor = Color.Transparent,
-						),
-						inputField = {
-							SearchBarDefaults.InputField(
-									textFieldState = rememberTextFieldState(),
-									searchBarState = searchBarState,
-									colors = appBarWithSearchColors.searchBarColors.inputFieldColors,
-									onSearch = { },
-									placeholder = {
-										Text(
-												modifier = Modifier.clearAndSetSemantics {},
-												text = stringResource(R.string.query)
-										)
-									},
-									leadingIcon = {
-										Icon(
-												Icons.Rounded.Search,
-												contentDescription = stringResource(R.string.search)
-										)
-									},
-							)
-						},
-				)
-				ExpandedFullScreenContainedSearchBar(
-						state = searchBarState,
-						inputField = {
-							SearchBarDefaults.InputField(
-									textFieldState = textFieldState,
-									searchBarState = searchBarState,
-									colors = appBarWithSearchColors.searchBarColors.inputFieldColors,
-									onSearch = { keyword ->
-										if (keyword.isNotBlank()) {
-											scope.launch { searchBarState.animateToCollapsed() }
-											backStack.add(
-													Browser(
-															viewModel.searchUrl(keyword)
-													)
-											)
-										}
-									},
-									placeholder = {
-										Text(
-												modifier = Modifier.clearAndSetSemantics {},
-												text = stringResource(R.string.query)
-										)
-									},
-									leadingIcon = {
-										IconButton(onClick = {
-											scope.launch { searchBarState.animateToCollapsed() }
-										}) {
-											Icon(
-													Icons.AutoMirrored.Rounded.ArrowBack,
-													contentDescription = stringResource(R.string.back)
-											)
-										}
-									},
-							)
-						},
-				) {
-					SuggestionList(suggestions) { suggestion ->
-						scope.launch { searchBarState.animateToCollapsed() }
-						backStack.add(Browser(viewModel.searchUrl(suggestion)))
-					}
-				}
 			},
 	) { page ->
 		val (list, uiState) = when (page) {
@@ -301,7 +238,7 @@ private fun NewsItem(
 		} else ""
 	} ?: ""
 	val context = LocalContext.current
-	Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+	DesignCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
 		Row(
 				modifier = modifier
 					.fillMaxWidth()

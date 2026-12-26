@@ -96,7 +96,7 @@ class ComplaintViewModel(application: Application) : AndroidViewModel(applicatio
 
 	fun submit(formFields: Map<String, String>) {
 		complaint.submitForm(
-			java.util.HashMap<String?, String?>(formFields),
+			java.util.HashMap(formFields),
 			attachments = JSONArray(_attachments.value)
 		)
 	}

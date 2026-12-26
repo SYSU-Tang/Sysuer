@@ -729,6 +729,6 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 		private val DAY_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 
 		private fun parseMonth(text: String): Pair<Int, Int> =
-			text.split("-").let { (y, m) -> y.toInt() to m.toInt() }
+			text.split("-").let { [y, m] -> y.toInt() to m.toInt() }
 	}
 }

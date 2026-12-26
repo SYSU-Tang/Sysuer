@@ -11,7 +11,6 @@ import com.miyuyan.sysuer.BaseActivity
 import com.miyuyan.sysuer.nav.RichText
 import com.miyuyan.sysuer.nav.SysuerNavDisplay
 import com.miyuyan.sysuer.theme.SysuerTheme
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 
 class RichTextActivity : BaseActivity() {
 	override fun onCreate(savedInstanceState: Bundle?) {

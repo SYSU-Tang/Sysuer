@@ -2,11 +2,9 @@ package com.miyuyan.sysuer.academic
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +25,7 @@ import com.miyuyan.preference.EditPreference
 import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import com.miyuyan.preference.RangeSliderPreference
 import com.miyuyan.preference.SliderPreference
 import com.miyuyan.sysuer.R
@@ -158,7 +157,10 @@ private fun QueryPage(viewModel: CourseQueryViewModel) {
 	// 数组首项为空白占位，菜单已有清除按钮，直接过滤掉
 	val courseTypeOptions = stringArrayResource(R.array.course_type_entries)
 		.zip(stringArrayResource(R.array.course_type_values)).filter { it.first.isNotBlank() }
-	PreferenceScreen(modifier = Modifier.fillMaxSize()) {
+	PreferenceScreen(
+		modifier = Modifier.fillMaxSize(),
+		bottomPadding = LocalBottomOverlayPadding.current,
+	) {
 		PreferenceCategory(title = stringResource(R.string.time)) {
 			item {
 				MenuPreference(

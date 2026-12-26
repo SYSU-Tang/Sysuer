@@ -56,58 +56,15 @@ fun <T> ChoicePreference(
 			enabled = enabled,
 			icon = icon,
 			trailing = {
-				if (singleSelection) {
-					// SingleChoiceSegmentedButtonRow 默认 fillMaxWidth + weight 均分，长文本会换行。
-					// 去掉宽度填满，改为 wrapContentWidth + 横向滚动，按钮宽度即可自适应文本长度。
-					SingleChoiceSegmentedButtonRow{
-						entries.forEachIndexed { i, entry ->
-							SegmentedButton(
-									modifier = Modifier.width(IntrinsicSize.Max),
-									selected = i in selections,
-									onClick = {
-										onChange?.invoke(
-												i, entry, entryValues?.getOrNull(i)
-										)
-									},
-									shape = SegmentedButtonDefaults.itemShape(
-											index = i, count = entries.size
-									),
-									label = {
-										Text(
-												entry,
-												style = MaterialTheme.typography.labelMedium,
-												maxLines = 1,
-												softWrap = false,
-										)
-									},
-									enabled = enabled,
-							)
-						}
-					}
-				} else {
-					MultiChoiceSegmentedButtonRow{
-						entries.forEachIndexed { i, entry ->
-							SegmentedButton(
-									checked = i in selections,
-									modifier = Modifier.width(IntrinsicSize.Max),
-									onCheckedChange = {
-										onChange?.invoke(i, entry, entryValues?.getOrNull(i))
-									},
-									shape = SegmentedButtonDefaults.itemShape(
-											index = i, count = entries.size
-									),
-									label = {
-										Text(
-												entry, maxLines = 1,
-												softWrap = false,
-												style = MaterialTheme.typography.labelMedium,
-										)
-									},
-									enabled = enabled,
-							)
-						}
-					}
-				}
+				LocalPreferenceStyleRenderer.current.ChoiceControl(
+					entries = entries,
+					selections = selections,
+					onItemClick = { i ->
+						onChange?.invoke(i, entries.getOrNull(i), entryValues?.getOrNull(i))
+					},
+					singleSelection = singleSelection,
+					enabled = enabled,
+				)
 			},
 			content = {
 				(summary ?: selectedText.ifEmpty { null })?.let {

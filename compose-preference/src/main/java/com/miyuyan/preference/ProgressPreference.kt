@@ -59,14 +59,10 @@ fun ProgressPreference(
 								color = MaterialTheme.colorScheme.onSurfaceVariant,
 						)
 					}
-					if (progress == null) {
-						LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-					} else {
-						LinearProgressIndicator(
-								progress = { progress.coerceIn(0f, 1f) },
-								modifier = Modifier.fillMaxWidth(),
-						)
-					}
+					LocalPreferenceStyleRenderer.current.ProgressBarControl(
+						progress = progress,
+						modifier = Modifier.fillMaxWidth(),
+					)
 				}
 			})
 }

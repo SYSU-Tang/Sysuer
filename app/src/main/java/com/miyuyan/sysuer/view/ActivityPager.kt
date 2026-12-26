@@ -21,6 +21,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -82,6 +83,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
@@ -98,7 +100,17 @@ import com.miyuyan.sysuer.api.DataStoreManager
 import com.miyuyan.sysuer.api.SettingManager
 import com.miyuyan.sysuer.browser.RichTextActivity
 import com.miyuyan.sysuer.nav.RichText
-import com.miyuyan.sysuer.theme.SysuerTheme
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.miyuyan.sysuer.preference.SettingPreference
+import com.miyuyan.sysuer.theme.LocalUiStyle
+import com.miyuyan.sysuer.theme.NavBarStyle
+import com.miyuyan.sysuer.theme.UiStyle
+import com.miyuyan.sysuer.theme.design.CouiActivityShell
+import com.miyuyan.sysuer.theme.design.DesignBottomBar
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import com.miyuyan.sysuer.theme.design.MiuixActivityShell
+import com.miyuyan.sysuer.theme.design.OptionalCouiBackdropHost
 import com.miyuyan.sysuer.view.liquidglass.LiquidBottomTab
 import com.miyuyan.sysuer.view.liquidglass.LiquidBottomTabs
 import kotlinx.coroutines.launch
@@ -122,7 +134,7 @@ fun ActivityPager(
 	sharedTransitionScope: SharedTransitionScope? = null,
 	animatedVisibilityScope: AnimatedVisibilityScope? = null,
 	sharedKey: Any = "toolbar",
-	floatingActionButton: @Composable (Int) -> Unit = {},
+	floatingActionButton: @Composable (Int) -> Unit = EmptyFab,
 	actions: @Composable (RowScope.() -> Unit)? = null,
 	topBarMenus: @Composable ((Int) -> List<MenuItem>)? = null,
 	pagerState: PagerState = rememberPagerState(pageCount = {
@@ -134,9 +146,21 @@ fun ActivityPager(
 	val coroutineScope = rememberCoroutineScope()
 	val scrollBehavior = if (expandable) TopAppBarDefaults.enterAlwaysScrollBehavior()
 	else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-	val settingManager = SettingManager(LocalContext.current)
-	val blurEnabled =
-		Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && settingManager.isBlurNavigationBar
+	val context = LocalContext.current
+	val settingManager = remember(context) { SettingManager.getInstance(context) }
+	val prefs by settingManager.settingData.collectAsStateWithLifecycle()
+	val systemDark = isSystemInDarkTheme()
+	val isDarkTheme = when (prefs[SettingPreference.THEME]?.toIntOrNull() ?: settingManager.getTheme()) {
+		0 -> false
+		1 -> true
+		else -> systemDark
+	}
+	val uiStyle = LocalUiStyle.current
+	val selectedNavBarStyle = NavBarStyle.fromValue(prefs[SettingPreference.NAV_BAR_STYLE])
+	val effectiveNavBarStyle = remember(selectedNavBarStyle, uiStyle) {
+		NavBarStyle.resolveEffectiveStyle(selectedNavBarStyle, uiStyle)
+	}
+	val useLiquidGlass = effectiveNavBarStyle == NavBarStyle.LIQUID_GLASS
 	var isNavBarVisible by remember { mutableStateOf(true) }
 	val floatingNavBarScroll = remember {
 		object : NestedScrollConnection {
@@ -151,12 +175,86 @@ fun ActivityPager(
 		onPageChange?.invoke(pagerState.currentPage)
 	}
 
-	SysuerTheme(settingManager = settingManager) {
-		val surface = MaterialTheme.colorScheme.surface
-		val backdrop = rememberLayerBackdrop {
-			drawRect(surface)
-			drawContent()
+	val surface = MaterialTheme.colorScheme.surface
+	val backdrop = rememberLayerBackdrop {
+		drawRect(surface)
+		drawContent()
+	}
+
+	val hasFab = floatingActionButton !== EmptyFab
+	when (uiStyle) {
+		UiStyle.MIUIX -> {
+			MiuixActivityShell(
+				modifier = modifier,
+				title = title,
+				subtitle = subtitle,
+				expandable = expandable,
+				tabs = tabs,
+				navs = navs,
+				snackbar = snackbar,
+				topBarContent = topBarContent,
+				isTopBarContentFixed = isTopBarContentFixed,
+				onNavigationClick = onNavigationClick,
+				isNestedScrollEnabled = isNestedScrollEnabled,
+				sharedTransitionScope = sharedTransitionScope,
+				animatedVisibilityScope = animatedVisibilityScope,
+				sharedKey = sharedKey,
+				floatingActionButton = floatingActionButton,
+				hasFab = hasFab,
+				actions = actions,
+				topBarMenus = topBarMenus,
+				pagerState = pagerState,
+				userScrollEnabled = userScrollEnabled,
+				navBarStyle = effectiveNavBarStyle,
+				isDarkTheme = isDarkTheme,
+				isNavBarVisible = isNavBarVisible,
+				floatingNavBarScroll = floatingNavBarScroll,
+				backdrop = backdrop,
+				coroutineScope = coroutineScope,
+				pageContent = pageContent,
+			)
+			return
 		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			CouiActivityShell(
+				modifier = modifier,
+				title = title,
+				subtitle = subtitle,
+				logo = logo,
+				expandable = expandable,
+				tabs = tabs,
+				navs = navs,
+				snackbar = snackbar,
+				topBarContent = topBarContent,
+				isTopBarContentFixed = isTopBarContentFixed,
+				onNavigationClick = onNavigationClick,
+				isNestedScrollEnabled = isNestedScrollEnabled,
+				sharedTransitionScope = sharedTransitionScope,
+				animatedVisibilityScope = animatedVisibilityScope,
+				sharedKey = sharedKey,
+				floatingActionButton = floatingActionButton,
+				hasFab = hasFab,
+				actions = actions,
+				topBarMenus = topBarMenus,
+				pagerState = pagerState,
+				userScrollEnabled = userScrollEnabled,
+				navBarStyle = effectiveNavBarStyle,
+				isDarkTheme = isDarkTheme,
+				isNavBarVisible = isNavBarVisible,
+				floatingNavBarScroll = floatingNavBarScroll,
+				backdrop = backdrop,
+				coroutineScope = coroutineScope,
+				pageContent = pageContent,
+			)
+			return
+		}
+
+		else -> Unit
+	}
+
+	val needCouiBackdrop = effectiveNavBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
+	OptionalCouiBackdropHost(enabled = needCouiBackdrop) { couiBackdrop, couiModifier ->
 		val behavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
 		Scaffold(
 				modifier = modifier
@@ -202,7 +300,7 @@ fun ActivityPager(
 													text = it,
 													style = MaterialTheme.typography.bodyMedium,
 													color = MaterialTheme.colorScheme.onSurfaceVariant,
-													maxLines = 1,
+													maxLines = 2,
 													overflow = TextOverflow.Ellipsis
 											)
 										}
@@ -323,84 +421,110 @@ fun ActivityPager(
 					}
 				},
 				bottomBar = {
-					if (navs.isNotEmpty() && !blurEnabled) {
-						FlexibleBottomAppBar(scrollBehavior = behavior) {
-							navs.forEachIndexed { index, navItem ->
-								NavigationBarItem(
-										selected = pagerState.currentPage == index,
-										label = { Text(text = navItem.title ?: "") },
-										onClick = {
-											coroutineScope.launch {
-												pagerState.animateScrollToPage(index)
-											}
-										},
-										icon = navItem.icon ?: {})
-							}
-						}
+					if (effectiveNavBarStyle != NavBarStyle.COUI) {
+						DesignBottomBar(
+							navBarStyle = effectiveNavBarStyle,
+							navs = navs,
+							pagerState = pagerState,
+							coroutineScope = coroutineScope,
+							isDarkTheme = isDarkTheme,
+							couiBackdrop = couiBackdrop,
+						)
 					}
 				},
 				floatingActionButton = { floatingActionButton(pagerState.currentPage) },
 		) { innerPadding ->
-			if (tabs.isNotEmpty() || navs.isNotEmpty()) {
-				Box(modifier = Modifier.fillMaxSize()) {
-					HorizontalPager(
-							state = pagerState,
-							userScrollEnabled = userScrollEnabled,
-							modifier = Modifier
-								.fillMaxSize()
-								.padding(innerPadding)
-								.layerBackdrop(backdrop),
-					) { page ->
-						pageContent(page)
-					}
-					if (blurEnabled && navs.isNotEmpty()) {
-						AnimatedVisibility(
-								visible = isNavBarVisible,
-								enter = slideInVertically(initialOffsetY = { it }),
-								exit = slideOutVertically(targetOffsetY = { it }),
-								modifier = Modifier.align(Alignment.BottomCenter)
-						) {
-							Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-								LiquidBottomTabs(
-										selectedTabIndex = { pagerState.targetPage },
-										onTabSelected = { index ->
-											coroutineScope.launch {
-												pagerState.animateScrollToPage(index)
-											}
-										},
-										backdrop = backdrop,
-										tabsCount = navs.size,
-										modifier = Modifier
-											.widthIn(max = 450.dp)
-											.padding(horizontal = 24.dp)
-											.padding(bottom = 24.dp),
-										isLightTheme = !settingManager.isDarkTheme,
-										onTabDrag = { position ->
-											val clamped = position.coerceIn(
-													0f, (navs.size - 1).toFloat()
-											)
-											val page = clamped.toInt()
-											pagerState.requestScrollToPage(page, clamped - page)
-										}) {
-									val unselectedColor = MaterialTheme.colorScheme.tertiary
-									navs.forEachIndexed { index, navItem ->
-										LiquidBottomTab(onClick = {
-											coroutineScope.launch {
-												pagerState.animateScrollToPage(index)
-											}
-										}) {
-											CompositionLocalProvider(
-													LocalContentColor provides unselectedColor
-											) {
-												navItem.icon?.invoke()
-											}
-											navItem.title?.let {
-												Text(
-														text = it,
-														color = unselectedColor,
-														style = MaterialTheme.typography.labelMedium,
-														maxLines = 1
+			val isFloatingCoui = effectiveNavBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
+			val layoutDirection = LocalLayoutDirection.current
+			val isFloatingBottomBar = isFloatingCoui || (useLiquidGlass && navs.isNotEmpty())
+			val pagerPadding = if (isFloatingBottomBar) {
+				PaddingValues(
+					start = innerPadding.calculateLeftPadding(layoutDirection),
+					top = innerPadding.calculateTopPadding(),
+					end = innerPadding.calculateRightPadding(layoutDirection),
+				)
+			} else innerPadding
+			val overlayPadding = maxOf(
+				if (isFloatingBottomBar) 88.dp else 0.dp,
+				if (hasFab) 88.dp else 0.dp,
+			)
+			CompositionLocalProvider(
+				LocalBottomOverlayPadding provides overlayPadding
+			) {
+				if (tabs.isNotEmpty() || navs.isNotEmpty()) {
+					Box(modifier = Modifier.fillMaxSize()) {
+						HorizontalPager(
+								state = pagerState,
+								userScrollEnabled = userScrollEnabled,
+								modifier = Modifier
+									.fillMaxSize()
+									.then(couiModifier)
+									.padding(pagerPadding)
+									.layerBackdrop(backdrop),
+						) { page ->
+							pageContent(page)
+						}
+						if (isFloatingCoui) {
+							Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+								DesignBottomBar(
+									navBarStyle = effectiveNavBarStyle,
+									navs = navs,
+									pagerState = pagerState,
+									coroutineScope = coroutineScope,
+									isDarkTheme = isDarkTheme,
+									couiBackdrop = couiBackdrop,
+								)
+							}
+						}
+						if (useLiquidGlass && navs.isNotEmpty()) {
+							AnimatedVisibility(
+									visible = isNavBarVisible,
+									enter = slideInVertically(initialOffsetY = { it }),
+									exit = slideOutVertically(targetOffsetY = { it }),
+									modifier = Modifier.align(Alignment.BottomCenter)
+							) {
+								Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+									LiquidBottomTabs(
+											selectedTabIndex = { pagerState.targetPage },
+											onTabSelected = { index ->
+												coroutineScope.launch {
+													pagerState.animateScrollToPage(index)
+												}
+											},
+											backdrop = backdrop,
+											tabsCount = navs.size,
+											modifier = Modifier
+												.widthIn(max = 450.dp)
+												.padding(horizontal = 24.dp)
+												.padding(bottom = 24.dp),
+											isLightTheme = !isDarkTheme,
+											onTabDrag = { position ->
+												val clamped = position.coerceIn(
+														0f, (navs.size - 1).toFloat()
 												)
+												val page = clamped.toInt()
+												pagerState.requestScrollToPage(page, clamped - page)
+											}) {
+										val unselectedColor = MaterialTheme.colorScheme.tertiary
+										navs.forEachIndexed { index, navItem ->
+											LiquidBottomTab(onClick = {
+												coroutineScope.launch {
+													pagerState.animateScrollToPage(index)
+												}
+											}) {
+												CompositionLocalProvider(
+														LocalContentColor provides unselectedColor
+												) {
+													navItem.icon?.invoke()
+												}
+												navItem.title?.let {
+													Text(
+															text = it,
+															color = unselectedColor,
+															style = MaterialTheme.typography.labelMedium,
+															maxLines = 1
+													)
+												}
 											}
 										}
 									}
@@ -408,23 +532,23 @@ fun ActivityPager(
 							}
 						}
 					}
-				}
-			} else {
-				if (isNestedScrollEnabled) Box(
-						modifier = Modifier
-							.fillMaxSize()
-							.padding(innerPadding)
-							.verticalScroll(rememberScrollState())
-							.nestedScroll(rememberNestedScrollInteropConnection()),
-				) {
-					pageContent(0)
-				}
-				else Box(
-						modifier = Modifier
-							.fillMaxSize()
-							.padding(innerPadding),
-				) {
-					pageContent(0)
+				} else {
+					if (isNestedScrollEnabled) Box(
+							modifier = Modifier
+								.fillMaxSize()
+								.padding(innerPadding)
+								.verticalScroll(rememberScrollState())
+								.nestedScroll(rememberNestedScrollInteropConnection()),
+					) {
+						pageContent(0)
+					}
+					else Box(
+							modifier = Modifier
+								.fillMaxSize()
+								.padding(innerPadding),
+					) {
+						pageContent(0)
+					}
 				}
 			}
 		}
@@ -441,10 +565,12 @@ data class MenuItem(
 	val key: String? = null,
 	val onClick: () -> Unit = {}
 ) {
-	val icon: @Composable (() -> Unit)? =
+			val icon: @Composable (() -> Unit)? =
 		iconResource?.let { { Icon(painterResource(it), contentDescription = title) } }
 			?: iconVector?.let { { Icon(imageVector = it, contentDescription = title) } }
 }
+
+private val EmptyFab: @Composable (Int) -> Unit = {}
 
 @Composable
 fun UnboundedTab(

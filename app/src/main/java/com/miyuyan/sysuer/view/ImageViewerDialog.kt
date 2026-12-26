@@ -3,27 +3,22 @@ package com.miyuyan.sysuer.view
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -34,9 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,6 +42,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.theme.design.DesignFloatingToolbar
 
 /**
  * 全屏图片查看弹窗。
@@ -58,7 +52,7 @@ import com.miyuyan.sysuer.R
  * - 双击在 1x / 2.5x 间切换,回到 1x 时同时复位旋转与位移
  * - 未放大时单点图片/背景关闭弹窗(放大后单点不关闭,避免误触)
  *
- * 底部提供「打开为 / 分享 / 保存到」三个操作,具体行为由调用方回调决定。
+ * 底部提供「打开为 / 分享 / 保存到」三个操作,统一使用 [DesignFloatingToolbar] 随主题切换。
  *
  * @param model       Coil 可加载的模型(本地 [java.io.File]、Uri、路径等)
  * @param fileName    顶部展示的文件名,可为 null
@@ -77,6 +71,27 @@ fun ImageViewerDialog(
 	onShare: () -> Unit,
 	onSave: () -> Unit,
 ) {
+	val openAsLabel = stringResource(R.string.open_as)
+	val shareLabel = stringResource(R.string.share)
+	val saveToLabel = stringResource(R.string.save_to)
+	val toolbarActions = listOf(
+		MenuItem(
+			title = openAsLabel,
+			iconVector = Icons.AutoMirrored.Rounded.OpenInNew,
+			onClick = onOpenAs,
+		),
+		MenuItem(
+			title = shareLabel,
+			iconVector = Icons.Rounded.Share,
+			onClick = onShare,
+		),
+		MenuItem(
+			title = saveToLabel,
+			iconVector = Icons.Rounded.Download,
+			onClick = onSave,
+		),
+	)
+
 	Dialog(
 			onDismissRequest = onDismiss,
 			properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -108,7 +123,7 @@ fun ImageViewerDialog(
 			Box(
 					modifier = Modifier
 						.fillMaxSize()
-						.background(Color.Black)
+						.background(MaterialTheme.colorScheme.surface)
 						.onSizeChanged { containerSize = it }
 						.pointerInput(Unit) {
 							detectTransformGestures(panZoomLock = false) { _, pan, zoom, rotationDelta ->
@@ -148,13 +163,14 @@ fun ImageViewerDialog(
 						modifier = Modifier
 							.align(Alignment.TopCenter)
 							.fillMaxWidth()
-							.padding(8.dp),
+							.statusBarsPadding()
+							.padding(horizontal = 12.dp, vertical = 8.dp),
 						verticalAlignment = Alignment.CenterVertically,
 				) {
 					Text(
 							text = fileName.orEmpty(),
-							color = Color.White,
-							style = MaterialTheme.typography.bodyMedium,
+							color = MaterialTheme.colorScheme.onSurface,
+							style = MaterialTheme.typography.titleSmall,
 							maxLines = 1,
 							overflow = TextOverflow.Ellipsis,
 							modifier = Modifier.weight(1f),
@@ -163,71 +179,20 @@ fun ImageViewerDialog(
 						Icon(
 								Icons.Rounded.Close,
 								contentDescription = stringResource(R.string.close),
-								tint = Color.White,
+								tint = MaterialTheme.colorScheme.onSurface,
 						)
 					}
 				}
 
-				HorizontalFloatingToolbar(
-						expanded = false,
-						modifier = Modifier
-							.align(Alignment.BottomCenter)
-							.offset(y = (-16).dp)
-							.zIndex(1f)
-				) {
-//					Row(
-//							modifier = Modifier
-//								.fillMaxWidth()
-//								.padding(horizontal = 8.dp),
-//							horizontalArrangement = Arrangement.SpaceEvenly,
-//					) {
-//					clickableItem(
-//							onClick = { /* doSomething() */ },
-//							icon = {
-//								Icon(
-//										Icons.AutoMirrored.Rounded.OpenInNew,
-//										contentDescription = "Localized description",
-//								)
-//							},
-//							label = "Favorite",
-//					)
-						ImageActionButton(
-								icon = Icons.AutoMirrored.Rounded.OpenInNew,
-								label = stringResource(R.string.open_as),
-								onClick = onOpenAs,
-								modifier = Modifier.weight(1f),
-						)
-						ImageActionButton(
-								icon = Icons.Rounded.Share,
-								label = stringResource(R.string.share),
-								onClick = onShare,
-								modifier = Modifier.weight(1f),
-						)
-						ImageActionButton(
-								icon = Icons.Rounded.Download,
-								label = stringResource(R.string.save_to),
-								onClick = onSave,
-								modifier = Modifier.weight(1f),
-						)
-//					}
-				}
+				DesignFloatingToolbar(
+					actions = toolbarActions,
+					modifier = Modifier
+						.align(Alignment.BottomCenter)
+						.navigationBarsPadding()
+						.padding(horizontal = 16.dp, vertical = 16.dp)
+						.zIndex(1f),
+				)
 			}
-		}
-	}
-}
-
-/** 底部操作按钮:图标在上、文字在下的等宽按钮 */
-@Composable
-private fun ImageActionButton(
-	icon: ImageVector,
-	label: String,
-	onClick: () -> Unit,
-	modifier: Modifier = Modifier,
-) {
-	TextButton(onClick = onClick, shapes = ButtonDefaults.shapes(), modifier = modifier) {
-		Column(horizontalAlignment = Alignment.CenterHorizontally) {
-			Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
-			Text(label, style = MaterialTheme.typography.labelSmall)
 		}
 	}
 }

@@ -27,16 +27,12 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.HorizontalDivider
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,6 +79,10 @@ import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.UiState
 import com.miyuyan.sysuer.view.WarningCard
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import com.miyuyan.sysuer.theme.design.DesignButton
 
 /**
  * 校园投诉：单个 ActivityPager 承载投诉表单（验证码/附件上传）、回应查询与信访广场三页。
@@ -186,33 +186,36 @@ private fun ComplaintFormPage(
 	) {
 		WarningCard()
 
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				value = visitorName,
 				onValueChange = { visitorName = it },
 				label = { Text(stringResource(R.string.name)) },
+				labelText = stringResource(R.string.name),
 				supportingText = { Text(stringResource(R.string.name_helper_text)) },
 				leadingIcon = { Icon(painterResource(R.drawable.account), null) },
 				singleLine = true,
 				modifier = Modifier.fillMaxWidth(),
 		)
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				value = phone,
 				onValueChange = { phone = it },
 				label = { Text(stringResource(R.string.phone)) },
+				labelText = stringResource(R.string.phone),
 				leadingIcon = { Icon(painterResource(R.drawable.phone), null) },
 				keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
 				singleLine = true,
 				modifier = Modifier.fillMaxWidth(),
 		)
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				value = mobileCheckCode,
 				onValueChange = { mobileCheckCode = it },
 				label = { Text(stringResource(R.string.message_code)) },
+				labelText = stringResource(R.string.message_code),
 				leadingIcon = { Icon(painterResource(R.drawable.message), null) },
 				keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
 				singleLine = true,
 				trailingIcon = {
-					Button(
+					DesignButton(
 							onClick = { viewModel.sendMobileCode(phone) },
 							shapes = ButtonDefaults.shapes(),
 					) {
@@ -223,26 +226,29 @@ private fun ComplaintFormPage(
 				},
 				modifier = Modifier.fillMaxWidth(),
 		)
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				value = company,
 				onValueChange = { company = it },
 				label = { Text(stringResource(R.string.school_enrollment_work_unit)) },
+				labelText = stringResource(R.string.school_enrollment_work_unit),
 				supportingText = { Text(stringResource(R.string.optional)) },
 				leadingIcon = { Icon(painterResource(R.drawable.home), null) },
 				modifier = Modifier.fillMaxWidth(),
 		)
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				value = theme,
 				onValueChange = { theme = it },
 				label = { Text(stringResource(R.string.theme)) },
+				labelText = stringResource(R.string.theme),
 				supportingText = { Text(stringResource(R.string.subject_helper_text)) },
 				leadingIcon = { Icon(painterResource(R.drawable.text), null) },
 				modifier = Modifier.fillMaxWidth(),
 		)
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				value = description,
 				onValueChange = { description = it },
 				label = { Text(stringResource(R.string.content)) },
+				labelText = stringResource(R.string.content),
 				supportingText = { Text(stringResource(R.string.content_helper_text)) },
 				modifier = Modifier.fillMaxWidth(),
 		)
@@ -251,10 +257,11 @@ private fun ComplaintFormPage(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin)),
 		) {
-			OutlinedTextField(
+			DesignOutlinedTextField(
 					value = checkCode,
 					onValueChange = { checkCode = it },
 					label = { Text(stringResource(R.string.captcha)) },
+					labelText = stringResource(R.string.captcha),
 					leadingIcon = { Icon(painterResource(R.drawable.version), null) },
 					keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
 					singleLine = true,
@@ -270,7 +277,7 @@ private fun ComplaintFormPage(
 			)
 		}
 
-		Card(modifier = Modifier.fillMaxWidth()) {
+		DesignCard(modifier = Modifier.fillMaxWidth()) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
@@ -289,7 +296,7 @@ private fun ComplaintFormPage(
 							onRemove = { viewModel.removeAttachment(index) },
 					)
 				}
-				OutlinedButton(
+				DesignOutlinedButton(
 						onClick = onPickFile,
 						shapes = ButtonDefaults.shapes(),
 						modifier = Modifier.fillMaxWidth(),
@@ -309,7 +316,7 @@ private fun ComplaintFormPage(
 					.padding(vertical = dimensionResource(R.dimen.vertical_margin)),
 				horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin)),
 		) {
-			OutlinedButton(
+			DesignOutlinedButton(
 					onClick = {
 						visitorName = ""
 						phone = ""
@@ -325,7 +332,7 @@ private fun ComplaintFormPage(
 			) {
 				Text(stringResource(R.string.reset))
 			}
-			OutlinedButton(
+			DesignOutlinedButton(
 					onClick = {
 						viewModel.submit(
 								mapOf(
@@ -394,13 +401,14 @@ private fun ResponsePage(
 	var phoneError by rememberSaveable { mutableStateOf(false) }
 
 	Column(modifier = Modifier.fillMaxSize()) {
-		OutlinedTextField(
+		DesignOutlinedTextField(
 				value = queryPhone,
 				onValueChange = {
 					queryPhone = it
 					phoneError = isInvalidPhone(it)
 				},
 				label = { Text(stringResource(R.string.phone)) },
+				labelText = stringResource(R.string.phone),
 				leadingIcon = { Icon(painterResource(R.drawable.phone), null) },
 				isError = phoneError,
 				supportingText = if (phoneError) {
@@ -464,7 +472,7 @@ private fun SquareGrid(items: List<JSONObject>) {
 
 @Composable
 private fun SquareCard(item: JSONObject) {
-	ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		Column(
 				modifier = Modifier
 					.fillMaxWidth()
@@ -484,7 +492,7 @@ private fun SquareCard(item: JSONObject) {
 					style = MaterialTheme.typography.bodyMedium,
 					color = MaterialTheme.colorScheme.onSurfaceVariant,
 			)
-			HorizontalDivider(
+			DesignHorizontalDivider(
 					modifier = Modifier.padding(vertical = dimensionResource(R.dimen.vertical_margin)),
 			)
 			SelectionContainer {
