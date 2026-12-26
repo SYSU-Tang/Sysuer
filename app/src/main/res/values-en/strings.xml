@@ -891,6 +891,16 @@
 
     <string name="dynamic_color">Dynamic Color</string>
     <string name="dynamic_color_summary">Dynamic color based on wallpaper (Android 12+)</string>
+    <string name="theme_color">Theme Color</string>
+    <string name="theme_color_summary">Choose a static accent palette</string>
+    <string name="theme_color_sysu_green">SYSU Green</string>
+    <string name="theme_color_yixian_red">Yixian Red</string>
+    <string name="theme_color_kangle_teal">Kangle Teal</string>
+    <string name="theme_color_pearl_blue">Pearl Blue</string>
+    <string name="theme_color_south_gold">Lingnan Gold</string>
+    <string name="theme_color_bauhinia_purple">Bauhinia Purple</string>
+    <string name="theme_color_yunshan_emerald">Yunshan Emerald</string>
+    <string name="theme_color_indigo_night">Indigo Night</string>
     <string name="ui_style">UI Style</string>
     <string name="ui_style_auto">Follow Device</string>
     <string name="ui_style_material3">Material 3</string>

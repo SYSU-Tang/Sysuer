@@ -20,7 +20,9 @@ import androidx.compose.material.icons.rounded.Web
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -179,6 +181,7 @@ private fun TimeDropdown(
 	onSelect: (Int) -> Unit,
 ) {
 	var expanded by remember { mutableStateOf(false) }
+	var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
 	val selectedText =
 		if (selectedIndex >= 0 && selectedIndex < options.size) options[selectedIndex]
 		else stringResource(R.string.click_to_select)
@@ -187,6 +190,7 @@ private fun TimeDropdown(
 		Row(
 				modifier = Modifier
 					.fillMaxWidth()
+					.onAnchorBoundsChanged { anchorBounds = it }
 					.clickable { expanded = true }
 					.padding(
 							dimensionResource(R.dimen.horizontal_padding),
@@ -221,6 +225,7 @@ private fun TimeDropdown(
 			DesignPopupMenu(
 				expanded = expanded,
 				onDismissRequest = { expanded = false },
+				anchorBounds = anchorBounds,
 				items = options.mapIndexed { index, option ->
 					DesignMenuItem(
 						text = option,

@@ -3,7 +3,7 @@ package com.miyuyan.sysuer.academic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,8 +25,8 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedAssistChip
-import androidx.compose.material3.ElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -310,13 +310,13 @@ internal fun CourseSelectionPreviewFilterPanel(
             filterName.teachingLanguageCode,
             filterName.specialClassCode,
         ).filter { !it.isNullOrEmpty() }
-        FlowRow(
+        DesignChipGroup(
             modifier = Modifier
 				.fillMaxWidth()
 				.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
+            horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
         ) {
-            ElevatedFilterChip(
+            DesignElevatedFilterChip(
                 leadingIcon = if (hiddenSelectedStatus) {
                     {
                         Icon(
@@ -333,13 +333,13 @@ internal fun CourseSelectionPreviewFilterPanel(
                 label = { Text(stringResource(R.string.hidden_selected)) },
             )
             activeFilters.forEach { filter ->
-                ElevatedFilterChip(
+                DesignElevatedFilterChip(
                     selected = true,
                     onClick = {},
                     label = { Text("$filter") },
                 )
             }
-            ElevatedAssistChip(
+            DesignElevatedAssistChip(
                 onClick = {
                     onNavigateToFilter(filterName, filterValue)
                 },

@@ -54,7 +54,7 @@ data class ElectricityBill(
  *  渲染时由 UI 过滤空值（对应原 PreferenceAdapter 的 hideNull）。 */
 internal fun buildInfoRows(
 	context: Context, item: JSONObject, spec: List<Triple<Int, Int, String>>
-): List<InfoRow> = spec.map { (nameRes, icon, key) ->
+): List<InfoRow> = spec.map { [nameRes, icon, key] ->
 	InfoRow(icon, context.getString(nameRes), item.getString(key))
 }
 
@@ -139,7 +139,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 			_events.collect { event ->
 				when (event) {
 					is EnergyEvent.SelectWaterRoom -> {
-						rooms.firstOrNull { it.second == event.roomCode }?.let { (name, code) ->
+						rooms.firstOrNull { it.second == event.roomCode }?.let { [name, code] ->
 							waterRoomName.value = name
 							waterRoomCode.value = code
 							getWaterMonthUsage(code)
@@ -160,10 +160,10 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 					EnergyEvent.DismissWaterDetail -> waterDetail.value = null
 
 					is EnergyEvent.SelectElectricityRoom -> {
-						rooms.firstOrNull { it.second == event.roomCode }?.let { (name, code) ->
+						rooms.firstOrNull { it.second == event.roomCode }?.let { [name, code] ->
 							electricityRoomName.value = name
 							electricityRoomCode.value = code
-							val (year, month) = parseMonth(electricityMonthText.value)
+							val [year, month] = parseMonth(electricityMonthText.value)
 							val date = LocalDate.of(year, month, 1)
 							getElectricityDayConsume(
 									code,
@@ -198,7 +198,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 			}
 		}
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				val context = getApplication<Application>()
 				val data = response.get("data")
 				when (code) {
@@ -231,14 +231,14 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 							)
 						}
 						dormRows.value = dorms
-						rooms.firstOrNull()?.let { (name, code) ->
+						rooms.firstOrNull()?.let { [name, code] ->
 							waterRoomName.value = name
 							waterRoomCode.value = code
 							getWaterMonthUsage(code)
 							getWaterBillList(code)
 							electricityRoomName.value = name
 							electricityRoomCode.value = code
-							val (year, month) = parseMonth(electricityMonthText.value)
+							val [year, month] = parseMonth(electricityMonthText.value)
 							val date = LocalDate.of(year, month, 1)
 							getElectricityDayConsume(
 									code,
@@ -317,7 +317,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 					}
 
 					WATER_MONTH_USAGE -> {
-						val (year, month) = parseMonth(waterMonthText.value)
+						val [year, month] = parseMonth(waterMonthText.value)
 						waterSchemes.value = (data as JSONObject).getJSONArray("waterUsageList")
 							.filterIsInstance<JSONObject>().map { item ->
 								val usage = item.getString("totalWaterUsage")

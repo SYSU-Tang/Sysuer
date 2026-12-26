@@ -9,25 +9,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SecondaryTabRow
-import androidx.compose.material3.Text
 import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,8 +34,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -49,7 +42,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -73,15 +65,9 @@ import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.UiState
 import com.miyuyan.sysuer.view.UnboundedTab
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
 
-@OptIn(
-		ExperimentalCoroutinesApi::class
-)
 @Composable
 fun RainClassDetailRoute(
 	backStack: MutableList<NavKey>,
@@ -147,6 +133,7 @@ fun RainClassDetailRoute(
 							query = announcementSearchQuery,
 							onQueryChange = { announcementSearchQuery = it },
 							placeholder = "搜索公告",
+							modifier = Modifier.padding(bottom = 8.dp),
 					)
 				}
 			},
@@ -239,7 +226,6 @@ private fun UnfinishedSubTabs(selectedTab: Int, onTabSelected: (Int) -> Unit) {
 
 // ── 讨论区子 Tab + SearchBar ────────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DiscussionSubTabsWithSearch(
 	selectedTab: Int,
@@ -285,6 +271,7 @@ private fun DiscussionSubTabsWithSearch(
 			query = query,
 			onQueryChange = onQueryChange,
 			placeholder = "搜索讨论内容",
+			modifier = Modifier.padding(bottom = 8.dp),
 		)
 	}
 }
@@ -298,8 +285,8 @@ private fun StudyLogPage(
 	val studyLogList by viewModel.studyLogList.collectAsStateWithLifecycle(null)
 //	val studyLogStatus by viewModel.studyLogStatus.collectAsStateWithLifecycle(null)
 
-	val studyLogSections = remember { mutableStateMapOf<Int, SnapshotStateList<SectionData>>() }
-	val studyLogUiStates = remember { mutableStateMapOf<Int, UiState>() }
+	val studyLogSections = viewModel.studyLogSections
+	val studyLogUiStates = viewModel.studyLogUiStates
 	var requestingPage by remember { mutableIntStateOf(-1) }
 
 	LaunchedEffect(Unit) {

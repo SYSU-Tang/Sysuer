@@ -18,9 +18,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import com.miyuyan.sysuer.theme.design.DesignElevatedCard
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -292,6 +293,7 @@ private fun ExposedDropdownField(
 			onExpandedChange = { if (enabled) expanded = it },
 			modifier = modifier
 	) {
+		var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
 		DesignOutlinedTextField(
 				value = value,
 				onValueChange = {},
@@ -303,10 +305,12 @@ private fun ExposedDropdownField(
 				modifier = Modifier
 					.fillMaxWidth()
 					.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+					.onAnchorBoundsChanged { anchorBounds = it }
 		)
 		DesignPopupMenu(
 			expanded = expanded && enabled,
 			onDismissRequest = { expanded = false },
+			anchorBounds = anchorBounds,
 			items = options.map { option ->
 				DesignMenuItem(
 					text = option,

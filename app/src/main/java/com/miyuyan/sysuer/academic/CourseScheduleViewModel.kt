@@ -89,7 +89,7 @@ class CourseScheduleViewModel(application: Application) : AndroidViewModel(appli
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.getInteger("code") != 200) return@collect
 				when (code) {
 					SCHEDULE -> handleSchedule(response)

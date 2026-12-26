@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -131,7 +132,8 @@ private fun CalendarImage(
 	onShare: () -> Unit,
 ) {
 	var menuExpanded by remember { mutableStateOf(false) }
-	Box {
+	var menuAnchor by remember { mutableStateOf(IntRect.Zero) }
+	Box(modifier = Modifier.onAnchorBoundsChanged { menuAnchor = it }) {
 		AsyncImage(
 				model = url,
 				contentDescription = null,
@@ -146,6 +148,7 @@ private fun CalendarImage(
 		DesignPopupMenu(
 			expanded = menuExpanded,
 			onDismissRequest = { menuExpanded = false },
+			anchorBounds = menuAnchor,
 			items = listOf(
 				DesignMenuItem(text = stringResource(R.string.save), onClick = onSave),
 				DesignMenuItem(text = stringResource(R.string.copy_link), onClick = onCopy),

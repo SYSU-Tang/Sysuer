@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -35,20 +34,10 @@ fun MajorInfoRoute(
     var page by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(Unit) {
-        if (categories.isEmpty()) {
-            viewModel.fetchCategories()
-        }
+        viewModel.fetchCategories()
     }
 
-    LaunchedEffect(Unit) {
-        snapshotFlow { categories.toList() }.collect { list ->
-            if (list.isNotEmpty()) {
-                viewModel.fetchMajorList(page)
-            }
-        }
-    }
-
-    LaunchedEffect(page) {
+    LaunchedEffect(categories.isNotEmpty(), page) {
         if (categories.isNotEmpty() && majorList[page]?.isNotEmpty() != true) {
             viewModel.fetchMajorList(page)
         }

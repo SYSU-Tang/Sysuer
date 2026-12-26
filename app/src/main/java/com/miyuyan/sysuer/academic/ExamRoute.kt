@@ -3,14 +3,14 @@ package com.miyuyan.sysuer.academic
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
-import androidx.compose.material3.ExposedDropdownMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -22,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,7 +57,7 @@ fun ExamRoute(
 		examViewModel.getTerms()
 	}
 	LaunchedEffect(terms) {
-		examViewModel.getTerm()
+		if (!terms.isNullOrEmpty()) examViewModel.getTerm()
 	}
 	LaunchedEffect(term) {
 		examViewModel.getExamWeek(term)
@@ -93,11 +92,13 @@ fun ExamRoute(
 					),
 				verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
 			) {
+				var termAnchor by remember { mutableStateOf(IntRect.Zero) }
 				ExposedDropdownMenuBox(
 					expanded = termExpanded, onExpandedChange = { termExpanded = it }) {
 					DesignOutlinedTextField(
 						modifier = Modifier
 							.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+							.onAnchorBoundsChanged { termAnchor = it }
 							.fillMaxWidth(),
 						value = term ?: "",
 						onValueChange = {},
@@ -111,6 +112,7 @@ fun ExamRoute(
 					DesignPopupMenu(
 						expanded = termExpanded,
 						onDismissRequest = { termExpanded = false },
+						anchorBounds = termAnchor,
 						items = terms?.map { option ->
 							val termOption = (option as JSONObject).getString("acadYearSemester")
 							DesignMenuItem(
@@ -121,11 +123,13 @@ fun ExamRoute(
 						}.orEmpty(),
 					)
 				}
+				var examAnchor by remember { mutableStateOf(IntRect.Zero) }
 				ExposedDropdownMenuBox(
 					expanded = examExpanded, onExpandedChange = { examExpanded = it }) {
 					DesignOutlinedTextField(
 						modifier = Modifier
 							.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+							.onAnchorBoundsChanged { examAnchor = it }
 							.fillMaxWidth(),
 						value = examWeek ?: "",
 						onValueChange = {},
@@ -139,6 +143,7 @@ fun ExamRoute(
 					DesignPopupMenu(
 						expanded = examExpanded,
 						onDismissRequest = { examExpanded = false },
+						anchorBounds = examAnchor,
 						items = examWeeks?.map { option ->
 							val examWeekName = (option as JSONObject).getString("examWeekName")
 							val examWeekId = option.getString("examWeekId")

@@ -9,7 +9,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,7 +25,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -240,12 +240,9 @@ private fun CourseSelectedCard(
 						style = MaterialTheme.typography.bodyMedium,
 				)
 				DesignHorizontalDivider()
-				FlowRow(
-						horizontalArrangement = Arrangement.spacedBy(
-								dimensionResource(R.dimen.horizontal_gap)
-						), verticalArrangement = Arrangement.spacedBy(
-						dimensionResource(R.dimen.vertical_gap)
-				)
+				DesignChipGroup(
+						horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
+						verticalSpacing = dimensionResource(R.dimen.vertical_gap),
 				) {
 					arrayOf(
 							"credit", "teachingClassNum", "scheduleExamTime", "examFormName"
@@ -375,13 +372,11 @@ internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewMo
 	val category by viewModel.selectedCategory.collectAsStateWithLifecycle()
 	Column {
 			// 课程类别单选筛选
-			FlowRow(
+			DesignChipGroup(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-					horizontalArrangement = Arrangement.spacedBy(
-							dimensionResource(R.dimen.horizontal_gap)
-					),
+					horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 			) {
 				DesignAssistChip(
 						onClick = {},
@@ -395,8 +390,8 @@ internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewMo
 						R.string.major_selective to "21",
 						R.string.honor to "31",
 						R.string.cross_major to "kzy",
-				).forEach { (label, code) ->
-					ElevatedFilterChip(
+				).forEach { [label, code] ->
+					DesignElevatedFilterChip(
 							selected = category == code,
 							onClick = { viewModel.setSelectedCategory(code) },
 							label = { Text(stringResource(label)) },
@@ -404,13 +399,11 @@ internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewMo
 				}
 			}
 			// 选课状态多选筛选
-			FlowRow(
+			DesignChipGroup(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-					horizontalArrangement = Arrangement.spacedBy(
-							dimensionResource(R.dimen.horizontal_gap)
-					),
+					horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 			) {
 				DesignAssistChip(
 						onClick = {},
@@ -421,8 +414,8 @@ internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewMo
 						R.string.failure to failure,
 						R.string.to_filter to waiting,
 						R.string.retired to retired,
-				).forEachIndexed { index, (label, checked) ->
-					ElevatedFilterChip(
+				).forEachIndexed { index, [label, checked] ->
+					DesignElevatedFilterChip(
 							selected = checked == 1,
 							onClick = {
 								val flags = listOf(success, failure, waiting, retired)

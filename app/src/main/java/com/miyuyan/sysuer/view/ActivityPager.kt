@@ -43,13 +43,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.Output
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FlexibleBottomAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumTopAppBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
@@ -91,7 +89,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import com.miyuyan.sysuer.theme.design.LocalDesignMenuAnchorBounds
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.navigation3.runtime.NavKey
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -141,6 +142,7 @@ fun ActivityPager(
 		if (tabs.isNotEmpty()) tabs.size else if (navs.isNotEmpty()) navs.size else 1
 	}),
 	userScrollEnabled: Boolean = true,
+	beyondViewportPageCount: Int = 1,
 	pageContent: @Composable (page: Int) -> Unit = {}
 ) {
 	val coroutineScope = rememberCoroutineScope()
@@ -205,6 +207,7 @@ fun ActivityPager(
 				topBarMenus = topBarMenus,
 				pagerState = pagerState,
 				userScrollEnabled = userScrollEnabled,
+				beyondViewportPageCount = beyondViewportPageCount,
 				navBarStyle = effectiveNavBarStyle,
 				isDarkTheme = isDarkTheme,
 				isNavBarVisible = isNavBarVisible,
@@ -239,6 +242,7 @@ fun ActivityPager(
 				topBarMenus = topBarMenus,
 				pagerState = pagerState,
 				userScrollEnabled = userScrollEnabled,
+				beyondViewportPageCount = beyondViewportPageCount,
 				navBarStyle = effectiveNavBarStyle,
 				isDarkTheme = isDarkTheme,
 				isNavBarVisible = isNavBarVisible,
@@ -319,21 +323,26 @@ fun ActivityPager(
 							val actionsContent = actions ?: topBarMenus?.run {
 								{
 									invoke(pagerState.currentPage).forEach { menu ->
-										menu.icon?.let {
-											IconButton(onClick = { menu.onClick() }) {
-												it()
-											}
-										} ?: run {
-											menu.title?.let {
-												TextButton(onClick = { menu.onClick() }) {
-													Text(
+										var menuAnchor by remember { mutableStateOf(IntRect.Zero) }
+										Box(modifier = Modifier.onAnchorBoundsChanged { menuAnchor = it }) {
+											menu.icon?.let {
+												IconButton(onClick = { menu.onClick() }) {
+													it()
+												}
+											} ?: run {
+												menu.title?.let {
+													TextButton(onClick = { menu.onClick() }) {
+														Text(
 															text = it,
 															color = MaterialTheme.colorScheme.primary
-													)
+														)
+													}
 												}
 											}
+											CompositionLocalProvider(LocalDesignMenuAnchorBounds provides menuAnchor) {
+												menu.content()
+											}
 										}
-										menu.content()
 									}
 								}
 							} ?: {}
@@ -456,6 +465,7 @@ fun ActivityPager(
 						HorizontalPager(
 								state = pagerState,
 								userScrollEnabled = userScrollEnabled,
+								beyondViewportPageCount = beyondViewportPageCount,
 								modifier = Modifier
 									.fillMaxSize()
 									.then(couiModifier)
@@ -618,7 +628,7 @@ fun exportMarkdownMenuItem(
 	val coroutineScope = rememberCoroutineScope()
 	return MenuItem(title = stringResource(R.string.export), iconVector = Icons.Rounded.Output) {
 		val markdown = StringBuilder()
-		sectionData.zip(tabs).forEachIndexed { index, (section, tab) ->
+		sectionData.zip(tabs).forEachIndexed { index, [section, tab] ->
 			markdown.append("###### ${tab.title}").append("\n\n").append(section.toMarkdown())
 			if (index < sectionData.size - 1) markdown.append("\n\n---\n\n")
 		}
@@ -679,7 +689,7 @@ fun exportMarkdownMenuItem(
 	name: String
 ): MenuItem = MenuItem(title = stringResource(R.string.export), iconVector = Icons.Rounded.Output) {
 	val markdown = StringBuilder()
-	sectionData.zip(tabs).forEachIndexed { index, (section, tab) ->
+	sectionData.zip(tabs).forEachIndexed { index, [section, tab] ->
 		markdown.append("###### ${tab.title}").append("\n\n").append(section.toMarkdown())
 		if (index < sectionData.size - 1) markdown.append("\n\n---\n\n")
 	}

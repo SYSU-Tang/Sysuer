@@ -4,23 +4,18 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import com.miyuyan.sysuer.theme.design.DesignAlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -39,6 +34,9 @@ import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
+import com.miyuyan.sysuer.theme.design.DesignInputChip
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.SectionData
@@ -46,7 +44,6 @@ import com.miyuyan.sysuer.view.SingleSelectChipDropdown
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.WarningCard
-import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 
 /**
  * 勤工俭学：单个 ActivityPager 承载招聘信息、简历与申请记录三页（申请记录暂未开发）。
@@ -218,10 +215,10 @@ fun StudentPartTimeRoute(
 
 						) {
 					WarningCard()
-					if (page == 0) FlowRow(
+					if (page == 0) DesignChipGroup(
 							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
-//						verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin))
+							horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
+							verticalSpacing = dimensionResource(R.dimen.vertical_margin),
 					) {
 						SingleSelectChipDropdown(
 								title = stringResource(R.string.year),
@@ -294,7 +291,7 @@ private fun FilterInputDialog(
 	var show by remember { mutableStateOf(false) }
 	var text by remember(value) { mutableStateOf(value) }
 	Box {
-		InputChip(
+		DesignInputChip(
 				selected = value.isNotEmpty(),
 				onClick = { show = true },
 				label = { Text(text = value.ifEmpty { label }) },
@@ -324,20 +321,20 @@ private fun FilterInputDialog(
 	}
 	if (show) {
 		DesignAlertDialog(
-			title = label,
-			onDismissRequest = { show = false },
-			confirmText = stringResource(R.string.confirm),
-			onConfirm = {
-				onConfirm(text)
-				show = false
-			},
-			dismissText = stringResource(R.string.cancel),
-			onDismiss = { show = false },
+				title = label,
+				onDismissRequest = { show = false },
+				confirmText = stringResource(R.string.confirm),
+				onConfirm = {
+					onConfirm(text)
+					show = false
+				},
+				dismissText = stringResource(R.string.cancel),
+				onDismiss = { show = false },
 		) {
 			DesignOutlinedTextField(
-				value = text,
-				onValueChange = { text = it },
-				singleLine = true,
+					value = text,
+					onValueChange = { text = it },
+					singleLine = true,
 			)
 		}
 	}

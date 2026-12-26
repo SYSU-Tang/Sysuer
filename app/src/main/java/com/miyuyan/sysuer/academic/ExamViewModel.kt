@@ -9,6 +9,7 @@ import com.alibaba.fastjson2.JSONArray
 import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
+import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.UiState
@@ -27,17 +28,31 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 	val sections: SnapshotStateList<SectionData> = _sections
 	private val _uiState: MutableStateFlow<UiState> = model.getUiState(4)
 	val uiState = _uiState.asStateFlow()
+	private val termsGuard = LoadGuard<Unit>()
+	private val termGuard = LoadGuard<Unit>()
+	private val examWeekGuard = LoadGuard<String>()
+	private val resultGuard = LoadGuard<Pair<String?, String?>>()
+	private var pendingExamWeekTerm: String? = null
+	private var pendingResultKey: Pair<String?, String?>? = null
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.getInteger("code") == 200) {
 					when (code) {
-						1 -> termList.value = response.getJSONArray("data")
-						2 -> term.value =
-							response.getJSONObject("data").getString("acadYearSemester")
+						1 -> {
+							termsGuard.markLoaded(Unit)
+							termList.value = response.getJSONArray("data")
+						}
+
+						2 -> {
+							termGuard.markLoaded(Unit)
+							term.value =
+								response.getJSONObject("data").getString("acadYearSemester")
+						}
 
 						3 -> {
+							pendingExamWeekTerm?.let { examWeekGuard.markLoaded(it) }
 							examWeekList.value = response.getJSONArray("data")
 							val finalExamWeek = response.getJSONArray("data")
 								.firstOrNull { (it as JSONObject).getString("examWeekName") == "18-19周期末考" } as? JSONObject
@@ -46,6 +61,7 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 						}
 
 						4 -> {
+							pendingResultKey?.let { resultGuard.markLoaded(it) }
 							_sections.clear()
 							if (response.getJSONArray("data").isEmpty()) _uiState.value =
 								UiState.Empty else response.getJSONArray("data")
@@ -82,27 +98,44 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 								}
 						}
 					}
-				} else _uiState.value = UiState.Error
+				} else {
+					when (code) {
+						1 -> termsGuard.markFailed(Unit)
+						2 -> termGuard.markFailed(Unit)
+						3 -> pendingExamWeekTerm?.let { examWeekGuard.markFailed(it) }
+						4 -> pendingResultKey?.let { resultGuard.markFailed(it) }
+					}
+					_uiState.value = UiState.Error
+				}
 			}
 
 		}
 	}
 
-	fun getTerms() {
+	fun getTerms(force: Boolean = false) {
+		if (!termsGuard.tryStart(Unit, force)) return
 		model.enqueue("jwxt/base-info/acadyearterm/findAcadyeartermNamesBox", 1)
 	}
 
-	fun getTerm() {
+	fun getTerm(force: Boolean = false) {
+		if (!termGuard.tryStart(Unit, force)) return
 		model.enqueue("jwxt/base-info/acadyearterm/showNewAcadlist", 2)
 	}
 
-	fun getExamWeek(term: String?) {
+	fun getExamWeek(term: String?, force: Boolean = false) {
+		if (term.isNullOrEmpty()) return
+		if (!examWeekGuard.tryStart(term, force)) return
+		pendingExamWeekTerm = term
 		model.enqueue(
 			"jwxt/schedule/agg/commonScheduleExamTime/queryExamWeekName?yearTerm=$term", 3
 		)
 	}
 
-	fun getResult() {
+	fun getResult(force: Boolean = false) {
+		val key = term.value to examWeekId.value
+		if (key.first == null || key.second == null) return
+		if (!resultGuard.tryStart(key, force)) return
+		pendingResultKey = key
 		val data = JSONObject()
 		_uiState.value = UiState.Loading
 		if (term.value != null) data["acadYear"] = term.value

@@ -36,7 +36,7 @@ class ComplaintViewModel(application: Application) : AndroidViewModel(applicatio
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				when (code) {
 					REQUEST_UPLOAD -> if (response.getBoolean("ok")) {
 						_attachments.value += response.getJSONArray("data").orEmpty()

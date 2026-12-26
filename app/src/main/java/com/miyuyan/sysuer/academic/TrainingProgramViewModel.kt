@@ -78,7 +78,7 @@ class TrainingProgramViewModel(application: Application) : AndroidViewModel(appl
 	init {
 		viewModelScope.launch {
 			model.message.filter { it.second.getInteger("code") == 200 }
-				.collect { (code, response) ->
+				.collect { [code, response] ->
 					when (code) {
 						1 -> {
 							val names = mutableListOf<String>()

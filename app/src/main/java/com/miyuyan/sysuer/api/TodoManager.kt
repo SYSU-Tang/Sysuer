@@ -20,7 +20,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -68,8 +67,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DisplayMode
-import androidx.compose.material3.ElevatedAssistChip
-import androidx.compose.material3.ElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignSuggestionChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -80,7 +80,6 @@ import androidx.compose.material3.SegmentedListItem
 import com.miyuyan.sysuer.theme.design.DesignSegmentAction
 import com.miyuyan.sysuer.theme.design.DesignSegmentedActionRow
 import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
@@ -150,7 +149,10 @@ import com.miyuyan.sysuer.theme.design.DesignCheckbox
 import com.miyuyan.sysuer.theme.design.DesignSlider
 import com.miyuyan.sysuer.theme.design.DesignWheelPicker
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.DesignTextButton
 import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 class TodoManager(
@@ -931,7 +933,7 @@ class TodoManager(
 				"ddl" -> todoState.ddlTime
 				else -> null
 			}
-			val (h, m) = parsedTime?.split(":")?.let {
+			val [h, m] = parsedTime?.split(":")?.let {
 				(it.getOrNull(0)?.toIntOrNull() ?: 0) to (it.getOrNull(1)?.toIntOrNull() ?: 0)
 			} ?: (0 to 0)
 			val timePickerState =
@@ -990,15 +992,24 @@ class TodoManager(
 			onDispose { todoState.recording.cancel() }
 		}
 
-		DesignBottomSheet(onDismissRequest = {
-			todoState.recording.cancel(); todoState.discardPendingAttachments(); onDismiss()
-		}) {
+		DesignBottomSheet(
+			onDismissRequest = {
+				todoState.recording.cancel(); todoState.discardPendingAttachments(); onDismiss()
+			},
+			title = stringResource(if (isAdd) R.string.add_todo else R.string.edit_todo),
+			leadingAction = DesignSheetAction(
+				label = stringResource(R.string.cancel),
+				onClick = {
+					todoState.discardPendingAttachments(); onDismiss()
+				},
+			),
+			trailingAction = DesignSheetAction(
+				label = stringResource(if (isAdd) R.string.add else R.string.save),
+				onClick = { todoState.save(); onDismiss() },
+				isPrimary = true,
+			),
+		) {
 			Column {
-				Text(
-						text = stringResource(if (isAdd) R.string.add_todo else R.string.edit_todo),
-						style = MaterialTheme.typography.titleLarge,
-						modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.horizontal_margin))
-				)
 				val scrollProvided = LocalBottomSheetProvidesScroll.current
 				Column(
 						modifier = (if (scrollProvided) {
@@ -1015,6 +1026,7 @@ class TodoManager(
 				) {
 					Row(
 							verticalAlignment = Alignment.CenterVertically,
+							horizontalArrangement = Arrangement.spacedBy(8.dp),
 							modifier = Modifier.fillMaxWidth()
 					) {
 						DesignCheckbox(
@@ -1024,6 +1036,7 @@ class TodoManager(
 								value = todoState.title,
 								onValueChange = { todoState.title = it },
 								placeholder = { Text(stringResource(R.string.title)) },
+								placeholderText = stringResource(R.string.title),
 								modifier = Modifier
 									.weight(1f)
 									.padding(0.dp),
@@ -1166,7 +1179,7 @@ class TodoManager(
 							},
 							onOpenRecording = { todoState.showRecordSheet = true },
 							onTakePhoto = {
-								val (uri, file) = AttachmentManager.createCameraTarget(context)
+								val [uri, file] = AttachmentManager.createCameraTarget(context)
 								cameraFile = file
 								cameraLauncher.launch(uri)
 							},
@@ -1250,42 +1263,29 @@ class TodoManager(
 							)
 					)
 				}
-				Row(
+				if (onDelete != null) {
+					Row(
 						modifier = Modifier
 							.fillMaxWidth()
 							.padding(
-									vertical = dimensionResource(R.dimen.vertical_padding),
-									horizontal = dimensionResource(R.dimen.horizontal_padding)
+								vertical = dimensionResource(R.dimen.vertical_padding),
+								horizontal = dimensionResource(R.dimen.horizontal_padding),
 							),
-						horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
+						horizontalArrangement = Arrangement.Start,
 						verticalAlignment = Alignment.CenterVertically,
-				) {
-					if (onDelete != null) {
-						TextButton(
-								onClick = {
-									todoState.discardPendingAttachments(); onDelete.invoke()
-								}, shapes = ButtonDefaults.shapes()
+					) {
+						DesignTextButton(
+							onClick = {
+								todoState.discardPendingAttachments(); onDelete.invoke()
+							},
+							shapes = ButtonDefaults.shapes(),
 						) {
 							Text(
-									stringResource(R.string.delete),
-									color = MaterialTheme.colorScheme.error
+								stringResource(R.string.delete),
+								color = MaterialTheme.colorScheme.error,
 							)
 						}
 					}
-					Spacer(modifier = Modifier.weight(1f))
-					TextButton(
-							onClick = {
-								todoState.discardPendingAttachments(); onDismiss()
-							}, shapes = ButtonDefaults.shapes()
-					) {
-						Text(
-								stringResource(R.string.cancel)
-						)
-					}
-					DesignFilledTonalButton(
-							onClick = { todoState.save(); onDismiss() },
-							shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(if (isAdd) R.string.add else R.string.save)) }
 				}
 			}
 		}
@@ -1303,12 +1303,11 @@ class TodoManager(
 	) {
 		Preference(
 				title = label, icon = icon, content = {
-			FlowRow(
-					horizontalArrangement = Arrangement.spacedBy(4.dp),
-					verticalArrangement = Arrangement.spacedBy((-8).dp)
+			DesignChipGroup(
+					horizontalSpacing = 4.dp,
 			) {
 				items.forEach { name ->
-					ElevatedFilterChip(
+					DesignElevatedFilterChip(
 							modifier = Modifier.combinedClickable(onClick = {
 						onSelect(
 								name
@@ -1331,7 +1330,7 @@ class TodoManager(
 							})
 				}
 				if (selected != null && selected !in items) {
-					ElevatedFilterChip(
+					DesignElevatedFilterChip(
 							modifier = Modifier.combinedClickable(
 									onClick = {
 								onSelect(
@@ -1354,7 +1353,7 @@ class TodoManager(
 								)
 							})
 				}
-				ElevatedAssistChip(
+				DesignElevatedAssistChip(
 						onClick = onAdd,
 						contentPadding = PaddingValues(horizontal = 4.dp),
 						leadingIcon = {
@@ -1464,12 +1463,11 @@ class TodoManager(
 	) {
 		Preference(
 				title = label, icon = icon, content = {
-			FlowRow(
-					horizontalArrangement = Arrangement.spacedBy(6.dp),
-					verticalArrangement = Arrangement.spacedBy(0.dp)
+			DesignChipGroup(
+					horizontalSpacing = 6.dp,
 			) {
 				items.forEach { name ->
-					ElevatedFilterChip(
+					DesignElevatedFilterChip(
 							modifier = Modifier.combinedClickable(
 									onClick = {
 						onToggle(
@@ -1495,7 +1493,7 @@ class TodoManager(
 							})
 				}
 				selectedTags.filter { it !in items }.forEach { name ->
-					ElevatedFilterChip(
+					DesignElevatedFilterChip(
 							modifier = Modifier.combinedClickable(
 									onClick = { onToggle(name) },
 									onLongClick = { onDelete?.invoke(name) },
@@ -1514,7 +1512,7 @@ class TodoManager(
 								)
 							})
 				}
-				ElevatedAssistChip(
+				DesignElevatedAssistChip(
 						onClick = onAdd,
 						contentPadding = PaddingValues(horizontal = 4.dp),
 						leadingIcon = {
@@ -1572,12 +1570,11 @@ class TodoManager(
 								style = MaterialTheme.typography.bodyMediumEmphasized
 						)
 						if (quickDates.isNotEmpty()) {
-							FlowRow(
-									horizontalArrangement = Arrangement.spacedBy(4.dp),
-									verticalArrangement = Arrangement.spacedBy((-4).dp)
+							DesignChipGroup(
+									horizontalSpacing = 4.dp,
 							) {
-								quickDates.forEach { (qLabel, action) ->
-									SuggestionChip(
+								quickDates.forEach { [qLabel, action] ->
+									DesignSuggestionChip(
 											onClick = action,
 											contentPadding = PaddingValues(0.dp),
 											label = {
@@ -1744,7 +1741,7 @@ class TodoManager(
 							)
 							DesignSegmentedActionRow(
 								fillMaxWidth = true,
-								items = actions.map { (label, action) ->
+								items = actions.map { [label, action] ->
 									DesignSegmentAction(onClick = action) {
 										Text(
 											stringResource(label),
@@ -1863,8 +1860,21 @@ class TodoManager(
 		onDismiss: () -> Unit,
 	) {
 		DesignBottomSheet(
-				onDismissRequest = onMinimize,
-				dragHandle = null,
+			onDismissRequest = onMinimize,
+			title = stringResource(session.statusRes),
+			leadingAction = DesignSheetAction(
+				label = stringResource(R.string.cancel),
+				onClick = { session.cancel(); onDismiss() },
+			),
+			trailingAction = if (!session.failed) {
+				DesignSheetAction(
+					label = stringResource(R.string.record_finish),
+					onClick = { session.finish(onFinished) },
+					enabled = session.hasRecorder,
+					isPrimary = true,
+				)
+			} else null,
+			dragHandle = null,
 		) {
 			Column(
 					modifier = Modifier
@@ -1873,47 +1883,30 @@ class TodoManager(
 					horizontalAlignment = Alignment.CenterHorizontally,
 			) {
 				Text(
-						text = stringResource(session.statusRes),
-						style = MaterialTheme.typography.titleLarge
-				)
-				Spacer(modifier = Modifier.size(dimensionResource(R.dimen.vertical_margin)))
-				Text(
 						text = formatDuration(session.displayMs),
 						style = MaterialTheme.typography.displaySmall
 				)
 				Spacer(modifier = Modifier.size(dimensionResource(R.dimen.vertical_margin)))
-				Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap))) {
-					TextButton(
-							onClick = {
-								session.cancel(); onDismiss()
-							}, shapes = ButtonDefaults.shapes()
-					) { Text(stringResource(R.string.cancel)) }
-					if (!session.failed) {
-						DesignFilledTonalButton(
-								onClick = { session.toggle() },
-								shapes = ButtonDefaults.shapes()
-						) {
-							Text(
-									stringResource(
-											when {
-												session.isRecording -> R.string.record_pause
-												session.hasRecorder -> R.string.record_resume
-												else -> R.string.record_start
-											}
-									)
+				if (!session.failed) {
+					DesignFilledTonalButton(
+						onClick = { session.toggle() },
+						shapes = ButtonDefaults.shapes(),
+					) {
+						Text(
+							stringResource(
+								when {
+									session.isRecording -> R.string.record_pause
+									session.hasRecorder -> R.string.record_resume
+									else -> R.string.record_start
+								}
 							)
-						}
-						TextButton(
-								onClick = { session.finish(onFinished) },
-								shapes = ButtonDefaults.shapes(),
-								enabled = session.hasRecorder,
-						) { Text(stringResource(R.string.record_finish)) }
+						)
 					}
 				}
 
 				// 最小化：面板收起成一条 Preference，录制继续
 				if (session.hasRecorder) {
-					TextButton(
+					DesignTextButton(
 							onClick = onMinimize,
 							shapes = ButtonDefaults.shapes()
 					) { Text(stringResource(R.string.minimize)) }

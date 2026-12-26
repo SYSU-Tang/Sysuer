@@ -1,14 +1,6 @@
 package com.miyuyan.preference
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,9 +44,10 @@ fun <T> FilterPreference(
 			icon = icon,
 			content = {
 				val renderer = LocalPreferenceStyleRenderer.current
-				FlowRow(
-					horizontalArrangement = Arrangement.spacedBy(8.dp),
-					verticalArrangement = Arrangement.spacedBy(4.dp),
+				renderer.ChipGroupContainer(
+					modifier = Modifier,
+					horizontalSpacing = 8.dp,
+					verticalSpacing = renderer.chipGroupVerticalSpacing(),
 				) {
 					entries.forEachIndexed { i, entry ->
 						renderer.FilterChipControl(

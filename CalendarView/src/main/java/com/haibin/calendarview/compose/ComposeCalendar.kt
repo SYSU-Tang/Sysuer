@@ -162,7 +162,7 @@ fun ComposeCalendar(
 					monthPagerState.currentPageOffsetFraction,
 					monthPagerState.isScrollInProgress,
 			)
-		}.distinctUntilChanged().collect { (page, offset, scrolling) ->
+		}.distinctUntilChanged().collect { [page, offset, scrolling] ->
 			if (!monthPagerComposed) return@collect
 			if (scrolling || abs(offset) > SNAP_EPSILON) return@collect
 			state.onMonthPageChanged(page)
@@ -188,7 +188,7 @@ fun ComposeCalendar(
 					weekPagerState.currentPageOffsetFraction,
 					weekPagerState.isScrollInProgress,
 			)
-		}.distinctUntilChanged().collect { (page, offset, scrolling) ->
+		}.distinctUntilChanged().collect { [page, offset, scrolling] ->
 			if (!weekPagerComposed) {
 				sawScroll = false
 				return@collect

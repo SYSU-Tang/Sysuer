@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.datastore.preferences.core.Preferences
 import com.miyuyan.sysuer.preference.SettingPreference
+import com.miyuyan.sysuer.theme.AppThemeColor
 import com.miyuyan.sysuer.theme.NavBarStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import kotlinx.coroutines.flow.StateFlow
@@ -79,6 +80,13 @@ class SettingManager(private val context: Context) {
 	/** 是否开启动态取色（实时读取） */
 	val isDynamicColor: Boolean
 		get() = settingPreference.dynamicColor
+
+	/** 主题色（关闭动态取色时生效，默认中大绿） */
+	var themeColor: AppThemeColor
+		get() = AppThemeColor.fromValue(settingPreference.themeColor)
+		set(value) {
+			settingPreference.themeColor = value.value
+		}
 
 	/**
 	 * 是否开启导航栏模糊效果（实时读取）

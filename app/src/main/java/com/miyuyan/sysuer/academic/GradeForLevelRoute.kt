@@ -3,10 +3,9 @@ package com.miyuyan.sysuer.academic
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -78,14 +77,14 @@ fun GradeForLevelRoute(
 				)
 			},
 			topBarContent = {
-				FlowRow(
+				DesignChipGroup(
 						modifier = Modifier
 							.fillMaxWidth()
 							.padding(
 									horizontal = dimensionResource(R.dimen.horizontal_padding),
 									vertical = dimensionResource(R.dimen.vertical_padding)
 							),
-						horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap))
+						horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 				) {
 					SingleSelectChipDropdown(
 							title = stringResource(R.string.train_type),

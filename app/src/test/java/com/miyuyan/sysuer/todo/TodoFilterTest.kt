@@ -269,7 +269,7 @@ class TodoFilterTest {
 									tags = setOf("g1", "g2"),
 									priorities = setOf(0, 3),
 							)
-							val (where, args) = buildTodoWhere(f, today)
+							val [where, args] = buildTodoWhere(f, today)
 							assertEquals(
 									"placeholder mismatch for $f",
 									where.count { it == '?' },

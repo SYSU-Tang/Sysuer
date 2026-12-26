@@ -7,10 +7,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -29,46 +27,13 @@ import com.miyuyan.preference.LocalPreferenceStyleRenderer
 import com.miyuyan.sysuer.api.SettingManager
 import com.miyuyan.sysuer.preference.SettingPreference
 import com.miyuyan.sysuer.theme.design.preferenceRendererFor
+import io.github.suqi8.coui.kmp.theme.COUITheme as SuqiCouiTheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as SuqiColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.ThemeController as SuqiThemeController
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors as MiuixColors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
-
-private val LightColorScheme = lightColorScheme(
-	primary = LightPrimary,
-	onPrimary = LightOnPrimary,
-	primaryContainer = LightPrimaryContainer,
-	onPrimaryContainer = LightOnPrimaryContainer,
-	secondary = LightSecondary,
-	onSecondary = LightOnSecondary,
-	secondaryContainer = LightSecondaryContainer,
-	onSecondaryContainer = LightOnSecondaryContainer,
-	background = LightBackground,
-	onBackground = LightOnBackground,
-	surface = LightSurface,
-	onSurface = LightOnSurface,
-	surfaceVariant = LightSurfaceVariant,
-	onSurfaceVariant = LightOnSurfaceVariant,
-	outline = LightOutline
-)
-
-private val DarkColorScheme = darkColorScheme(
-	primary = DarkPrimary,
-	onPrimary = DarkOnPrimary,
-	primaryContainer = DarkPrimaryContainer,
-	onPrimaryContainer = DarkOnPrimaryContainer,
-	secondary = DarkSecondary,
-	onSecondary = DarkOnSecondary,
-	secondaryContainer = DarkSecondaryContainer,
-	onSecondaryContainer = DarkOnSecondaryContainer,
-	background = DarkBackground,
-	onBackground = DarkOnBackground,
-	surface = DarkSurface,
-	onSurface = DarkOnSurface,
-	surfaceVariant = DarkSurfaceVariant,
-	onSurfaceVariant = DarkOnSurfaceVariant,
-	outline = DarkOutline
-)
 
 @Composable
 fun SysuerTheme(
@@ -98,11 +63,13 @@ fun SysuerTheme(
 	val effectiveStyle = remember(selectedStyle) {
 		UiStyle.resolveEffectiveStyle(selectedStyle)
 	}
+	val selectedThemeColor = AppThemeColor.fromValue(prefs?.get(SettingPreference.THEME_COLOR))
 
 	val baseM3Scheme = if (effectiveDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 		if (effectiveDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-	} else if (effectiveDark) DarkColorScheme
-	else LightColorScheme
+	} else {
+		selectedThemeColor.colorScheme(effectiveDark)
+	}
 
 	val view = LocalView.current
 	if (!view.isInEditMode) {
@@ -120,17 +87,12 @@ fun SysuerTheme(
 
 	when (effectiveStyle) {
 		UiStyle.MIUIX -> {
-			val mode = when {
-				effectiveDynamic && effectiveDark -> ColorSchemeMode.MonetDark
-				effectiveDynamic -> ColorSchemeMode.MonetLight
-				effectiveDark -> ColorSchemeMode.Dark
-				else -> ColorSchemeMode.Light
-			}
-			val seedColor = if (effectiveDark) DarkPrimary else LightPrimary
+			val mode = if (effectiveDark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight
+			val seedColor = if (effectiveDynamic) null else selectedThemeColor.seedColor(effectiveDark)
 			val controller = remember(mode, effectiveDark, seedColor) {
 				ThemeController(
 					colorSchemeMode = mode,
-					keyColor = if (effectiveDynamic) seedColor else null,
+					keyColor = seedColor,
 					isDark = effectiveDark,
 				)
 			}
@@ -156,6 +118,7 @@ fun SysuerTheme(
 				CouiThemeHost(
 					darkTheme = effectiveDark,
 					dynamicColor = effectiveDynamic,
+					themeColor = selectedThemeColor,
 					baseM3Scheme = baseM3Scheme,
 					preferenceRenderer = preferenceRenderer,
 					content = content,
@@ -198,31 +161,38 @@ fun SysuerTheme(
 private fun CouiThemeHost(
 	darkTheme: Boolean,
 	dynamicColor: Boolean,
+	themeColor: AppThemeColor,
 	baseM3Scheme: ColorScheme,
 	preferenceRenderer: com.miyuyan.preference.PreferenceStyleRenderer,
 	content: @Composable () -> Unit,
 ) {
 	val preset = if (darkTheme) CouiPresets.Dark else CouiPresets.Light
-	val couiScheme = remember(darkTheme, dynamicColor, baseM3Scheme) {
-		if (dynamicColor) {
-			CouiColorScheme(
-				accent = baseM3Scheme.primary,
-				onAccent = baseM3Scheme.onPrimary,
-				surface = preset.surface,
-				container = preset.container,
-				onSurface = preset.onSurface,
-				onSurfaceVariant = preset.onSurfaceVariant,
-				outlineVariant = preset.outlineVariant,
-				accentOnSurface = baseM3Scheme.primary,
-				menuSurface = preset.menuSurface,
-				checkboxAccent = baseM3Scheme.primary,
-				menuCheckboxAccent = baseM3Scheme.primary,
-				background = preset.background,
-				card = preset.card,
-			)
-		} else {
-			preset
-		}
+	val accent = if (dynamicColor) baseM3Scheme.primary else themeColor.seedColor(darkTheme)
+	val onAccent = if (dynamicColor) baseM3Scheme.onPrimary else themeColor.onSeedColor(darkTheme)
+	val couiScheme = remember(darkTheme, dynamicColor, accent, onAccent, preset) {
+		CouiColorScheme(
+			accent = accent,
+			onAccent = onAccent,
+			surface = preset.surface,
+			container = preset.container,
+			onSurface = preset.onSurface,
+			onSurfaceVariant = preset.onSurfaceVariant,
+			outlineVariant = preset.outlineVariant,
+			accentOnSurface = accent,
+			menuSurface = preset.menuSurface,
+			checkboxAccent = accent,
+			menuCheckboxAccent = accent,
+			background = preset.background,
+			card = preset.card,
+		)
+	}
+	val suqiMode = if (darkTheme) SuqiColorSchemeMode.MonetDark else SuqiColorSchemeMode.MonetLight
+	val suqiController = remember(suqiMode, darkTheme, accent) {
+		SuqiThemeController(
+			colorSchemeMode = suqiMode,
+			keyColor = accent,
+			isDark = darkTheme,
+		)
 	}
 	val syncedM3 = remember(couiScheme, baseM3Scheme, darkTheme) {
 		mapCouiToMaterial3(couiScheme, baseM3Scheme, darkTheme)
@@ -236,12 +206,16 @@ private fun CouiThemeHost(
 			darkTheme = darkTheme,
 			colorScheme = couiScheme,
 		) {
-			CompositionLocalProvider(
-				LocalUiStyle provides UiStyle.COUI,
-				LocalContentColor provides syncedM3.onSurface,
-				LocalPreferenceStyleRenderer provides preferenceRenderer,
-				content = content,
-			)
+			SuqiCouiTheme(
+				controller = suqiController,
+			) {
+				CompositionLocalProvider(
+					LocalUiStyle provides UiStyle.COUI,
+					LocalContentColor provides syncedM3.onSurface,
+					LocalPreferenceStyleRenderer provides preferenceRenderer,
+					content = content,
+				)
+			}
 		}
 	}
 }

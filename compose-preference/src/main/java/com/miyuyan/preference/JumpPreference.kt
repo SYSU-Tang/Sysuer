@@ -3,9 +3,6 @@ package com.miyuyan.preference
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -13,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 
 //@Composable
@@ -88,11 +84,8 @@ fun JumpPreference(
 			context.startActivity(Intent(context, activity))
 		}
 	}
-	Preference(
-		onClick = resolvedOnClick,
-		title = stringResource(title),
-		modifier = modifier.then(
-			if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+	val sharedMod = modifier.then(
+		if (route != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
 			with(sharedTransitionScope) {
 				Modifier.sharedBounds(
 					sharedContentState = rememberSharedContentState(
@@ -101,16 +94,21 @@ fun JumpPreference(
 					animatedVisibilityScope = animatedVisibilityScope,
 				)
 			}
-		} else Modifier),
+		} else Modifier
+	)
+	LocalPreferenceStyleRenderer.current.JumpPreferenceItem(
+		modifier = sharedMod,
+		index = LocalPreferenceIndex.current,
+		count = LocalPreferenceCount.current,
+		title = stringResource(title),
+		onClick = resolvedOnClick,
+		enabled = true,
 		icon = {
 			Icon(
 				painterResource(icon),
 				tint = MaterialTheme.colorScheme.primary,
 				contentDescription = stringResource(title)
 			)
-		},
-		trailing = {
-			LocalPreferenceStyleRenderer.current.JumpTrailingIcon()
 		},
 		summary = summary,
 	)

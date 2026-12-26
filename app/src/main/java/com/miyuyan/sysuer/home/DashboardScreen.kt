@@ -182,6 +182,7 @@ import kotlin.math.sqrt
 import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
 import com.miyuyan.sysuer.theme.design.DesignVerticalDivider
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
 
 @Composable
 internal fun DashboardScreen(
@@ -291,7 +292,7 @@ internal fun DashboardScreen(
 					onTimeCardClick = { backStack.add(Agenda) })
 		}
 		LaunchedEffect(term) {
-			if (term.isNotEmpty()) {
+			if (term.isNotEmpty() && dashboardViewModel.shouldEnqueueWidgetUpdate(term)) {
 				getInstance(context).enqueue(
 						OneTimeWorkRequest.Builder(WidgetUpdateWorker::class.java).setInputData(
 								Data.Builder().putStringArray(
@@ -373,11 +374,13 @@ internal fun DashboardScreen(
 		}
 
 		if (5 in selectedSet) {
-			LaunchedEffect(Unit) { todoManager.init() }
 			val todoList by todoManager.todoModel.todoList.observeAsState(emptyList())
 			val todoRefreshKey = remember { Channel<Unit>(Channel.BUFFERED) }
 			LaunchedEffect(Unit) {
-				todoManager.refresh("status = ?", arrayOf("0"))
+				if (todoManager.todoModel.todoList.value == null) {
+					todoManager.init()
+					todoManager.refresh("status = ?", arrayOf("0"))
+				}
 				todoRefreshKey.receiveAsFlow().collect {
 					todoManager.refresh("status = ?", arrayOf("0"))
 				}
@@ -655,13 +658,19 @@ private fun DashboardOrderDialog(
 	val shortcuts by dashboardViewModel.orderShortcuts.collectAsStateWithLifecycle()
 	val confirmText = stringResource(R.string.confirm)
 	val orderText = stringResource(R.string.service_order)
-	DesignBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(
+		onDismissRequest = onDismiss,
+		title = orderText,
+		trailingAction = DesignSheetAction(
+			label = confirmText,
+			onClick = {
+				dashboardViewModel.saveOrderShortcuts()
+				onDismiss()
+			},
+			isPrimary = true,
+		),
+	) {
 		Column(modifier = Modifier.fillMaxWidth()) {
-			Text(
-					orderText,
-					style = MaterialTheme.typography.titleMedium,
-					modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
-			)
 			LazyColumn(modifier = Modifier.fillMaxWidth()) {
 				itemsIndexed(
 						shortcuts, key = { _, entity -> entity.shortcutId ?: 0 }) { index, entity ->
@@ -697,17 +706,6 @@ private fun DashboardOrderDialog(
 						}
 					}, modifier = Modifier.animateItem()) {}
 				}
-			}
-			Row(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(end = 24.dp, bottom = 24.dp),
-					horizontalArrangement = Arrangement.End
-			) {
-				TextButton(onClick = {
-					dashboardViewModel.saveOrderShortcuts()
-					onDismiss()
-				}) { Text(confirmText) }
 			}
 		}
 	}
@@ -1295,8 +1293,8 @@ private fun CourseItem(
 							Icons.Rounded.AccountCircle,
 							Icons.Rounded.CalendarMonth
 					)
-			).forEach { (pair, icon) ->
-				val (key, text) = pair
+			).forEach { [pair, icon] ->
+				val [key, text] = pair
 				GenericButton(icon = icon, text = text) {
 					coroutineScope.launch {
 						clipboard.setClipEntry(ClipData.newPlainText(key, text).toClipEntry())
@@ -1446,7 +1444,7 @@ private fun ExamItem(
 							Icons.Rounded.School,
 							Icons.Rounded.CalendarMonth
 					)
-			).forEach { (text, icon) ->
+			).forEach { [text, icon] ->
 				GenericButton(icon = icon, text = text) {
 					coroutineScope.launch {
 						clipboard.setClipEntry(

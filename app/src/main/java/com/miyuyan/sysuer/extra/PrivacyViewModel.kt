@@ -25,13 +25,13 @@ class PrivacyViewModel(application: Application) : AndroidViewModel(application)
 
 	init {
 		viewModelScope.launch {
-			val (id, pwd) = model.contextUtil.accountManager.getActiveAccount(TargetHost.SYSU)
+			val [id, pwd] = model.contextUtil.accountManager.getActiveAccount(TargetHost.SYSU)
 			_netId.value = id
 			_password.value = pwd
 		}
 
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.getInteger("code") == 200) {
 					if (response.get("data") != null) {
 						if (code == PERSON_REQUEST) {

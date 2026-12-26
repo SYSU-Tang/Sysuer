@@ -53,7 +53,7 @@ class StudentPartTimeViewModel(application: Application) : AndroidViewModel(appl
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.containsKey("code") && response.getInteger("code") == 200) {
 					when (code) {
 						REQUEST_JOBS -> response.getJSONObject("data")?.let { data ->

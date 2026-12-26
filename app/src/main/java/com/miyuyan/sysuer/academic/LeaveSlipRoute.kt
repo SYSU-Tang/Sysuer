@@ -9,7 +9,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +25,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -346,13 +346,13 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 							contentDescription = stringResource(R.string.leave_reason)
 					)
 				})
-		FlowRow(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin))) {
+		DesignChipGroup(horizontalSpacing = dimensionResource(R.dimen.horizontal_gap)) {
 			DesignAssistChip(label = { Text(stringResource(R.string.leave_reason)) }, onClick = { })
 			leaveReasons.forEach { item ->
 				val dataNumber = item.getString("dataNumber")
 				val dataName = item.getString("dataName")
 				val isSelected = dataNumber == leaveReason
-				ElevatedFilterChip(
+				DesignElevatedFilterChip(
 						onClick = {
 							leaveReason = if (isSelected) null else dataNumber
 							leaveReasonName = if (isSelected) null else dataName

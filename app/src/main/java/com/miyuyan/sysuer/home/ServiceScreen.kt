@@ -56,10 +56,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,7 +71,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -99,6 +98,7 @@ import kotlinx.coroutines.launch
 import kotlin.reflect.full.primaryConstructor
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 
 @Composable
@@ -116,22 +116,31 @@ internal fun ServiceScreen(
 	val collection = serviceViewModel.collection
 	val serviceData = serviceViewModel.serviceData
 
-	val uniqueSharedKeys = remember(collection, serviceData) {
-		val counts = mutableMapOf<String, Int>()
-		(collection + serviceData.flatMap { it.second }).forEach { item ->
-			val key =
-				item.route ?: item.url?.takeIf { it.isNotEmpty() && item.activity.isNullOrBlank() }
-			if (key != null) counts.merge(key, 1, Int::plus)
+	// 使用 derivedStateOf 响应 SnapshotStateList 内容变化，并保证收藏区优先参与共享元素过渡、不与分组区重 key
+	val uniqueCollectionKeys by remember {
+		derivedStateOf {
+			val counts = mutableMapOf<String, Int>()
+			collection.forEach { item ->
+				item.route?.takeIf { it.isNotBlank() }?.let { counts.merge(it, 1, Int::plus) }
+			}
+			counts.filterValues { it == 1 }.keys
 		}
-		counts.filterValues { it == 1 }.keys
+	}
+	val uniqueGroupKeys by remember {
+		derivedStateOf {
+			val collectedSet = collection.mapNotNull { it.route?.takeIf(String::isNotBlank) }.toSet()
+			val counts = mutableMapOf<String, Int>()
+			serviceData.flatMap { it.second }.forEach { item ->
+				item.route?.takeIf { it.isNotBlank() }?.let { counts.merge(it, 1, Int::plus) }
+			}
+			counts.filter { [key, count] -> count == 1 && key !in collectedSet }.keys
+		}
 	}
 
-	val language = LocalLocale.current.language
-	LaunchedEffect(Unit) {
-		// 传入 Activity 当前语言的 Locale 标签，语言切换重建后按新语言重载服务数据
-		serviceViewModel.loadServiceData(
-				language
-		)
+	val locales = context.resources.configuration.locales.toLanguageTags()
+	LaunchedEffect(locales) {
+		// 与 HomeRoute 保持相同的 Locale 标签格式，避免缓存键不一致导致重复解析
+		serviceViewModel.loadServiceData(locales)
 		serviceViewModel.loadCollection()
 	}
 	ServiceActionDialog(
@@ -164,7 +173,7 @@ internal fun ServiceScreen(
 				ServiceBox(
 						title = stringResource(R.string.collect),
 						items = serviceViewModel.collection,
-						uniqueKeys = uniqueSharedKeys,
+						uniqueKeys = uniqueCollectionKeys,
 						onItemClick = {
 							navigateToServiceItem(
 									context, backStack, it, homeViewModel.actionMap
@@ -178,12 +187,12 @@ internal fun ServiceScreen(
 			}
 		}
 
-		items(serviceData, key = { it.first }) { (name, items) ->
+		items(serviceData, key = { it.first }) { [name, items] ->
 			var expanded by rememberSaveable { mutableStateOf(true) }
 			ServiceBox(
 					title = name,
 					items = items,
-					uniqueKeys = uniqueSharedKeys,
+					uniqueKeys = uniqueGroupKeys,
 					onItemClick = {
 						navigateToServiceItem(
 								context, backStack, it, homeViewModel.actionMap
@@ -295,8 +304,7 @@ private fun ServiceBox(
 					verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
 			) {
 				items.forEach { item ->
-					val key =
-						item.route//item.url?.takeIf { it.isNotEmpty() && item.activity.isNullOrBlank() }
+					val key = item.route?.takeIf { it.isNotBlank() }
 					// key 全局唯一才参与共享过渡；同 key 的多个 chip 会使过渡错乱
 					val sharedModifier =
 						if (sharedTransitionScope != null && animatedVisibilityScope != null && key != null && key in uniqueKeys) {
@@ -507,16 +515,19 @@ private fun ServiceOrderDialog(
 		serviceViewModel.loadOrderCollection()
 	}
 
-	DesignBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(
+		onDismissRequest = onDismiss,
+		title = stringResource(R.string.service_order),
+		trailingAction = DesignSheetAction(
+			label = stringResource(R.string.confirm),
+			onClick = {
+				serviceViewModel.saveOrderCollection()
+				onDismiss()
+			},
+			isPrimary = true,
+		),
+	) {
 		Column(modifier = Modifier.fillMaxWidth()) {
-			Text(
-					stringResource(R.string.service_order),
-					style = MaterialTheme.typography.titleMedium,
-					modifier = Modifier.padding(
-							dimensionResource(R.dimen.horizontal_padding),
-							dimensionResource(R.dimen.vertical_margin)
-					),
-			)
 			LazyColumn(modifier = Modifier.fillMaxWidth()) {
 				itemsIndexed(orderCollection, key = { _, item -> item.id }) { index, item ->
 					ListItem(
@@ -563,20 +574,6 @@ private fun ServiceOrderDialog(
 							modifier = Modifier.animateItem(),
 					) {}
 				}
-			}
-			Row(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(
-								dimensionResource(R.dimen.horizontal_margin),
-								dimensionResource(R.dimen.vertical_margin)
-						),
-					horizontalArrangement = Arrangement.End,
-			) {
-				TextButton(onClick = {
-					serviceViewModel.saveOrderCollection()
-					onDismiss()
-				}) { Text(stringResource(R.string.confirm)) }
 			}
 		}
 	}

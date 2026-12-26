@@ -13,10 +13,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -26,7 +22,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -46,16 +41,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -67,9 +63,9 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import com.itos.coui.backdrop.CouiBackdrop
-import com.itos.coui.backdrop.ProvideCouiBackdrop
 import com.itos.coui.backdrop.ProvideCouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
@@ -305,6 +301,7 @@ internal fun MiuixActivityShell(
 	topBarMenus: @Composable ((Int) -> List<MenuItem>)?,
 	pagerState: PagerState,
 	userScrollEnabled: Boolean,
+	beyondViewportPageCount: Int = 1,
 	navBarStyle: NavBarStyle,
 	isDarkTheme: Boolean,
 	isNavBarVisible: Boolean,
@@ -337,19 +334,24 @@ internal fun MiuixActivityShell(
 				LocalContentColor provides MiuixTheme.colorScheme.onSurface,
 			) {
 				invoke(pagerState.currentPage).forEach { menu ->
-					menu.icon?.let {
-						MiuixIconButton(onClick = { menu.onClick() }) {
-							it()
+					var menuAnchor by remember { mutableStateOf(IntRect.Zero) }
+					Box(modifier = Modifier.onAnchorBoundsChanged { menuAnchor = it }) {
+						menu.icon?.let {
+							MiuixIconButton(onClick = { menu.onClick() }) {
+								it()
+							}
+						} ?: menu.title?.let {
+							TextButton(onClick = { menu.onClick() }) {
+								Text(
+									text = it,
+									color = MiuixTheme.colorScheme.primary,
+								)
+							}
 						}
-					} ?: menu.title?.let {
-						TextButton(onClick = { menu.onClick() }) {
-							Text(
-								text = it,
-								color = MiuixTheme.colorScheme.primary,
-							)
+						CompositionLocalProvider(LocalDesignMenuAnchorBounds provides menuAnchor) {
+							menu.content()
 						}
 					}
-					menu.content()
 				}
 			}
 		}
@@ -394,10 +396,8 @@ internal fun MiuixActivityShell(
 
 	OptionalCouiBackdropHost(enabled = needCouiBackdrop) { couiBackdrop, couiModifier ->
 		MiuixScaffold(
-			modifier = modifier
-				.fillMaxSize()
-				.nestedScroll(scrollBehavior.nestedScrollConnection)
-				.nestedScroll(floatingNavBarScroll),
+			modifier = modifier.fillMaxSize(),
+			containerColor = MiuixTheme.colorScheme.surface,
 			snackbarHost = { SnackbarHost(snackbar) },
 			topBar = {
 				if (expandable) {
@@ -438,37 +438,45 @@ internal fun MiuixActivityShell(
 			floatingActionButton = { floatingActionButton(pagerState.currentPage) },
 		) { innerPadding ->
 			val isFloatingCoui = navBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
-			SharedPagerBody(
-				innerPadding = innerPadding,
-				tabs = tabs,
-				navs = navs,
-				pagerState = pagerState,
-				userScrollEnabled = userScrollEnabled,
-				isNestedScrollEnabled = isNestedScrollEnabled,
-				useLiquidGlass = navBarStyle == NavBarStyle.LIQUID_GLASS,
-				isFloatingBottomBar = isFloatingCoui || navBarStyle == NavBarStyle.LIQUID_GLASS,
-				hasFab = hasFab,
-				isDarkTheme = isDarkTheme,
-				isNavBarVisible = isNavBarVisible,
-				backdrop = backdrop,
-				coroutineScope = coroutineScope,
-				contentModifier = couiModifier,
-				bottomOverlay = {
-					if (isFloatingCoui) {
-						Box(modifier = Modifier.align(Alignment.BottomCenter)) {
-							DesignBottomBar(
-								navBarStyle = navBarStyle,
-								navs = navs,
-								pagerState = pagerState,
-								coroutineScope = coroutineScope,
-								isDarkTheme = isDarkTheme,
-								couiBackdrop = couiBackdrop,
-							)
+			Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.nestedScroll(scrollBehavior.nestedScrollConnection)
+					.nestedScroll(floatingNavBarScroll),
+			) {
+				SharedPagerBody(
+					innerPadding = innerPadding,
+					tabs = tabs,
+					navs = navs,
+					pagerState = pagerState,
+					userScrollEnabled = userScrollEnabled,
+					beyondViewportPageCount = beyondViewportPageCount,
+					isNestedScrollEnabled = isNestedScrollEnabled,
+					useLiquidGlass = navBarStyle == NavBarStyle.LIQUID_GLASS,
+					isFloatingBottomBar = isFloatingCoui || navBarStyle == NavBarStyle.LIQUID_GLASS,
+					hasFab = hasFab,
+					isDarkTheme = isDarkTheme,
+					isNavBarVisible = isNavBarVisible,
+					backdrop = backdrop,
+					coroutineScope = coroutineScope,
+					contentModifier = couiModifier,
+					bottomOverlay = {
+						if (isFloatingCoui) {
+							Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+								DesignBottomBar(
+									navBarStyle = navBarStyle,
+									navs = navs,
+									pagerState = pagerState,
+									coroutineScope = coroutineScope,
+									isDarkTheme = isDarkTheme,
+									couiBackdrop = couiBackdrop,
+								)
+							}
 						}
-					}
-				},
-				pageContent = pageContent,
-			)
+					},
+					pageContent = pageContent,
+				)
+			}
 		}
 	}
 }
@@ -500,6 +508,7 @@ internal fun CouiActivityShell(
 	topBarMenus: @Composable ((Int) -> List<MenuItem>)?,
 	pagerState: PagerState,
 	userScrollEnabled: Boolean,
+	beyondViewportPageCount: Int = 1,
 	navBarStyle: NavBarStyle,
 	isDarkTheme: Boolean,
 	isNavBarVisible: Boolean,
@@ -555,29 +564,32 @@ internal fun CouiActivityShell(
 	val actionsContent: @Composable RowScope.() -> Unit = actions ?: topBarMenus?.run {
 		{
 			invoke(pagerState.currentPage).forEach { menu ->
-				menu.icon?.let {
-					IconButton(onClick = { menu.onClick() }) {
-						it()
+				var menuAnchor by remember { mutableStateOf(IntRect.Zero) }
+				Box(modifier = Modifier.onAnchorBoundsChanged { menuAnchor = it }) {
+					menu.icon?.let {
+						IconButton(onClick = { menu.onClick() }) {
+							it()
+						}
+					} ?: menu.title?.let {
+						TextButton(onClick = { menu.onClick() }) {
+							Text(
+								text = it,
+								color = CouiTheme.colorScheme.accent,
+							)
+						}
 					}
-				} ?: menu.title?.let {
-					TextButton(onClick = { menu.onClick() }) {
-						Text(
-							text = it,
-							color = CouiTheme.colorScheme.accent,
-						)
+					CompositionLocalProvider(LocalDesignMenuAnchorBounds provides menuAnchor) {
+						menu.content()
 					}
 				}
-				menu.content()
 			}
 		}
 	} ?: {}
 
 	ProvideCouiBackdrop(couiBackdrop) {
+		val density = LocalDensity.current
 		CouiScaffold(
-			modifier = modifier
-				.fillMaxSize()
-				.nestedScroll(scrollBehavior.nestedScrollConnection)
-				.nestedScroll(floatingNavBarScroll),
+			modifier = modifier.fillMaxSize(),
 			containerColor = bg,
 			topBar = {
 				Column(modifier = sharedModifier) {
@@ -655,13 +667,28 @@ internal fun CouiActivityShell(
 				}
 			},
 		) { innerPadding ->
-			Box(modifier = Modifier.fillMaxSize()) {
+			val bodyPadding = if (expandable) {
+				scrollBehavior.state.contentPadding(innerPadding, density)
+			} else innerPadding
+			val bodyScrollModifier = if (expandable) {
+				Modifier
+					.nestedScroll(scrollBehavior.nestedScrollConnection)
+					.nestedScroll(floatingNavBarScroll)
+			} else {
+				Modifier.nestedScroll(floatingNavBarScroll)
+			}
+			Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.then(bodyScrollModifier),
+			) {
 				SharedPagerBody(
-					innerPadding = innerPadding,
+					innerPadding = bodyPadding,
 					tabs = tabs,
 					navs = navs,
 					pagerState = pagerState,
 					userScrollEnabled = userScrollEnabled,
+					beyondViewportPageCount = beyondViewportPageCount,
 					isNestedScrollEnabled = isNestedScrollEnabled,
 					useLiquidGlass = navBarStyle == NavBarStyle.LIQUID_GLASS,
 					isFloatingBottomBar = (navBarStyle == NavBarStyle.COUI || navBarStyle == NavBarStyle.LIQUID_GLASS) && navs.isNotEmpty(),
@@ -691,6 +718,7 @@ private fun SharedPagerBody(
 	navs: List<MenuItem>,
 	pagerState: PagerState,
 	userScrollEnabled: Boolean,
+	beyondViewportPageCount: Int = 1,
 	isNestedScrollEnabled: Boolean,
 	useLiquidGlass: Boolean,
 	isFloatingBottomBar: Boolean = false,
@@ -718,13 +746,18 @@ private fun SharedPagerBody(
 	CompositionLocalProvider(LocalBottomOverlayPadding provides overlayPadding) {
 		if (tabs.isNotEmpty() || navs.isNotEmpty()) {
 			Box(modifier = Modifier.fillMaxSize()) {
+				val pagerNestedScroll = if (isNestedScrollEnabled) {
+					Modifier.nestedScroll(rememberNestedScrollInteropConnection())
+				} else Modifier
 				HorizontalPager(
 					state = pagerState,
 					userScrollEnabled = userScrollEnabled,
+					beyondViewportPageCount = beyondViewportPageCount,
 					modifier = Modifier
 						.fillMaxSize()
 						.then(contentModifier)
 						.padding(pagerPadding)
+						.then(pagerNestedScroll)
 						.layerBackdrop(backdrop),
 				) { page ->
 					pageContent(page)

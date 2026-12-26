@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
+import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.view.RowData
@@ -26,11 +27,14 @@ class CourseSelectedViewModel(application: Application) : AndroidViewModel(appli
 	val navigationEvents: SharedFlow<CourseDetail> = _navigationEvents.asSharedFlow()
 	private var page = 0
 	private var total = -1
+	private val queryGuard = LoadGuard<String>()
+	private var activeQuery: String = ""
 	
 	init {
 		viewModelScope.launch {
-			model.message.collect { (_, response) ->
+			model.message.collect { [_, response] ->
 			if (response.getInteger("code") == 200) {
+				queryGuard.markLoaded(activeQuery)
 				val data = response.getJSONObject("data")
 				if (total == -1) total = data.getInteger("total")
 				data.getJSONArray("rows").forEach { item ->
@@ -66,18 +70,23 @@ class CourseSelectedViewModel(application: Application) : AndroidViewModel(appli
 						                          }
 					                          }))))
 				}
+			} else {
+				queryGuard.markFailed(activeQuery)
 			}
 		}
 		}
 	}
 	
 	fun fetchCourseList(courseName: String = "") {
+		activeQuery = courseName
 		model.enqueue("jwxt/choose-course-front-server/selectedCourse/list",
 		                 "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":{\"courseName\":\"$courseName\",\"successStatus\":\"1\",\"failureStatus\":\"0\",\"retiredClass\":\"0\",\"waitingScreen\":\"0\"}}",
 		                 1)
 	}
 	
-	fun reFetchCourseList(courseName: String = "") {
+	fun reFetchCourseList(courseName: String = "", force: Boolean = false) {
+		if (!queryGuard.tryStart(courseName, force)) return
+		activeQuery = courseName
 		sections.clear()
 		page = 0
 		total = -1

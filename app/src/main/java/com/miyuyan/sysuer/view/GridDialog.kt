@@ -15,7 +15,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +26,7 @@ import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignTextButton
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 
 /**
@@ -72,7 +72,7 @@ fun GridDialog(
 				) {
 					rowItems.forEach { item ->
 						when (orientation) {
-							RowOrientation.Vertical -> TextButton(
+							RowOrientation.Vertical -> DesignTextButton(
 								onClick = item.onClick,
 								enabled = item.enabled,
 								shapes = ButtonDefaults.shapes(),
@@ -98,7 +98,7 @@ fun GridDialog(
 								}
 							}
 
-							else -> TextButton(
+							else -> DesignTextButton(
 								onClick = item.onClick,
 								enabled = item.enabled,
 								shapes = ButtonDefaults.shapes(),

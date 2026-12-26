@@ -251,7 +251,7 @@ fun AboutRoute(
 								"zxing" to "https://github.com/zxing/zxing",
 								"tink" to "https://github.com/google/tink",
 								"firebase" to "https://github.com/firebase/firebase-android-sdk",
-						).forEach { (name, url) ->
+						).forEach { [name, url] ->
 							item {
 								LinkPreference(name, url)
 							}

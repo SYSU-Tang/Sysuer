@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,7 +36,6 @@ import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -61,7 +59,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -96,6 +93,7 @@ import kotlin.math.roundToInt
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 /**
@@ -211,20 +209,18 @@ fun CourseScheduleRoute(
 	}
 
 	if (showAddDialog) {
-		DesignBottomSheet(onDismissRequest = { showAddDialog = false }) {
-			AddCourseContent(
-					terms = terms,
-					currentTerm = currentTerm,
-					maxWeek = weeks.lastOrNull() ?: 17,
-					initialDay = addDay,
-					initialSection = addSection,
-					initialWeek = weeks.getOrNull(weekIndex) ?: 1,
-					onDismiss = { showAddDialog = false },
-					onSave = {
-						if (viewModel.saveCourse(it)) showAddDialog = false
-					},
-			)
-		}
+		AddCourseSheet(
+			terms = terms,
+			currentTerm = currentTerm,
+			maxWeek = weeks.lastOrNull() ?: 17,
+			initialDay = addDay,
+			initialSection = addSection,
+			initialWeek = weeks.getOrNull(weekIndex) ?: 1,
+			onDismiss = { showAddDialog = false },
+			onSave = {
+				if (viewModel.saveCourse(it)) showAddDialog = false
+			},
+		)
 	}
 }
 
@@ -672,7 +668,7 @@ private fun ScheduleBoard(
 						}
 					}
 					courses.forEach { card ->
-						val (bg, fg) = palettes[assignedColors[card.name] ?: 0]
+						val [bg, fg] = palettes[assignedColors[card.name] ?: 0]
 						Box(
 								modifier = Modifier
 									.offset(
@@ -775,9 +771,10 @@ private data class SegmentDraft(
 	val sectionEnd: Float = 11f,
 )
 
-/** 添加自定义课程弹窗内容：compose-preference 输入行 + 时间段分组 */
+/** 添加自定义课程弹窗：使用 [DesignBottomSheet] 原生头部操作栏 + compose-preference 输入行 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddCourseContent(
+private fun AddCourseSheet(
 	terms: List<String>,
 	currentTerm: String,
 	maxWeek: Int,
@@ -804,7 +801,37 @@ private fun AddCourseContent(
 		)
 	}
 
-	PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
+	DesignBottomSheet(
+		onDismissRequest = onDismiss,
+		title = stringResource(R.string.add),
+		leadingAction = DesignSheetAction(
+			label = stringResource(R.string.cancel),
+			onClick = onDismiss,
+		),
+		trailingAction = DesignSheetAction(
+			label = stringResource(R.string.add),
+			onClick = {
+				onSave(
+					CourseData(
+						name = courseName.trim(),
+						location = location.trim(),
+						segments = segments.map {
+							CourseTimeSegmentData(
+								term = it.term,
+								dayIndex = it.dayIndex,
+								weekStart = it.weekStart.toInt(),
+								weekEnd = it.weekEnd.toInt(),
+								sectionStart = it.sectionStart.toInt(),
+								sectionEnd = it.sectionEnd.toInt(),
+							)
+						},
+					)
+				)
+			},
+			isPrimary = true,
+		),
+	) {
+		PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 		PreferenceCategory {
 			item {
 				EditPreference(
@@ -951,39 +978,7 @@ private fun AddCourseContent(
 					Text(stringResource(R.string.add_time_segment))
 				}
 			}
-			item {
-				Row(
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(bottom = dimensionResource(R.dimen.vertical_padding)),
-						horizontalArrangement = Arrangement.End,
-				) {
-					TextButton(onClick = onDismiss) {
-						Text(stringResource(R.string.cancel))
-					}
-					Spacer(modifier = Modifier.width(8.dp))
-					DesignFilledTonalButton(onClick = {
-						onSave(
-								CourseData(
-										name = courseName.trim(),
-										location = location.trim(),
-										segments = segments.map {
-											CourseTimeSegmentData(
-													term = it.term,
-													dayIndex = it.dayIndex,
-													weekStart = it.weekStart.toInt(),
-													weekEnd = it.weekEnd.toInt(),
-													sectionStart = it.sectionStart.toInt(),
-													sectionEnd = it.sectionEnd.toInt(),
-											)
-										},
-								)
-						)
-					}) {
-						Text(stringResource(R.string.add))
-					}
-				}
-			}
 		}
+	}
 	}
 }

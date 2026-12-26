@@ -3,29 +3,22 @@ package com.miyuyan.sysuer.life
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
-import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
-import androidx.compose.material3.ExposedDropdownMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,10 +29,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -162,12 +153,15 @@ private fun SchoolBusHeader(
 			onSelected = { onDayChange(it == 0) },
 			small = true,
 		)
+		var routeAnchor by remember { mutableStateOf(IntRect.Zero) }
 		ExposedDropdownMenuBox(
 				expanded = expanded,
 				onExpandedChange = onExpandedChange,
 		) {
 			DesignOutlinedTextField(
-					modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+					modifier = Modifier
+						.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+						.onAnchorBoundsChanged { routeAnchor = it },
 					value = options.getOrElse(selected) { "" },
 					onValueChange = {},
 					readOnly = true,
@@ -180,6 +174,7 @@ private fun SchoolBusHeader(
 			DesignPopupMenu(
 				expanded = expanded,
 				onDismissRequest = { onExpandedChange(false) },
+				anchorBounds = routeAnchor,
 				items = options.mapIndexed { index, option ->
 					DesignMenuItem(
 						text = option,

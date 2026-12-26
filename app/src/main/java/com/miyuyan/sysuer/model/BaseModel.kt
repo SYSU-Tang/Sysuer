@@ -672,7 +672,7 @@ abstract class BaseModel(context: Context) {
 	 */
 	suspend fun executeAndWait(request: Request, requestCode: Int): JSONObject =
 		coroutineScope {
-			val pending = async { message.first { (c, _) -> c == requestCode } }
+			val pending = async { message.first { [c, _] -> c == requestCode } }
 			val direct = withContext(Dispatchers.IO) { execute(request, requestCode) }
 			try {
 				direct?.second ?: pending.await().second
@@ -685,7 +685,7 @@ abstract class BaseModel(context: Context) {
 	/** [executeAndWait] 的路径重载，等价于 [execute] 的同名参数形式 */
 	suspend fun executeAndWait(
 		path: String, data: String? = null, type: String? = null, code: Int
-	): JSONObject? = executeAndWait(
+	): JSONObject = executeAndWait(
 			http.generateRequest("https://${authorizationManager.host}/$path", data, type).build(),
 			code
 	)

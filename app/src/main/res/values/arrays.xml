@@ -4,6 +4,16 @@
         <item>@string/dark</item>
         <item>@string/follow_system</item>
     </string-array>
+    <string-array name="theme_color">
+        <item>@string/theme_color_sysu_green</item>
+        <item>@string/theme_color_yixian_red</item>
+        <item>@string/theme_color_kangle_teal</item>
+        <item>@string/theme_color_pearl_blue</item>
+        <item>@string/theme_color_south_gold</item>
+        <item>@string/theme_color_bauhinia_purple</item>
+        <item>@string/theme_color_yunshan_emerald</item>
+        <item>@string/theme_color_indigo_night</item>
+    </string-array>
     <string-array name="ui_style">
         <item>@string/ui_style_auto</item>
         <item>@string/ui_style_material3</item>

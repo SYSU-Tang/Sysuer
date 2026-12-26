@@ -3,13 +3,8 @@ package com.miyuyan.sysuer.academic
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,8 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -113,7 +108,7 @@ fun CourseCompletionRoute(
 			}
 			val rows = mutableStateListOf<RowData>()
 
-			creditString.zip(totalRow).forEach { (key, value) ->
+			creditString.zip(totalRow).forEach { [key, value] ->
 				rows.add(RowData(key, value.toString()))
 			}
 			list.add(
@@ -147,8 +142,9 @@ fun CourseCompletionRoute(
 				if (it == 1) {
 					DesignSearchBar(
 						query = courseName,
-						onQueryChange = { courseName = it },
+						onQueryChange = { name -> courseName = name },
 						placeholder = stringResource(R.string.search_course),
+						modifier = Modifier.padding(bottom = 8.dp),
 					)
 				}
 			},

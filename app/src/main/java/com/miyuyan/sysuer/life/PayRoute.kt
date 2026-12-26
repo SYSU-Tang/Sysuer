@@ -3,18 +3,14 @@ package com.miyuyan.sysuer.life
 import android.os.Environment
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AttachMoney
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
@@ -22,8 +18,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
-import androidx.compose.material3.ExposedDropdownMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -44,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
@@ -339,6 +335,7 @@ fun PayRoute(
 						ExposedDropdownMenuBox(
 								expanded = yearExpanded,
 								onExpandedChange = { it1 -> yearExpanded = it1 }) {
+							var yearAnchor by remember { mutableStateOf(IntRect.Zero) }
 							DesignOutlinedTextField(
 									modifier = Modifier
 										.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
@@ -346,6 +343,7 @@ fun PayRoute(
 												dimensionResource(R.dimen.horizontal_margin),
 												dimensionResource(R.dimen.vertical_margin)
 										)
+										.onAnchorBoundsChanged { yearAnchor = it }
 										.fillMaxWidth(),
 									value = selectedYear,
 									onValueChange = {},
@@ -362,6 +360,7 @@ fun PayRoute(
 							DesignPopupMenu(
 								expanded = yearExpanded,
 								onDismissRequest = { yearExpanded = false },
+								anchorBounds = yearAnchor,
 								items = yearItems.mapIndexed { index, option ->
 									DesignMenuItem(
 										text = option,

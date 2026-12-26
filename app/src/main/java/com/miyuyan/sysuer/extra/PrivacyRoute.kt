@@ -83,7 +83,7 @@ fun PrivacyRoute(
 										Triple(R.string.phone, "tele", R.drawable.phone),
 										Triple(R.string.email, "email", R.drawable.email)
 								)
-							}.forEach { (titleRes, apiKey, iconRes) ->
+							}.forEach { [titleRes, apiKey, iconRes] ->
 								val titleStr = stringResource(titleRes)
 								val valueStr = data.getString(apiKey, "")
 								item {

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -44,14 +44,17 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ChipColors
 import androidx.compose.material3.ChipElevation
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedAssistChip
+import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -66,11 +69,14 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -80,7 +86,8 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -114,7 +121,6 @@ import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.floatingtoolbar.CouiFloatingToolbarItem
 import com.itos.coui.floatingtoolbar.FloatingToolbar as CouiFloatingToolbar
-import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider as CouiDivider
 import com.itos.coui.picker.CouiPickerDefaults
 import com.itos.coui.picker.WheelPicker as CouiWheelPicker
@@ -122,6 +128,8 @@ import com.itos.coui.radiobutton.RadioButton as CouiRadioButton
 import com.itos.coui.segmentbutton.SegmentedControl as CouiSegmentedControl
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.sheet.BottomSheet as CouiBottomSheet
+import com.itos.coui.sheet.CouiSheetButton
+import com.itos.coui.sheet.CouiSheetDefaults
 import com.itos.coui.slider.Slider as CouiSlider
 import com.itos.coui.textfield.CouiTextFieldDefaults
 import com.itos.coui.textfield.UnderlinedTextField as CouiUnderlinedTextField
@@ -130,6 +138,7 @@ import com.miyuyan.preference.WheelPicker as PreferenceWheelPicker
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.view.MenuItem
+import io.github.suqi8.coui.kmp.basic.ChipGroup as SuqiChipGroup
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
@@ -165,6 +174,7 @@ fun DesignOutlinedTextField(
 	suffix: (@Composable () -> Unit)? = null,
 	supportingText: (@Composable () -> Unit)? = null,
 	isError: Boolean = false,
+	@Suppress("DEPRECATION")
 	visualTransformation: VisualTransformation = VisualTransformation.None,
 	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 	keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -243,8 +253,8 @@ fun DesignOutlinedTextField(
 					visualTransformation = visualTransformation,
 					interactionSource = interactionSource,
 					colors = resolvedColors,
-					title = labelText,
-					placeholder = placeholderText ?: labelText,
+					title = null,
+					placeholder = labelText ?: placeholderText,
 					leading = resolvedLeading,
 					trailing = trailingIcon ?: suffix,
 				)
@@ -329,6 +339,7 @@ fun DesignOutlinedTextField(
 	suffix: (@Composable () -> Unit)? = null,
 	supportingText: (@Composable () -> Unit)? = null,
 	isError: Boolean = false,
+	@Suppress("DEPRECATION")
 	visualTransformation: VisualTransformation = VisualTransformation.None,
 	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 	keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -412,6 +423,7 @@ fun DesignTextField(
 	trailingIcon: (@Composable () -> Unit)? = null,
 	supportingText: (@Composable () -> Unit)? = null,
 	isError: Boolean = false,
+	@Suppress("DEPRECATION")
 	visualTransformation: VisualTransformation = VisualTransformation.None,
 	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 	keyboardActions: KeyboardActions = KeyboardActions.Default,
@@ -587,37 +599,56 @@ fun DesignSlider(
 				onValueChangeFinished = { onValueChangeFinished?.invoke() },
 			)
 		} else {
-			Slider(
+			val sliderState = rememberSliderState(
 				value = value,
-				onValueChange = onValueChange,
+				steps = steps,
+				trackRange = valueRange,
+			)
+			LaunchedEffect(value) {
+				if (sliderState.value != value) sliderState.value = value
+			}
+			Slider(
+				state = sliderState,
+				onValueChange = {
+					sliderState.value = it
+					onValueChange(it)
+				},
 				modifier = modifier,
 				enabled = enabled,
-				valueRange = valueRange,
-				steps = steps,
 				onValueChangeFinished = onValueChangeFinished,
 				colors = colors,
 			)
 		}
 
-		else -> Slider(
-			value = value,
-			onValueChange = onValueChange,
-			modifier = modifier,
-			enabled = enabled,
-			valueRange = valueRange,
-			steps = steps,
-			onValueChangeFinished = onValueChangeFinished,
-			colors = colors,
-		)
+		else -> {
+			val sliderState = rememberSliderState(
+				value = value,
+				steps = steps,
+				trackRange = valueRange,
+			)
+			LaunchedEffect(value) {
+				if (sliderState.value != value) sliderState.value = value
+			}
+			Slider(
+				state = sliderState,
+				onValueChange = {
+					sliderState.value = it
+					onValueChange(it)
+				},
+				modifier = modifier,
+				enabled = enabled,
+				onValueChangeFinished = onValueChangeFinished,
+				colors = colors,
+			)
+		}
 	}
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DesignSlider(
 	state: SliderState,
-	onValueChange: (Float) -> Unit = { state.value = it },
 	modifier: Modifier = Modifier,
+	onValueChange: (Float) -> Unit = { state.value = it },
 	enabled: Boolean = true,
 	onValueChangeFinished: (() -> Unit)? = null,
 	colors: SliderColors = SliderDefaults.colors(),
@@ -842,12 +873,22 @@ fun Modifier.bottomSheetVerticalScroll(): Modifier =
 	if (LocalBottomSheetProvidesScroll.current) this
 	else this.verticalScroll(rememberScrollState())
 
+data class DesignSheetAction(
+	val label: String,
+	val onClick: () -> Unit,
+	val enabled: Boolean = true,
+	val isPrimary: Boolean = false,
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DesignBottomSheet(
 	onDismissRequest: () -> Unit,
 	modifier: Modifier = Modifier,
-	sheetState: SheetState = rememberModalBottomSheetState(),
+	title: String? = null,
+	leadingAction: DesignSheetAction? = null,
+	trailingAction: DesignSheetAction? = null,
+	sheetState: SheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden),
 	dragHandle: (@Composable () -> Unit)? = { BottomSheetDefaults.DragHandle() },
 	content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -856,6 +897,13 @@ fun DesignBottomSheet(
 			WindowBottomSheet(
 				show = true,
 				modifier = modifier,
+				title = title,
+				startAction = leadingAction?.let { action ->
+					{ MiuixSheetActionButton(action) }
+				},
+				endAction = trailingAction?.let { action ->
+					{ MiuixSheetActionButton(action) }
+				},
 				onDismissRequest = onDismissRequest,
 			) {
 				CompositionLocalProvider(
@@ -875,6 +923,30 @@ fun DesignBottomSheet(
 				visible = visibleState,
 				modifier = modifier,
 				onDismissRequest = onDismissRequest,
+				colors = CouiSheetDefaults.colors(CouiTheme.isDark),
+				leadingButton = leadingAction?.let { action ->
+					CouiSheetButton(
+						onClick = action.onClick,
+						label = action.label,
+						enabled = action.enabled,
+					)
+				},
+				titleContent = title?.let { t ->
+					{
+						Text(
+							text = t,
+							style = MaterialTheme.typography.titleMedium,
+							color = CouiTheme.colorScheme.onSurface,
+						)
+					}
+				},
+				trailingButton = trailingAction?.let { action ->
+					CouiSheetButton(
+						onClick = action.onClick,
+						label = action.label,
+						enabled = action.enabled,
+					)
+				},
 				showDragHandle = dragHandle != null,
 			) {
 				CompositionLocalProvider(
@@ -895,7 +967,14 @@ fun DesignBottomSheet(
 				modifier = modifier,
 				sheetState = sheetState,
 				dragHandle = dragHandle,
-				content = content,
+				content = {
+					Material3SheetHeader(
+						title = title,
+						leadingAction = leadingAction,
+						trailingAction = trailingAction,
+					)
+					content()
+				},
 			)
 		}
 
@@ -904,14 +983,118 @@ fun DesignBottomSheet(
 			modifier = modifier,
 			sheetState = sheetState,
 			dragHandle = dragHandle,
-			content = content,
+			content = {
+				Material3SheetHeader(
+					title = title,
+					leadingAction = leadingAction,
+					trailingAction = trailingAction,
+				)
+				content()
+			},
 		)
+	}
+}
+
+@Composable
+private fun MiuixSheetActionButton(action: DesignSheetAction) {
+	val color = when {
+		!action.enabled -> MiuixTheme.colorScheme.disabledOnSecondaryVariant
+		action.isPrimary -> MiuixTheme.colorScheme.primary
+		else -> MiuixTheme.colorScheme.onSurface
+	}
+	Box(
+		modifier = Modifier
+			.clip(RoundedCornerShape(10.dp))
+			.clickable(enabled = action.enabled, onClick = action.onClick)
+			.sizeIn(minWidth = 44.dp, minHeight = 40.dp)
+			.padding(horizontal = 10.dp, vertical = 6.dp),
+		contentAlignment = Alignment.Center,
+	) {
+		Text(
+			text = action.label,
+			style = MiuixTheme.textStyles.button,
+			color = color,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+		)
+	}
+}
+
+@Composable
+private fun ColumnScope.Material3SheetHeader(
+	title: String?,
+	leadingAction: DesignSheetAction?,
+	trailingAction: DesignSheetAction?,
+) {
+	if (leadingAction == null && trailingAction == null) {
+		if (title != null) {
+			Text(
+				text = title,
+				style = MaterialTheme.typography.titleMedium,
+				modifier = Modifier
+					.align(Alignment.CenterHorizontally)
+					.padding(bottom = 8.dp),
+			)
+		}
+		return
+	}
+	Box(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = 12.dp, vertical = 4.dp),
+	) {
+		if (leadingAction != null) {
+			TextButton(
+				onClick = leadingAction.onClick,
+				enabled = leadingAction.enabled,
+				modifier = Modifier.align(Alignment.CenterStart),
+			) {
+				Text(
+					text = leadingAction.label,
+					color = if (leadingAction.isPrimary && leadingAction.enabled) {
+						MaterialTheme.colorScheme.primary
+					} else if (leadingAction.enabled) {
+						MaterialTheme.colorScheme.onSurfaceVariant
+					} else {
+						MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+					},
+				)
+			}
+		}
+		if (title != null) {
+			Text(
+				text = title,
+				style = MaterialTheme.typography.titleMedium,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+				modifier = Modifier
+					.align(Alignment.Center)
+					.padding(horizontal = 72.dp),
+			)
+		}
+		if (trailingAction != null) {
+			TextButton(
+				onClick = trailingAction.onClick,
+				enabled = trailingAction.enabled,
+				modifier = Modifier.align(Alignment.CenterEnd),
+			) {
+				Text(
+					text = trailingAction.label,
+					color = if (trailingAction.isPrimary && trailingAction.enabled) {
+						MaterialTheme.colorScheme.primary
+					} else if (trailingAction.enabled) {
+						MaterialTheme.colorScheme.onSurface
+					} else {
+						MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+					},
+				)
+			}
+		}
 	}
 }
 
 // ==================== Buttons ====================
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DesignButton(
 	onClick: () -> Unit,
@@ -971,7 +1154,6 @@ fun DesignButton(
 	}
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DesignFilledTonalButton(
 	onClick: () -> Unit,
@@ -1034,7 +1216,6 @@ fun DesignFilledTonalButton(
 	}
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DesignOutlinedButton(
 	onClick: () -> Unit,
@@ -1096,6 +1277,73 @@ fun DesignOutlinedButton(
 			OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
 		} else {
 			OutlinedButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, elevation = elevation, border = border, contentPadding = contentPadding, content = content)
+		}
+	}
+}
+
+@Composable
+fun DesignTextButton(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	shape: Shape = ButtonDefaults.textShape,
+	shapes: ButtonShapes? = null,
+	colors: ButtonColors = ButtonDefaults.textButtonColors(),
+	contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
+	content: @Composable RowScope.() -> Unit,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			val defaultColors = ButtonDefaults.textButtonColors()
+			val isCustom = colors.contentColor != defaultColors.contentColor && colors.contentColor != Color.Unspecified
+			val contentColor = if (isCustom) colors.contentColor else MiuixTheme.colorScheme.primary
+			MiuixButton(
+				onClick = onClick,
+				modifier = modifier,
+				enabled = enabled,
+				colors = MiuixButtonDefaults.buttonColors(
+					color = Color.Transparent,
+					contentColor = contentColor,
+				),
+				insideMargin = contentPadding,
+				content = {
+					CompositionLocalProvider(
+						LocalContentColor provides if (enabled) contentColor else MiuixTheme.colorScheme.disabledOnSurface,
+					) {
+						content()
+					}
+				},
+			)
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val defaultColors = ButtonDefaults.textButtonColors()
+			val isCustom = colors.contentColor != defaultColors.contentColor && colors.contentColor != Color.Unspecified
+			val contentColor = if (isCustom) colors.contentColor else CouiTheme.colorScheme.accentOnSurface
+			CouiButton(
+				onClick = onClick,
+				modifier = modifier,
+				enabled = enabled,
+				style = CouiButtonStyle.Transparent,
+				contentPadding = contentPadding,
+				content = {
+					CompositionLocalProvider(
+						LocalContentColor provides if (enabled) contentColor else CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+					) {
+						content()
+					}
+				},
+			)
+		} else if (shapes != null) {
+			TextButton(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, contentPadding = contentPadding, content = content)
+		} else {
+			TextButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, contentPadding = contentPadding, content = content)
+		}
+
+		else -> if (shapes != null) {
+			TextButton(onClick = onClick, modifier = modifier, enabled = enabled, shapes = shapes, colors = colors, contentPadding = contentPadding, content = content)
+		} else {
+			TextButton(onClick = onClick, modifier = modifier, enabled = enabled, shape = shape, colors = colors, contentPadding = contentPadding, content = content)
 		}
 	}
 }
@@ -1224,6 +1472,169 @@ fun DesignAssistChip(
 	}
 }
 
+@Composable
+fun DesignElevatedFilterChip(
+	selected: Boolean,
+	onClick: () -> Unit,
+	label: @Composable () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	leadingIcon: (@Composable () -> Unit)? = null,
+	trailingIcon: (@Composable () -> Unit)? = null,
+	shape: Shape = FilterChipDefaults.shape,
+	colors: SelectableChipColors = FilterChipDefaults.elevatedFilterChipColors(),
+	elevation: SelectableChipElevation? = FilterChipDefaults.elevatedFilterChipElevation(),
+	border: BorderStroke? = null,
+	contentPadding: PaddingValues = FilterChipDefaults.ContentPadding,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX, UiStyle.COUI -> DesignFilterChip(
+			selected = selected,
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+		)
+
+		else -> ElevatedFilterChip(
+			selected = selected,
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			shape = shape,
+			colors = colors,
+			elevation = elevation,
+			border = border,
+			contentPadding = contentPadding,
+		)
+	}
+}
+
+@Composable
+fun DesignElevatedAssistChip(
+	onClick: () -> Unit,
+	label: @Composable () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	leadingIcon: (@Composable () -> Unit)? = null,
+	trailingIcon: (@Composable () -> Unit)? = null,
+	shape: Shape = AssistChipDefaults.shape,
+	colors: ChipColors = AssistChipDefaults.elevatedAssistChipColors(),
+	elevation: ChipElevation? = AssistChipDefaults.elevatedAssistChipElevation(),
+	border: BorderStroke? = null,
+	contentPadding: PaddingValues = AssistChipDefaults.ContentPadding,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX, UiStyle.COUI -> DesignAssistChip(
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+		)
+
+		else -> ElevatedAssistChip(
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			shape = shape,
+			colors = colors,
+			elevation = elevation,
+			border = border,
+			contentPadding = contentPadding,
+		)
+	}
+}
+
+@Composable
+fun DesignInputChip(
+	selected: Boolean,
+	onClick: () -> Unit,
+	label: @Composable () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	leadingIcon: (@Composable () -> Unit)? = null,
+	avatar: (@Composable () -> Unit)? = null,
+	trailingIcon: (@Composable () -> Unit)? = null,
+	shape: Shape = InputChipDefaults.shape,
+	colors: SelectableChipColors = InputChipDefaults.inputChipColors(),
+	elevation: SelectableChipElevation? = InputChipDefaults.inputChipElevation(),
+	border: BorderStroke? = InputChipDefaults.inputChipBorder(enabled, selected),
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX, UiStyle.COUI -> DesignFilterChip(
+			selected = selected,
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon ?: avatar,
+			trailingIcon = trailingIcon,
+		)
+
+		else -> InputChip(
+			selected = selected,
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = leadingIcon,
+			avatar = avatar,
+			trailingIcon = trailingIcon,
+			shape = shape,
+			colors = colors,
+			elevation = elevation,
+			border = border,
+		)
+	}
+}
+
+@Composable
+fun DesignSuggestionChip(
+	onClick: () -> Unit,
+	label: @Composable () -> Unit,
+	modifier: Modifier = Modifier,
+	enabled: Boolean = true,
+	icon: (@Composable () -> Unit)? = null,
+	shape: Shape = SuggestionChipDefaults.shape,
+	colors: ChipColors = SuggestionChipDefaults.suggestionChipColors(),
+	elevation: ChipElevation? = SuggestionChipDefaults.suggestionChipElevation(),
+	border: BorderStroke? = SuggestionChipDefaults.suggestionChipBorder(enabled),
+	contentPadding: PaddingValues = SuggestionChipDefaults.ContentPadding,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX, UiStyle.COUI -> DesignAssistChip(
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			leadingIcon = icon,
+		)
+
+		else -> SuggestionChip(
+			onClick = onClick,
+			label = label,
+			modifier = modifier,
+			enabled = enabled,
+			icon = icon,
+			shape = shape,
+			colors = colors,
+			elevation = elevation,
+			border = border,
+			contentPadding = contentPadding,
+		)
+	}
+}
+
 // ==================== FloatingToolbar ====================
 
 /**
@@ -1232,7 +1643,6 @@ fun DesignAssistChip(
  * - Miuix：使用圆角胶囊悬浮栏，带细边与阴影，窄屏支持横向滚动。
  * - COUI (API 31+)：使用 [CouiCapsuleShape] 胶囊悬浮栏与 [couiButtonFeedback] 触感反馈。
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DesignFloatingToolbar(
 	actions: List<MenuItem>,
@@ -1378,7 +1788,7 @@ fun DesignFloatingToolbar(
 @Composable
 fun DesignFloatingToolbarHost(
 	actions: List<MenuItem>,
-	toolbarModifier: Modifier = Modifier,
+	modifier: Modifier = Modifier,
 	content: @Composable () -> Unit,
 ) {
 	if (LocalUiStyle.current == UiStyle.COUI && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -1393,7 +1803,7 @@ fun DesignFloatingToolbarHost(
 			}
 			DesignFloatingToolbar(
 				actions = actions,
-				modifier = toolbarModifier.align(Alignment.BottomCenter),
+				modifier = modifier.align(Alignment.BottomCenter),
 				backdrop = toolbarBackdrop,
 			)
 		}
@@ -1402,13 +1812,12 @@ fun DesignFloatingToolbarHost(
 			content()
 			DesignFloatingToolbar(
 				actions = actions,
-				modifier = toolbarModifier.align(Alignment.BottomCenter),
+				modifier = modifier.align(Alignment.BottomCenter),
 			)
 		}
 	}
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MaterialFloatingToolbar(
 	actions: List<MenuItem>,
@@ -1578,7 +1987,7 @@ fun DesignSegmentedActionRow(
 				modifier = modifier
 					.then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
 					.clip(RoundedCornerShape(10.dp))
-					.background(MiuixTheme.colorScheme.secondaryContainer)
+					.background(MiuixTheme.colorScheme.surfaceContainerHigh)
 					.height(IntrinsicSize.Min),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
@@ -1587,7 +1996,8 @@ fun DesignSegmentedActionRow(
 						MiuixVerticalDivider(
 							modifier = Modifier
 								.fillMaxHeight()
-								.padding(vertical = 6.dp),
+								.padding(vertical = 7.dp),
+							thickness = 0.5.dp,
 						)
 					}
 					Box(
@@ -1598,9 +2008,9 @@ fun DesignSegmentedActionRow(
 					) {
 						CompositionLocalProvider(
 							LocalContentColor provides if (action.enabled) {
-								MiuixTheme.colorScheme.onSecondaryContainer
+								MiuixTheme.colorScheme.onSurface
 							} else {
-								MiuixTheme.colorScheme.disabledOnSecondaryVariant
+								MiuixTheme.colorScheme.disabledOnSurface
 							}
 						) {
 							action.content()
@@ -1612,11 +2022,12 @@ fun DesignSegmentedActionRow(
 
 		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			val dark = CouiTheme.isDark
+			val pillBg = if (dark) Color(0x1FFFFFFF) else Color(0x0D000000)
 			Row(
 				modifier = modifier
 					.then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
 					.clip(CouiCapsuleShape)
-					.background(CouiTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+					.background(pillBg)
 					.height(IntrinsicSize.Min),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
@@ -1626,8 +2037,8 @@ fun DesignSegmentedActionRow(
 							modifier = Modifier
 								.fillMaxHeight()
 								.padding(vertical = 8.dp)
-								.width(1.dp)
-								.background(CouiTheme.colorScheme.outlineVariant)
+								.width(0.5.dp)
+								.background(CouiTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 						)
 					}
 					val interactionSource = remember { MutableInteractionSource() }
@@ -1647,7 +2058,7 @@ fun DesignSegmentedActionRow(
 							LocalContentColor provides if (action.enabled) {
 								CouiTheme.colorScheme.onSurface
 							} else {
-								CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+								CouiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
 							}
 						) {
 							action.content()
@@ -1696,6 +2107,81 @@ internal fun estimateSegmentTabWidth(labels: List<String>, horizontalPadding: Dp
 		label.sumOf { ch -> if (ch.code > 0xFF) 15 else 9 }
 	} ?: 30
 	return (maxTextDp.dp + horizontalPadding).coerceIn(50.dp, 150.dp)
+}
+
+// ==================== ChipGroup ====================
+
+/**
+ * 主题化 Chip 容器，用于接收任意 Chip 子项（[DesignFilterChip]、[com.miyuyan.sysuer.view.SingleSelectChipDropdown]、
+ * [com.miyuyan.sysuer.view.InputDialogChip]、[DesignAssistChip] 等）：
+ * - COUI (API 31+)：使用 `io.github.suqi8.coui.kmp.basic.ChipGroup`（自带弹性排版动画与折叠能力）。
+ * - Material 3（及 COUI API < 31 回退）：使用 [FlowRow]（默认纵向 `0.dp`）。
+ * - Miuix：因 `miuix 0.9.5-rc06` 无内置 ChipGroup，使用 `8.dp` 间距的 [FlowRow] 适配。
+ */
+@Composable
+fun DesignChipGroup(
+	modifier: Modifier = Modifier,
+	horizontalSpacing: Dp = 8.dp,
+	verticalSpacing: Dp = if (LocalUiStyle.current == UiStyle.MATERIAL3) 0.dp else 8.dp,
+	singleLine: Boolean = false,
+	collapsable: Boolean = false,
+	content: @Composable () -> Unit,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			SuqiChipGroup(
+				modifier = modifier,
+				singleLine = singleLine,
+				collapsable = collapsable,
+				horizontalSpacing = horizontalSpacing,
+				verticalSpacing = verticalSpacing,
+				content = content,
+			)
+		} else {
+			FlowChipGroupLayout(
+				modifier = modifier,
+				horizontalSpacing = horizontalSpacing,
+				verticalSpacing = verticalSpacing,
+				singleLine = singleLine,
+				content = content,
+			)
+		}
+
+		else -> FlowChipGroupLayout(
+			modifier = modifier,
+			horizontalSpacing = horizontalSpacing,
+			verticalSpacing = verticalSpacing,
+			singleLine = singleLine,
+			content = content,
+		)
+	}
+}
+
+@Composable
+private fun FlowChipGroupLayout(
+	modifier: Modifier,
+	horizontalSpacing: Dp,
+	verticalSpacing: Dp,
+	singleLine: Boolean,
+	content: @Composable () -> Unit,
+) {
+	if (singleLine) {
+		Row(
+			modifier = modifier.horizontalScroll(rememberScrollState()),
+			horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			content()
+		}
+	} else {
+		FlowRow(
+			modifier = modifier,
+			horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+			verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+		) {
+			content()
+		}
+	}
 }
 
 

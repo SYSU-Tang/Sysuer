@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
+import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.SectionData
 import kotlinx.coroutines.launch
@@ -22,15 +23,22 @@ class MajorInfoViewModel(application: Application) : AndroidViewModel(applicatio
 	val majorList: SnapshotStateMap<Int, SnapshotStateList<SectionData>> = _majorList
 	private val pages = mutableMapOf<Int, Int>()
 	private val totals = mutableMapOf<Int, Int>()
+	private val categoriesGuard = LoadGuard<Unit>()
+	private val tabInitialGuards = mutableMapOf<Int, LoadGuard<Unit>>()
 	
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.getInteger("code") == 200 && response.get("data") != null) {
 					when (code) {
-						0 -> _categories.addAll(response.getJSONArray("data").filterIsInstance<JSONObject>())
+						0 -> {
+							categoriesGuard.markLoaded(Unit)
+							_categories.clear()
+							_categories.addAll(response.getJSONArray("data").filterIsInstance<JSONObject>())
+						}
 						else -> {
 							val tabIndex = code - 1
+							tabInitialGuards.getOrPut(tabIndex) { LoadGuard() }.markLoaded(Unit)
 							val data = response.getJSONObject("data")
 							totals[tabIndex] = data.getInteger("total")
 							println("code $code")
@@ -44,16 +52,26 @@ class MajorInfoViewModel(application: Application) : AndroidViewModel(applicatio
 							}
 						}
 					}
+				} else {
+					if (code == 0) categoriesGuard.markFailed(Unit)
+					else {
+						val tabIndex = code - 1
+						tabInitialGuards[tabIndex]?.markFailed(Unit)
+						if (pages[tabIndex] == 1 && totals[tabIndex] == null) pages.remove(tabIndex)
+					}
 				}
 			}
 		}
 	}
 	
-	fun fetchCategories() {
+	fun fetchCategories(force: Boolean = false) {
+		if (!categoriesGuard.tryStart(Unit, force)) return
 		model.enqueue("jwxt/base-info/codedata/findcodedataNames?datableNumber=135", 0)
 	}
 	
 	fun fetchMajorList(tabIndex: Int) {
+		val currentPage = pages[tabIndex] ?: 0
+		if (currentPage == 0 && !tabInitialGuards.getOrPut(tabIndex) { LoadGuard() }.tryStart(Unit)) return
 		if (hasMore(tabIndex)) {
 			println("category: ${_categories[tabIndex]}")
 			val categoryCode = _categories.getOrNull(tabIndex)?.getString("dataNumber") ?: return

@@ -1,16 +1,9 @@
 package com.miyuyan.preference
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
-import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -49,28 +42,18 @@ fun SliderPreference(
 	onValueChangeFinished: (() -> Unit)? = null,
 	state: SliderState,
 ) {
-	Preference(
-			onClick = null,
-			title = title,
-			enabled = enabled,
-			modifier = modifier,
-			icon = icon,
-			trailing = {
-				Text(
-						valueText ?: state.value.sliderText(),
-						style = MaterialTheme.typography.labelMedium,
-						color = MaterialTheme.colorScheme.onSurfaceVariant,
-				)
-			},
-			content = {
-				LocalPreferenceStyleRenderer.current.SliderControl(
-					state = state,
-					onValueChange = onValueChange,
-					onValueChangeFinished = onValueChangeFinished,
-					enabled = enabled,
-					modifier = Modifier.fillMaxWidth(),
-				)
-			})
+	LocalPreferenceStyleRenderer.current.SliderPreferenceItem(
+		modifier = modifier,
+		index = LocalPreferenceIndex.current,
+		count = LocalPreferenceCount.current,
+		title = title,
+		state = state,
+		onValueChange = onValueChange,
+		onValueChangeFinished = onValueChangeFinished,
+		enabled = enabled,
+		icon = icon,
+		valueText = valueText ?: state.value.sliderText(),
+	)
 }
 
 /**

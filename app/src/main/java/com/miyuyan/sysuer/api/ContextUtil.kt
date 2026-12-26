@@ -137,7 +137,7 @@ class ContextUtil(val context: Context) {
 	 */
 	fun loginForUrl(service: String, host: String, captcha: String?, afterLogin: Runnable?) {
 		coroutineScope.launch {
-			val (username, password) = accountManager.getActiveAccount(host)
+			val [username, password] = accountManager.getActiveAccount(host)
 			if (username.isNotEmpty() && password.isNotEmpty() && service.isNotEmpty()) performLogin(
 					service, host, username, password, captcha, afterLogin
 			)
@@ -274,7 +274,7 @@ class ContextUtil(val context: Context) {
 					}
 				}.setNegativeButton(R.string.cancel, null).create().also { dialog = it }
 			coroutineScope.launch {
-				val (username, password) = accountManager.getActiveAccount(host)
+				val [username, password] = accountManager.getActiveAccount(host)
 				if (username.isNotEmpty() && password.isNotEmpty()) {
 					binding.password.edit.setText(password)
 					binding.username.edit.setText(username)

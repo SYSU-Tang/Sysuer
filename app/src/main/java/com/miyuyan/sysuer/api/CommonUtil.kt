@@ -26,14 +26,14 @@ object CommonUtil {
 	}
 	@JvmStatic fun extractValue(context: Context, data: JSONObject, names: IntArray, keys: Array<String?>, defaultValue: String = ""): SnapshotStateList<RowData> {
 		val values = mutableStateListOf<RowData>()
-		names.zip(keys).forEach { (name, key) -> values.add(RowData(context.getString(name),  data.getString(key, defaultValue)))
+		names.zip(keys).forEach { [name, key] -> values.add(RowData(context.getString(name),  data.getString(key, defaultValue)))
 		}
 		return values
 	}
 	
 	@JvmStatic fun extractValue(data: JSONObject, names: Array<String>, keys: Array<String>): SnapshotStateList<RowData> {
 		val values = mutableStateListOf<RowData>()
-		names.zip(keys).forEach { (name, key) -> values.add(RowData(name, data.getString(key)))
+		names.zip(keys).forEach { [name, key] -> values.add(RowData(name, data.getString(key)))
 		}
 		return values
 	}

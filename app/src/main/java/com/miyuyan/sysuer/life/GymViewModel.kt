@@ -13,6 +13,7 @@ import com.alibaba.fastjson2.JSONArray
 import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
+import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.GymModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,6 +117,13 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	private var hash: String = ""
 	private var userId: String? = null
 	private var type: String? = null
+	private val slotsGuard = LoadGuard<Pair<String, Int>>()
+	private var pendingSlotsKey: Pair<String, Int>? = null
+	private val reservationsGuard = LoadGuard<Pair<Long, Long>>()
+	private var pendingReservationsKey: Pair<Long, Long>? = null
+	private val ordersGuard = LoadGuard<Pair<Long, Long>>()
+	private var pendingOrdersKey: Pair<Long, Long>? = null
+	private val accountGuard = LoadGuard<Unit>()
 
 	/** 已选项的价格与说明；未选或当前身份无学生价时返回 null */
 	fun selectionSummary(): Pair<String, Int>? {
@@ -133,7 +141,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 		if (!selected.add(index)) selected.remove(index)
 	}
 
-	fun loadSlots(id: String, dateIndex: Int) {
+	fun loadSlots(id: String, dateIndex: Int, force: Boolean = false) {
+		val key = id to dateIndex
+		if (!slotsGuard.tryStart(key, force)) return
+		pendingSlotsKey = key
 		if (venueTypeId != id) {
 			fees.clear()
 			slots.clear()
@@ -147,7 +158,6 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 		selected.clear()
 		_detailState.value = UiState.Loading
 		val date = dateAt(dateIndex)
-//		println("api/venue/available-slots/range?venueTypeId=$id&start=$date&end=$date")
 		model.enqueue("api/venue/available-slots/range?venueTypeId=$id&start=$date&end=$date", Code.SLOTS)
 	}
 
@@ -258,7 +268,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 		_reservationFromTo.value = from to to
 	}
 
-	fun fetchReservations(from: Long, to: Long) {
+	fun fetchReservations(from: Long, to: Long, force: Boolean = false) {
+		val key = from to to
+		if (!reservationsGuard.tryStart(key, force)) return
+		pendingReservationsKey = key
 		_reservationState.value = UiState.Loading
 		model.enqueue(
 			"api/BookingRequestVenue?all=false&startDate=${DateTimeManager.toDateString(from)}" +
@@ -280,7 +293,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 				response.use {
 					if (it.isSuccessful) {
 						val [from, to] = _reservationFromTo.value
-						fetchReservations(from, to)
+						fetchReservations(from, to, force = true)
 					}
 				}
 			}
@@ -311,10 +324,24 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 		orders.clear()
 		total = -1
 		page = 0
+		ordersGuard.invalidate()
 		fetchOrders(from, to)
 	}
 
+	/** 仅在首次进入或日期区间未加载时发起第 1 页请求，避免切回 Tab 时误触发分页 */
+	fun ensureOrdersLoaded(from: Long, to: Long) {
+		val key = from to to
+		if (page > 0 || !ordersGuard.tryStart(key)) return
+		pendingOrdersKey = key
+		_orderState.value = UiState.Loading
+		model.enqueue(
+			"api/transaction/Me?StartDate=${DateTimeManager.toDateString(from)}" +
+					"&EndDate=${DateTimeManager.toDateString(to)}&Page=${++page}&PageSize=10", Code.ORDERS
+		)
+	}
+
 	fun fetchOrders(from: Long, to: Long) {
+		pendingOrdersKey = from to to
 		if (page == 0) _orderState.value = UiState.Loading
 		model.enqueue(
 			"api/transaction/Me?StartDate=${DateTimeManager.toDateString(from)}" +
@@ -334,7 +361,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	private val _accountState = MutableStateFlow(UiState.Unstarted)
 	val accountState: StateFlow<UiState> = _accountState.asStateFlow()
 
-	fun loadAccount() {
+	fun loadAccount(force: Boolean = false) {
+		if (!accountGuard.tryStart(Unit, force)) return
 		_accountState.value = UiState.Loading
 		model.enqueue("api/Credit/Me", Code.CREDIT)
 	}
@@ -385,6 +413,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 					}
 
 					Code.RESERVATIONS -> {
+						pendingReservationsKey?.let { reservationsGuard.markLoaded(it) }
 						reservations.clear()
 						response.getJSONArray("data")?.forEach {
 							reservations.add(it as JSONObject)
@@ -394,6 +423,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 					}
 
 					Code.ORDERS -> {
+						pendingOrdersKey?.let { ordersGuard.markLoaded(it) }
 						response.getJSONArray("Transactions")?.forEach {
 							orders.add(it as JSONObject)
 						}
@@ -404,6 +434,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 					}
 
 					Code.CREDIT -> {
+						accountGuard.markLoaded(Unit)
 						_account.value = response
 						_accountState.value = UiState.Content
 						model.enqueue("api/swimmer/me", Code.SWIMMER_ACCOUNT)
@@ -464,6 +495,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 				repeat(columns - slots.size % columns) { slots.add(JSONObject.of("Type", 3)) }
 			}
 		}
+		pendingSlotsKey?.let { slotsGuard.markLoaded(it) }
 		hash = md5("$response")
 		_columnCount.value = if (columns > 0) columns else 0
 		availableCapacity[_position.value] = capacity

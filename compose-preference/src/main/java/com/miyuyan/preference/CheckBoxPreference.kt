@@ -1,6 +1,5 @@
 package com.miyuyan.preference
 
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,22 +33,18 @@ fun CheckBoxPreference(
 	trailingIcon: Int? = null,
 	summary: String? = null,
 ) {
-	Preference(
-		onClick = { onCheckedChange(!checked) },
-		title = title,
+	LocalPreferenceStyleRenderer.current.CheckBoxPreferenceItem(
 		modifier = modifier,
+		index = LocalPreferenceIndex.current,
+		count = LocalPreferenceCount.current,
+		title = title,
+		checked = checked,
+		onCheckedChange = onCheckedChange,
 		enabled = enabled,
-		summary = summary,
-		icon = {
-			LocalPreferenceStyleRenderer.current.CheckBoxControl(
-				checked = checked,
-				onCheckedChange = onCheckedChange,
-				enabled = enabled,
-			)
-		},
 		trailing = if (trailingIcon != null) {
 			{ Icon(painter = painterResource(trailingIcon), contentDescription = null) }
 		} else null,
+		summary = summary,
 	)
 }
 

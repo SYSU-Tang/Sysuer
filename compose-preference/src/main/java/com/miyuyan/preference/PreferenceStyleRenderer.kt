@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -61,6 +62,26 @@ import kotlin.math.roundToInt
 interface PreferenceStyleRenderer {
 	fun screenHorizontalPadding(): Dp = 16.dp
 
+	/** ChipGroup（如 [FilterPreference]）的纵向间距；M3 默认 0.dp，其他风格可覆写。 */
+	fun chipGroupVerticalSpacing(): Dp = 0.dp
+
+	/** ChipGroup 容器；M3 默认使用 [FlowRow]，宿主可覆写为各主题原生 ChipGroup。 */
+	@Composable
+	fun ChipGroupContainer(
+		modifier: Modifier,
+		horizontalSpacing: Dp,
+		verticalSpacing: Dp,
+		content: @Composable () -> Unit,
+	) {
+		FlowRow(
+			modifier = modifier,
+			horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+			verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+		) {
+			content()
+		}
+	}
+
 	@Composable
 	fun CategoryHeader(
 		title: String,
@@ -72,6 +93,154 @@ interface PreferenceStyleRenderer {
 		modifier: Modifier,
 		content: @Composable ColumnScope.() -> Unit,
 	)
+
+	@Composable
+	fun CategorySection(
+		title: String?,
+		modifier: Modifier,
+		content: @Composable ColumnScope.() -> Unit,
+	) {
+		Column(modifier = modifier.fillMaxWidth()) {
+			if (title != null) {
+				CategoryHeader(title = title, modifier = Modifier)
+			}
+			CategoryContainer(modifier = Modifier, content = content)
+		}
+	}
+
+	@Composable
+	fun SwitchPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		checked: Boolean,
+		onCheckedChange: (Boolean) -> Unit,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
+		ItemContainer(
+			modifier = modifier,
+			index = index,
+			count = count,
+			onClick = { onCheckedChange(!checked) },
+			title = title,
+			enabled = enabled,
+			icon = icon,
+			trailing = {
+				SwitchControl(
+					checked = checked,
+					onCheckedChange = onCheckedChange,
+					enabled = enabled,
+				)
+			},
+			summary = summary,
+			titleModifier = Modifier,
+			content = null,
+		)
+	}
+
+	@Composable
+	fun CheckBoxPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		checked: Boolean,
+		onCheckedChange: (Boolean) -> Unit,
+		enabled: Boolean,
+		trailing: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
+		ItemContainer(
+			modifier = modifier,
+			index = index,
+			count = count,
+			onClick = { onCheckedChange(!checked) },
+			title = title,
+			enabled = enabled,
+			icon = {
+				CheckBoxControl(
+					checked = checked,
+					onCheckedChange = onCheckedChange,
+					enabled = enabled,
+				)
+			},
+			trailing = trailing,
+			summary = summary,
+			titleModifier = Modifier,
+			content = null,
+		)
+	}
+
+	@Composable
+	fun JumpPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		onClick: (() -> Unit)?,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
+		ItemContainer(
+			modifier = modifier,
+			index = index,
+			count = count,
+			onClick = onClick,
+			title = title,
+			enabled = enabled,
+			icon = icon,
+			trailing = { JumpTrailingIcon() },
+			summary = summary,
+			titleModifier = Modifier,
+			content = null,
+		)
+	}
+
+	@Composable
+	fun SliderPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		state: SliderState,
+		onValueChange: (Float) -> Unit,
+		onValueChangeFinished: (() -> Unit)?,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		valueText: String,
+	) {
+		ItemContainer(
+			modifier = modifier,
+			index = index,
+			count = count,
+			onClick = null,
+			title = title,
+			enabled = enabled,
+			icon = icon,
+			trailing = {
+				Text(
+					valueText,
+					style = MaterialTheme.typography.labelMedium,
+					color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+			},
+			summary = null,
+			titleModifier = Modifier,
+			content = {
+				SliderControl(
+					state = state,
+					onValueChange = onValueChange,
+					onValueChangeFinished = onValueChangeFinished,
+					enabled = enabled,
+					modifier = Modifier.fillMaxWidth(),
+				)
+			},
+		)
+	}
 
 	@Composable
 	fun ItemContainer(

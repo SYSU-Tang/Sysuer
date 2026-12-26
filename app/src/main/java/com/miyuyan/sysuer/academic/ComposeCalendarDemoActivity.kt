@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -27,7 +26,9 @@ import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -208,14 +209,16 @@ fun ComposeCalendarDemoScreen() {
 					IconButton(onClick = { state.scrollToCurrent() }) {
 						Icon(Icons.Rounded.DateRange, contentDescription = "回到今天")
 					}
-					Box {
+					var selectMenuAnchor by remember { mutableStateOf(IntRect.Zero) }
+					Box(modifier = Modifier.onAnchorBoundsChanged { selectMenuAnchor = it }) {
 						IconButton(onClick = { showSelectMenu = true }) {
 							Icon(Icons.Rounded.MoreVert, contentDescription = "选择模式")
 						}
 						DesignPopupMenu(
 							expanded = showSelectMenu,
 							onDismissRequest = { showSelectMenu = false },
-							items = selectModeOptions.map { (mode, label) ->
+							anchorBounds = selectMenuAnchor,
+							items = selectModeOptions.map { [mode, label] ->
 								DesignMenuItem(
 									text = label,
 									selected = selectMode == mode,

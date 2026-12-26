@@ -39,7 +39,7 @@ class SchoolBusViewModel(application: Application) : AndroidViewModel(applicatio
 
 	init {
 		viewModelScope.launch {
-			portalModel.message.collect { (code, response) ->
+			portalModel.message.collect { [code, response] ->
 				if (code == 0) {
 					if (response.getJSONObject("meta").getInteger("statusCode") == 200) {
 						data = response.getJSONObject("data")

@@ -104,7 +104,7 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, data) ->
+			model.message.collect { [code, data] ->
 				when (code) {
 					0, 1, 6 -> {
 						// 站点无数据时返回单个 <tr class='empty'>（“没有查询到您需要的记录。”），
@@ -515,7 +515,7 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 		title: String?, keys: List<String?>, values: List<String?>
 	): SectionData {
 		val rows = mutableStateListOf<RowData>()
-		keys.zip(values).forEach { (k, v) -> rows.add(RowData(k, v)) }
+		keys.zip(values).forEach { [k, v] -> rows.add(RowData(k, v)) }
 		return SectionData(title = title, rows = rows)
 	}
 

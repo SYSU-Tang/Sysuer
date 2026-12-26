@@ -12,7 +12,6 @@ import android.view.MotionEvent
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.JsResult
-import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -25,11 +24,9 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,9 +34,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -51,7 +46,9 @@ import androidx.compose.material.icons.rounded.MoreVert
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,11 +70,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
@@ -119,6 +114,7 @@ import com.miyuyan.sysuer.theme.design.DesignTextField
 import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignTextButton
 
 /** 网页长按命中的链接或图片 */
 data class WebViewHitTest(val x: Float, val y: Float, val url: String, val isImage: Boolean)
@@ -482,7 +478,7 @@ class BrowserState(
 
 	/** 确认下载弹窗：教务域名带 Cookie 与 Referer 下载 */
 	fun confirmDownload() {
-		downloadRequest?.let { (link, path) ->
+		downloadRequest?.let { [link, path] ->
 			if (link.toHttpUrlOrNull()?.host == "jwxt.sysu.edu.cn") {
 				downloadFile(
 						context,
@@ -651,13 +647,14 @@ fun BrowserRoute(
 	) {
 		Column(modifier = Modifier.fillMaxSize()) {
 			// 网页
+			var webViewAnchor by remember { mutableStateOf(IntRect.Zero) }
 			Box(
 					modifier = Modifier
 						.weight(1f)
 						.fillMaxWidth()
+						.onAnchorBoundsChanged { webViewAnchor = it }
 			) {
 				AndroidView(factory = { state.webView }, modifier = Modifier.fillMaxSize())
-				val density = LocalDensity.current
 				state.hitTest?.let { hit ->
 					val openLabel = stringResource(R.string.open_in_browser)
 					val copyLabel = stringResource(R.string.copy)
@@ -694,9 +691,12 @@ fun BrowserRoute(
 							}
 						)
 					}
+					val pressX = (webViewAnchor.left + hit.x).toInt()
+					val pressY = (webViewAnchor.top + hit.y).toInt()
 					DesignPopupMenu(
 						expanded = true,
 						onDismissRequest = { state.hitTest = null },
+						anchorBounds = IntRect(pressX, pressY, pressX, pressY),
 						items = menuItems,
 					)
 				}
@@ -757,7 +757,7 @@ fun BrowserRoute(
 	}
 
 	// JS alert / confirm 对话框
-	state.jsDialog?.let { (message, result) ->
+	state.jsDialog?.let { [message, result] ->
 		DesignAlertDialog(
 			title = stringResource(R.string.notice),
 			onDismissRequest = {
@@ -772,7 +772,7 @@ fun BrowserRoute(
 		) { Text(message) }
 	}
 	// 下载确认对话框
-	state.downloadRequest?.let { (link, path) ->
+	state.downloadRequest?.let { [link, path] ->
 		DesignAlertDialog(
 			title = stringResource(R.string.download),
 			onDismissRequest = { state.downloadRequest = null },
@@ -1072,7 +1072,7 @@ fun BrowserRoute(
 						.bottomSheetVerticalScroll()
 			) {
 				PreferenceCategory {
-					themes.forEachIndexed { _, (titleRes, iconRes, value) ->
+					themes.forEachIndexed { _, [titleRes, iconRes, value] ->
 						item {
 							Preference(
 									onClick = {
@@ -1234,13 +1234,13 @@ fun BrowserRoute(
 						modifier = Modifier.weight(1f)
 				)
 //				Row {
-				TextButton(
+				DesignTextButton(
 						onClick = {
 							showJsSheet = false
 							backStack.add(JsList(autoAdd = true))
 						}, shapes = ButtonDefaults.shapes()
 				) { Text(stringResource(R.string.add)) }
-				TextButton(
+				DesignTextButton(
 						onClick = {
 							showJsSheet = false
 							backStack.add(JsList())
@@ -1281,7 +1281,8 @@ fun BrowserRoute(
 										)
 									},
 									trailing = {
-										Box {
+										var scriptMenuAnchor by remember { mutableStateOf(IntRect.Zero) }
+										Box(modifier = Modifier.onAnchorBoundsChanged { scriptMenuAnchor = it }) {
 											IconButton(onClick = { menuScript = item }) {
 												Icon(
 														Icons.Rounded.MoreVert,
@@ -1299,6 +1300,7 @@ fun BrowserRoute(
 											DesignPopupMenu(
 												expanded = menuScript == item,
 												onDismissRequest = { menuScript = null },
+												anchorBounds = scriptMenuAnchor,
 												items = buildList {
 													commands.forEach { commandName ->
 														add(

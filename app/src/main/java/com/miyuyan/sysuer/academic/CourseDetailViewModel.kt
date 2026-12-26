@@ -39,12 +39,13 @@ class CourseDetailViewModel(application: Application) : AndroidViewModel(applica
 	val toastEvent: SharedFlow<String> = _toastEvent.asSharedFlow()
 	private var outlineLoaded = false
 	private var outline2Loaded = false
+	private var loadedKey: Pair<String?, String?>? = null
 	private var outlineInfo: JSONObject? = null
 	private var outline2Data: JSONObject? = null
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 //			println("code: $code response: $response")
 				if (response.getInteger("code") == 200) {
 					val data = response.getJSONObject("data")
@@ -60,7 +61,10 @@ class CourseDetailViewModel(application: Application) : AndroidViewModel(applica
 		}
 	}
 
-	fun initFromIntent(classNum: String?, courseId: String?) {
+	fun initFromIntent(classNum: String?, courseId: String?, force: Boolean = false) {
+		val key = classNum to courseId
+		if (!force && loadedKey == key && (outlineLoaded || outline2Loaded)) return
+		loadedKey = key
 		outlineLoaded = false
 		outline2Loaded = false
 		outlineInfo = null
@@ -214,7 +218,7 @@ class CourseDetailViewModel(application: Application) : AndroidViewModel(applica
 		)
 		val names = app.resources.getStringArray(R.array.course_outline)
 		val detailRows = mutableStateListOf<RowData>()
-		infoKeys.zip(names).forEachIndexed { index, (key, name) ->
+		infoKeys.zip(names).forEachIndexed { index, [key, name] ->
 			val source = if (index == 9 || index == 12) detail else info
 			detailRows.add(RowData(name, source.getString(key, none).trim()))
 		}

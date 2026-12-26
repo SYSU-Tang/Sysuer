@@ -7,11 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,13 +18,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Search
 import com.miyuyan.sysuer.theme.design.DesignCard
 import com.miyuyan.sysuer.theme.design.DesignSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,12 +34,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,7 +55,6 @@ import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -72,7 +62,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * 输入时展示搜索联想词，点击联想词或回车跳转门户搜索；栏目内容为图文卡片流，滚动到底部
  * 自动分页（资讯为推荐流无分页）
  */
-@OptIn(ExperimentalMaterial3Api::class, FlowPreview::class)
+@OptIn(FlowPreview::class)
 @Composable
 fun NewsRoute(
 	backStack: MutableList<NavKey>,
@@ -107,6 +97,7 @@ fun NewsRoute(
 
 	ActivityPager(
 			title = stringResource(R.string.news),
+			beyondViewportPageCount = 3,
 			navs = listOf(
 					MenuItem(stringResource(R.string.news), iconResource = R.drawable.text),
 					MenuItem(stringResource(R.string.official_account), iconResource = R.drawable.web),
@@ -124,6 +115,7 @@ fun NewsRoute(
 					query = searchQuery,
 					onQueryChange = { searchQuery = it },
 					placeholder = stringResource(R.string.query),
+					modifier = Modifier.padding(bottom = 8.dp),
 					onSearch = { keyword ->
 						if (keyword.isNotBlank()) {
 							backStack.add(Browser(viewModel.searchUrl(keyword)))
@@ -138,7 +130,7 @@ fun NewsRoute(
 				)
 			},
 	) { page ->
-		val (list, uiState) = when (page) {
+		val [list, uiState] = when (page) {
 			0 -> news to newsUiState
 			1 -> subscriptions to subscriptionUiState
 			2 -> notices to noticeUiState

@@ -7,12 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
-import androidx.compose.material3.ExposedDropdownMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -111,6 +111,7 @@ fun LeaveReturnRegistrationRoute(
 										dimensionResource(R.dimen.vertical_margin),
 								)
 					) {
+						var yearAnchor by remember { mutableStateOf(IntRect.Zero) }
 						ExposedDropdownMenuBox(
 								expanded = expanded, onExpandedChange = { expanded = it }) {
 							DesignOutlinedTextField(
@@ -125,10 +126,12 @@ fun LeaveReturnRegistrationRoute(
 									modifier = Modifier
 										.fillMaxWidth()
 										.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+										.onAnchorBoundsChanged { yearAnchor = it }
 							)
 							DesignPopupMenu(
 								expanded = expanded,
 								onDismissRequest = { expanded = false },
+								anchorBounds = yearAnchor,
 								items = years.map { yearObj ->
 									val label = yearObj.getString("label", "")
 									val value = yearObj.getString("value", "")

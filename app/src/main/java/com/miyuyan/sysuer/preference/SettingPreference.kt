@@ -63,6 +63,16 @@ class SettingPreference(context: Context) {
 			store.set(DYNAMIC_COLOR, value)
 		}
 
+	/**
+	 * 主题色（关闭动态取色时生效）
+	 * 0: 中大绿（默认） 1: 逸仙红 2: 康乐青 3: 珠江蓝 4: 岭南金 5: 紫荆紫 6: 云山翠 7: 溟海靛
+	 * */
+	var themeColor: String
+		get() = store.get(THEME_COLOR, "0")
+		set(value) {
+			store.set(THEME_COLOR, value)
+		}
+
 	/** 是否开启导航栏模糊效果 @default true（保留供旧引用兼容，新界面使用 [navBarStyle]） */
 	var blurNavigationBar: Boolean
 		get() = store.get(NAVIGATION_BAR, true)
@@ -164,6 +174,7 @@ class SettingPreference(context: Context) {
 		internal val LANGUAGE = stringPreferencesKey("language")
 		internal val FONT_SIZE = stringPreferencesKey("fontSize")
 		internal val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+		internal val THEME_COLOR = stringPreferencesKey("theme_color")
 		internal val NAVIGATION_BAR = booleanPreferencesKey("navigation_bar")
 		internal val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
 		internal val ICON_THEME = stringPreferencesKey("icon_theme")

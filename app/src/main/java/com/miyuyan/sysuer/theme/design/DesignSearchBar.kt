@@ -80,7 +80,6 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * - Miuix：原生 [MiuixSearchBar] + [MiuixInputField]。
  * - COUI (API 31+)：对齐 [CouiSearchBarDefaults] 的胶囊搜索框（不强依赖 `LocalCouiBackdrop`，避免跨壳层崩溃）。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DesignSearchBar(
 	query: String,
@@ -314,7 +313,10 @@ private fun MiuixDesignSearchBar(
 					fontWeight = FontWeight.Medium,
 					modifier = Modifier
 						.padding(end = 16.dp)
-						.clickable { collapse() },
+						.clickable(
+								interactionSource = null,
+								indication = null
+						) { collapse() },
 				)
 			}
 		} else null,

@@ -1,6 +1,5 @@
 package com.miyuyan.preference
 
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,20 +18,16 @@ fun SwitchPreference(
 	icon: @Composable (() -> Unit)? = null,
 	summary: String? = null,
 ) {
-	Preference(
-		onClick = { onCheckedChange(!checked) },
-		title = title,
+	LocalPreferenceStyleRenderer.current.SwitchPreferenceItem(
 		modifier = modifier,
+		index = LocalPreferenceIndex.current,
+		count = LocalPreferenceCount.current,
+		title = title,
+		checked = checked,
+		onCheckedChange = onCheckedChange,
 		enabled = enabled,
 		icon = icon,
 		summary = summary,
-		trailing = {
-			LocalPreferenceStyleRenderer.current.SwitchControl(
-				checked = checked,
-				onCheckedChange = onCheckedChange,
-				enabled = enabled,
-			)
-		},
 	)
 }
 

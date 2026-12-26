@@ -126,7 +126,7 @@ fun PersonalTrainingProgramRoute(
 	val courseCategorySections = remember(courseTable) {
 		mutableStateListOf<SnapshotStateList<SectionData>>().also { list ->
 			courseTable?.let { data ->
-				courseCategoryKeys.zip(courseTotalKeys).forEach { (key, totalKey) ->
+				courseCategoryKeys.zip(courseTotalKeys).forEach { [key, totalKey] ->
 					val courses =
 						data.getJSONArray(key)?.filterIsInstance<JSONObject>() ?: emptyList()
 					val sections = mutableStateListOf<SectionData>()

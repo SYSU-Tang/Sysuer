@@ -884,6 +884,16 @@
     <string name="course_date">课程时间</string>
     <string name="dynamic_color">动态取色</string>
     <string name="dynamic_color_summary">根据壁纸取色（Android12+）</string>
+    <string name="theme_color">主题色</string>
+    <string name="theme_color_summary">选择应用静态主题配色</string>
+    <string name="theme_color_sysu_green">中大绿</string>
+    <string name="theme_color_yixian_red">逸仙红</string>
+    <string name="theme_color_kangle_teal">康乐青</string>
+    <string name="theme_color_pearl_blue">珠江蓝</string>
+    <string name="theme_color_south_gold">岭南金</string>
+    <string name="theme_color_bauhinia_purple">紫荆紫</string>
+    <string name="theme_color_yunshan_emerald">云山翠</string>
+    <string name="theme_color_indigo_night">溟海靛</string>
     <string name="ui_style">界面风格</string>
     <string name="ui_style_auto">跟随设备</string>
     <string name="ui_style_material3">Material 3</string>

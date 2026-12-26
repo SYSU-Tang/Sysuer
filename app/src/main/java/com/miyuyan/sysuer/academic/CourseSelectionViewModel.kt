@@ -139,7 +139,7 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.getInteger("code") != 200) return@collect
 				when (code) {
 					MAIN_INFO -> {

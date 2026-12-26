@@ -28,6 +28,7 @@ lifecycleViewmodelKtx = "2.11.1"
 miuix = "0.9.5-rc06"
 miuixIcons = "0.9.5-rc02"
 coui = "17.0.2"
+couiPreference = "2.3.0"
 navigationFragment = "2.10.2"
 navigationUi = "2.10.2"
 #legacySupportV4 = "1.0.0"
@@ -133,6 +134,7 @@ miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui", version.ref = "miuix" }
 coui = { module = "io.github.itoseo:coui", version.ref = "coui" }
 coui-material3 = { module = "io.github.itoseo:coui-material3", version.ref = "coui" }
 coui-icons = { module = "io.github.itoseo:coui-icons", version.ref = "coui" }
+coui-preference = { module = "io.github.suqi8.coui.kmp:coui-preference", version.ref = "couiPreference" }
 navigation-fragment = { group = "androidx.navigation", name = "navigation-fragment", version.ref = "navigationFragment" }
 navigation-ui = { group = "androidx.navigation", name = "navigation-ui", version.ref = "navigationUi" }
 #legacy-support-v4 = { group = "androidx.legacy", name = "legacy-support-v4", version.ref = "legacySupportV4" }

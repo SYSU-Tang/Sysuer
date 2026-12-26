@@ -26,10 +26,8 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,8 +103,8 @@ fun <T> FilteredEditMenuPreference(
 	var entries by remember { mutableStateOf(originalEntries) }
 	var entryValues by remember { mutableStateOf(originalEntryValues) }
 	LaunchedEffect(query) {
-		val (newKeys, newValues) = originalEntries.zip(originalEntryValues ?: emptyList())
-			.filter { (k, _) ->
+		val [newKeys, newValues] = originalEntries.zip(originalEntryValues ?: emptyList())
+			.filter { [k, _] ->
 				k.contains(query, ignoreCase = true)
 			}.unzip()
 		entries = newKeys

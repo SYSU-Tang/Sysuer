@@ -4,9 +4,8 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,15 +16,15 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ElevatedAssistChip
-import androidx.compose.material3.ElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,7 +109,7 @@ fun TodoRoute(
 
 	// 筛选条件变化 -> 重新查询列表
 	LaunchedEffect(filter, reloadTick) {
-		val (where, args) = buildTodoWhere(filter, DateTimeManager.today)
+		val [where, args] = buildTodoWhere(filter, DateTimeManager.today)
 		todoModel.loadTodos(where, args)
 	}
 
@@ -364,7 +363,7 @@ private fun TodoRangeRow(
 						dimensionResource(R.dimen.horizontal_gap)
 				),
 		) {
-			ranges.forEach { (value, label) ->
+			ranges.forEach { [value, label] ->
 				toggleableItem(
 						checked = range == value,
 						onCheckedChange = { onRangeChange(value) },
@@ -435,16 +434,12 @@ private fun TodoBasicFilterRow(
 	// 四个芯片放进一个 FlowRow 自然回流，而不是写死两行：
 	// 「日期字段」在范围为「全部」时不渲染，固定两行的话第二行就只剩一个芯片；
 	// 回流则会自动补位，窄屏 / 大字号下也不会挤爆。
-	FlowRow(
+	DesignChipGroup(
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-			horizontalArrangement = Arrangement.spacedBy(
-					dimensionResource(R.dimen.horizontal_gap)
-			),
-			verticalArrangement = Arrangement.spacedBy(
-					dimensionResource(R.dimen.vertical_gap)
-			),
+			horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
+			verticalSpacing = dimensionResource(R.dimen.vertical_gap),
 	) {
 			MultiSelectChipDropdown(
 				category = stringResource(R.string.status),
@@ -486,7 +481,7 @@ private fun TodoBasicFilterRow(
 					},
 			)
 		}
-		ElevatedAssistChip(
+		DesignElevatedAssistChip(
 				onClick = onAdvancedClick,
 				leadingIcon = {
 					Icon(
@@ -512,12 +507,12 @@ private fun TodoActiveFilters(
 		(filter.range == TodoDateRange.SelectedRange && filter.selectedDate.isNotBlank()) || filter.subjects.isNotEmpty() || filter.types.isNotEmpty() || filter.tags.isNotEmpty() || filter.priorities.isNotEmpty()
 	if (!hasChips) return
 	val priorityLabels = stringArrayResource(R.array.priority)
-	FlowRow(
+	DesignChipGroup(
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
-			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_gap)),
+			horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
+			verticalSpacing = dimensionResource(R.dimen.vertical_gap),
 	) {
 		if (filter.range == TodoDateRange.SelectedRange && filter.selectedDate.isNotBlank()) {
 			// 终点待定（只点了一天）时只显示单日，否则显示区间
@@ -564,7 +559,7 @@ private fun TodoActiveFilters(
 					},
 			)
 		}
-		ElevatedAssistChip(
+		DesignElevatedAssistChip(
 				onClick = { onFilterChange(TodoFilter()) },
 				label = { Text(stringResource(R.string.clear_all_filter)) },
 		)
@@ -574,7 +569,7 @@ private fun TodoActiveFilters(
 /** 带关闭图标的生效项芯片 */
 @Composable
 private fun ActiveFilterChip(label: String, onRemove: () -> Unit) {
-	ElevatedFilterChip(
+	DesignElevatedFilterChip(
 			selected = true,
 			onClick = onRemove,
 			label = { Text(label) },
@@ -619,9 +614,21 @@ private fun TodoAdvancedSheet(
 	val subjectEntries =
 		subjectValues.map { if (it == TODO_UNCLASSIFIED) unclassifiedLabel else it }
 	val typeEntries = typeValues.map { if (it == TODO_UNCLASSIFIED) unclassifiedLabel else it }
-	DesignBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(
+		onDismissRequest = onDismiss,
+		title = stringResource(R.string.add_filter),
+		leadingAction = DesignSheetAction(
+			label = stringResource(R.string.reset),
+			onClick = { onFilterChange(TodoFilter()) },
+		),
+		trailingAction = DesignSheetAction(
+			label = stringResource(R.string.confirm),
+			onClick = onDismiss,
+			isPrimary = true,
+		),
+	) {
 		PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
-			PreferenceCategory(title = stringResource(R.string.add_filter)) {
+			PreferenceCategory {
 				item {
 					FilterPreference(
 							title = stringResource(R.string.subject),
@@ -729,17 +736,6 @@ private fun TodoAdvancedSheet(
 								}
 							},
 					)
-				}
-			}
-			Row(
-					modifier = Modifier.fillMaxWidth(),
-					horizontalArrangement = Arrangement.End,
-			) {
-				TextButton(onClick = { onFilterChange(TodoFilter()) }) {
-					Text(stringResource(R.string.reset))
-				}
-				TextButton(onClick = onDismiss) {
-					Text(stringResource(R.string.confirm))
 				}
 			}
 		}

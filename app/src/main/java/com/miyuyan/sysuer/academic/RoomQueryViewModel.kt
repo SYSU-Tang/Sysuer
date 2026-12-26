@@ -130,7 +130,7 @@ class RoomQueryViewModel(application: Application) : AndroidViewModel(applicatio
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.getInteger("code") != 200) {
 					if (code == RESULT_REQUEST) _uiState.value = UiState.Error
 					return@collect

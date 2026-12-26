@@ -4,21 +4,13 @@ import android.content.Intent
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AppBarWithSearch
-import androidx.compose.material3.ExpandedFullScreenContainedSearchBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
 import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import androidx.compose.runtime.Composable
@@ -29,13 +21,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.app.ActivityOptionsCompat
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -56,9 +47,7 @@ import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.todo.TodoModel
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
-import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeRoute(
 	backStack: MutableList<NavKey>,
@@ -67,7 +56,13 @@ fun HomeRoute(
 ) {
 	val activity = LocalActivity.current
 	val context = LocalContext.current
-	val dashboardViewModel: DashboardViewModel = viewModel()
+	// 与 MainActivity 共享同一 DashboardViewModel（用于接收 sysuCardShortcutInfo）
+	val activityOwner = activity as? ViewModelStoreOwner
+	val dashboardViewModel: DashboardViewModel = if (activityOwner != null) {
+		viewModel(viewModelStoreOwner = activityOwner)
+	} else {
+		viewModel()
+	}
 	val homeViewModel: HomeViewModel = viewModel()
 	val serviceViewModel: ServiceViewModel = viewModel()
 	val spm: PreferenceViewModel = viewModel()
@@ -115,8 +110,11 @@ fun HomeRoute(
 			backStack.add(Browser(item.url, item.name ?: ""))
 		} else ContextUtil.getInstance(context).toast(R.string.activity_not_found)
 	}
+	val pagerState = rememberPagerState(pageCount = { 3 })
 	ActivityPager(
 			title = stringResource(R.string.app_name),
+			pagerState = pagerState,
+			beyondViewportPageCount = 2,
 			navs = listOf(
 					MenuItem(
 							stringResource(R.string.dashboard),
@@ -139,6 +137,7 @@ fun HomeRoute(
 							query = searchQuery,
 							onQueryChange = { searchQuery = it },
 							placeholder = stringResource(R.string.search),
+							modifier = Modifier.padding(bottom = 8.dp),
 							expandedContent = { onCollapse ->
 								ServiceSearchResults(
 									results = searchResults,
@@ -153,6 +152,9 @@ fun HomeRoute(
 				}
 			},
 			pageContent = { page ->
+				// 仅当前可见 Tab 参与共享元素过渡，避免保活的 sibling Tab 产生同 key 冲突
+				val activeVisibilityScope =
+					if (pagerState.currentPage == page) animatedVisibilityScope else null
 				when (page) {
 					0 -> DashboardScreen(
 							dashboardViewModel,
@@ -161,7 +163,7 @@ fun HomeRoute(
 							todoManager,
 							settingManager,
 							sharedTransitionScope,
-							animatedVisibilityScope,
+							activeVisibilityScope,
 							backStack
 					)
 
@@ -170,11 +172,11 @@ fun HomeRoute(
 							serviceViewModel,
 							backStack,
 							sharedTransitionScope,
-							animatedVisibilityScope
+							activeVisibilityScope
 					)
 
 					2 -> AccountScreen(
-							backStack, sharedTransitionScope, animatedVisibilityScope
+							backStack, sharedTransitionScope, activeVisibilityScope
 					)
 				}
 			},

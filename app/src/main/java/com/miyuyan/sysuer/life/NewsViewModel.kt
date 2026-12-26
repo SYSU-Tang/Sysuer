@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.alibaba.fastjson2.JSONArray
 import com.alibaba.fastjson2.JSONObject
+import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.IportalModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,10 +45,11 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 	/** 各栏目当前已加载到的页码；资讯为推荐流，无分页 */
 	private val pages = intArrayOf(1, 1, 1, 1)
 	private val loading = booleanArrayOf(false, false, false, false)
+	private val tabGuards = Array(4) { LoadGuard<Unit>() }
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				when (code) {
 					SUGGEST_REQUEST -> {
 						val suggests = response.getJSONObject("data")?.getJSONArray("suggests")
@@ -56,7 +58,12 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 
 					TAB_NEWS -> {
 						loading[TAB_NEWS] = false
-						val list = response.getJSONArray("data") ?: return@collect
+						val list = response.getJSONArray("data")
+						if (list == null) {
+							tabGuards[TAB_NEWS].markFailed(Unit)
+							return@collect
+						}
+						tabGuards[TAB_NEWS].markLoaded(Unit)
 						_news.value = list.filterIsInstance<JSONObject>()
 						newsUiState.value = if (list.isEmpty()) UiState.Empty else UiState.Content
 					}
@@ -64,7 +71,11 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 					TAB_SUBSCRIPTION, TAB_NOTICE, TAB_DAILY -> {
 						loading[code] = false
 						val list = response.getJSONObject("data")?.getJSONArray("records")
-							?: return@collect
+						if (list == null) {
+							tabGuards[code].markFailed(Unit)
+							return@collect
+						}
+						tabGuards[code].markLoaded(Unit)
 						append(code, list)
 					}
 				}
@@ -89,7 +100,9 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	/** 拉取栏目内容，[tab] 为栏目索引 */
-	fun fetch(tab: Int) {
+	fun fetch(tab: Int, force: Boolean = false) {
+		if (tab !in tabGuards.indices) return
+		if (!tabGuards[tab].tryStart(Unit, force)) return
 		pages[tab] = 1
 		loading[tab] = true
 		when (tab) {

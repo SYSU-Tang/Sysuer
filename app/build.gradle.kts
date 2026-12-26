@@ -156,6 +156,7 @@ dependencies {
 	implementation(libs.coui)
 	implementation(libs.coui.material3)
 	implementation(libs.coui.icons)
+	implementation(libs.coui.preference)
 	implementation(libs.jsoup)
 	ksp(libs.androidx.room3.compiler)
 	implementation(libs.richtext.commonmark)

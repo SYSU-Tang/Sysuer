@@ -67,11 +67,12 @@ fun PreferenceScreen(
 			verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		if (title != null) {
+			val titleHPadding = if (horizontalPadding == 0.dp) 16.dp else 0.dp
 			Text(
 					text = title,
 					style = MaterialTheme.typography.titleLarge,
 					color = MaterialTheme.colorScheme.onSurface,
-					modifier = Modifier.padding(vertical = 8.dp),
+					modifier = Modifier.padding(horizontal = titleHPadding, vertical = 8.dp),
 			)
 		}
 		content()
@@ -137,24 +138,24 @@ fun PreferenceCategory(
 	val scope = PreferenceCategoryScope()
 	scope.items()
 	val renderer = LocalPreferenceStyleRenderer.current
-	Column(modifier = modifier.fillMaxWidth()) {
-		if (title != null) {
-			renderer.CategoryHeader(title = title, modifier = Modifier)
-		}
-		// 取快照再迭代：collectedItems 是 SnapshotStateList，若子项在组合过程中
-		// 写入快照状态导致重建，直接迭代会抛 ConcurrentModificationException。
-		val renderedItems = scope.collectedItems.toList()
-		if (renderedItems.isNotEmpty()) {
-			renderer.CategoryContainer(modifier = Modifier) {
-				renderedItems.forEachIndexed { index, content ->
-					CompositionLocalProvider(
-						LocalPreferenceIndex provides index,
-						LocalPreferenceCount provides renderedItems.size,
-					) {
-						content()
-					}
+	// 取快照再迭代：collectedItems 是 SnapshotStateList，若子项在组合过程中
+	// 写入快照状态导致重建，直接迭代会抛 ConcurrentModificationException。
+	val renderedItems = scope.collectedItems.toList()
+	if (renderedItems.isNotEmpty()) {
+		renderer.CategorySection(
+			title = title,
+			modifier = modifier,
+		) {
+			renderedItems.forEachIndexed { index, content ->
+				CompositionLocalProvider(
+					LocalPreferenceIndex provides index,
+					LocalPreferenceCount provides renderedItems.size,
+				) {
+					content()
 				}
 			}
 		}
+	} else if (title != null) {
+		renderer.CategoryHeader(title = title, modifier = modifier)
 	}
 }

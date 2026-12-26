@@ -6,7 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,8 +24,8 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedAssistChip
-import androidx.compose.material3.ElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -213,13 +213,11 @@ internal fun CourseSelectionFilterPanel(
 	val filterValue by viewModel.mainFilterValue.collectAsStateWithLifecycle()
 	Column {
 		// 选课轮次单选
-		FlowRow(
+		DesignChipGroup(
 				modifier = Modifier
 					.fillMaxWidth()
 					.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-				horizontalArrangement = Arrangement.spacedBy(
-						dimensionResource(R.dimen.horizontal_gap)
-				),
+				horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 		) {
 			DesignAssistChip(
 					onClick = {},
@@ -229,8 +227,8 @@ internal fun CourseSelectionFilterPanel(
 					R.string.my_major to 1,
 					R.string.public_selection to 4,
 					R.string.transdisciplinary to 2,
-			).forEach { (label, code) ->
-				ElevatedFilterChip(
+			).forEach { [label, code] ->
+				DesignElevatedFilterChip(
 						selected = type == code,
 						onClick = { viewModel.setType(code) },
 						label = { Text(stringResource(label)) },
@@ -239,13 +237,11 @@ internal fun CourseSelectionFilterPanel(
 		}
 		// 课程类别单选（仅本专业轮次）
 		AnimatedVisibility(visible = type == 1) {
-			FlowRow(
+			DesignChipGroup(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-					horizontalArrangement = Arrangement.spacedBy(
-							dimensionResource(R.dimen.horizontal_gap)
-					),
+					horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 			) {
 				DesignAssistChip(
 						onClick = {},
@@ -259,8 +255,8 @@ internal fun CourseSelectionFilterPanel(
 						R.string.en to (5 to 1),
 						R.string.public_compulsory to (1 to 10),
 						R.string.honor to (1 to 31),
-				).forEach { (label, pair) ->
-					ElevatedFilterChip(
+				).forEach { [label, pair] ->
+					DesignElevatedFilterChip(
 							selected = category == pair.second && type == pair.first,
 							onClick = { viewModel.setCategory(pair.first, pair.second) },
 							label = { Text(stringResource(label)) },
@@ -269,13 +265,11 @@ internal fun CourseSelectionFilterPanel(
 			}
 		}
 		// 筛选 chips
-		FlowRow(
+		DesignChipGroup(
 				modifier = Modifier
 					.fillMaxWidth()
 					.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-				horizontalArrangement = Arrangement.spacedBy(
-						dimensionResource(R.dimen.horizontal_gap)
-				),
+				horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 		) {
 			DesignAssistChip(
 					onClick = {},
@@ -286,8 +280,8 @@ internal fun CourseSelectionFilterPanel(
 					R.string.filter_by_vacancy to vacancySort,
 					R.string.hide_vacancy to hideVacancy,
 					R.string.only_collection to onlyCollection,
-			).forEachIndexed { index, (label, checked) ->
-				ElevatedFilterChip(
+			).forEachIndexed { index, [label, checked] ->
+				DesignElevatedFilterChip(
 						selected = checked,
 						onClick = {
 							val flags =
@@ -298,7 +292,7 @@ internal fun CourseSelectionFilterPanel(
 						label = { Text(stringResource(label)) },
 				)
 			}
-			ElevatedAssistChip(
+			DesignElevatedAssistChip(
 					onClick = { onNavigateToFilter(filterName, filterValue) },
 					label = { Text(stringResource(R.string.add_filter)) },
 			)
@@ -315,16 +309,14 @@ internal fun CourseSelectionFilterPanel(
 				filterName.specialClassCode,
 		).filter { !it.isNullOrEmpty() }
 		if (activeFilters.isNotEmpty()) {
-			FlowRow(
+			DesignChipGroup(
 					modifier = Modifier
 						.fillMaxWidth()
 						.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
-					horizontalArrangement = Arrangement.spacedBy(
-							dimensionResource(R.dimen.horizontal_gap)
-					),
+					horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 			) {
 				activeFilters.forEach { filter ->
-					ElevatedAssistChip(
+					DesignElevatedAssistChip(
 							onClick = {},
 							label = { Text("$filter") },
 					)
@@ -476,10 +468,8 @@ private fun CourseCard(
 					style = MaterialTheme.typography.bodyMedium,
 			)
 			divider()
-			FlowRow(
-					horizontalArrangement = Arrangement.spacedBy(
-							dimensionResource(R.dimen.horizontal_gap)
-					),
+			DesignChipGroup(
+					horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 			) {
 				val keys = arrayOf(
 						"credit", "clazzNum", "scheduleExamTime", "examFormName"

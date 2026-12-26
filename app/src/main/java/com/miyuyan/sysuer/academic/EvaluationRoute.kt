@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -63,7 +62,6 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import kotlinx.coroutines.launch
-import com.miyuyan.sysuer.theme.design.DesignFloatingToolbar
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignRadioButton
 import com.miyuyan.sysuer.theme.design.DesignFloatingToolbarHost
@@ -305,7 +303,7 @@ private fun QuestionnairePage(
 
 	DesignFloatingToolbarHost(
 		actions = toolbarActions,
-		toolbarModifier = Modifier
+		modifier = Modifier
 			.navigationBarsPadding()
 			.imePadding()
 			.padding(

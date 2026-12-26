@@ -5,18 +5,38 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.miyuyan.preference.EditPreference
@@ -24,6 +44,7 @@ import com.miyuyan.preference.FilterPreference
 import com.miyuyan.preference.ItemPreference
 import com.miyuyan.preference.JumpPreference
 import com.miyuyan.preference.MenuPreference
+import com.miyuyan.preference.Preference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.preference.SwitchPreference
@@ -36,8 +57,10 @@ import com.miyuyan.sysuer.nav.Setting
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.preference.BrowserPreference
 import com.miyuyan.sysuer.preference.SettingPreference
+import com.miyuyan.sysuer.theme.AppThemeColor
 import com.miyuyan.sysuer.theme.NavBarStyle
 import com.miyuyan.sysuer.theme.UiStyle
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import com.miyuyan.sysuer.view.ActivityPager
 
 @Composable
@@ -139,6 +162,107 @@ fun SettingRoute(
 							onCheckedChange = { sp.dynamicColor = it },
 							icon = { PreferenceIcon(R.drawable.palette) },
 					)
+				}
+				if (!(prefs[SettingPreference.DYNAMIC_COLOR] ?: true)) {
+					item {
+						val selectedColor = AppThemeColor.fromValue(prefs[SettingPreference.THEME_COLOR])
+						val themePref = prefs[SettingPreference.THEME]?.toIntOrNull() ?: 2
+						val systemDark = isSystemInDarkTheme()
+						val isDark = when (themePref) {
+							0 -> false
+							1 -> true
+							else -> systemDark
+						}
+						var showColorDialog by remember { mutableStateOf(false) }
+						Preference(
+							title = stringResource(R.string.theme_color),
+							summary = stringResource(selectedColor.labelRes),
+							icon = { PreferenceIcon(R.drawable.color) },
+							trailing = {
+								Box(
+									modifier = Modifier
+										.size(20.dp)
+										.clip(CircleShape)
+										.background(selectedColor.seedColor(isDark))
+										.border(
+											width = 1.dp,
+											color = MaterialTheme.colorScheme.outlineVariant,
+											shape = CircleShape,
+										)
+								)
+							},
+							onClick = { showColorDialog = true },
+						)
+						if (showColorDialog) {
+							DesignAlertDialog(
+								title = stringResource(R.string.theme_color),
+								onDismissRequest = { showColorDialog = false },
+								confirmText = stringResource(R.string.close),
+								onConfirm = { showColorDialog = false },
+							) {
+								Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+									Text(
+										text = stringResource(R.string.theme_color_summary),
+										style = MaterialTheme.typography.bodySmall,
+										color = MaterialTheme.colorScheme.onSurfaceVariant,
+									)
+									FlowRow(
+										modifier = Modifier.fillMaxWidth(),
+										horizontalArrangement = Arrangement.spacedBy(8.dp),
+										verticalArrangement = Arrangement.spacedBy(12.dp),
+									) {
+										AppThemeColor.entries.forEach { colorOption ->
+											val isSelected = colorOption == selectedColor
+											val swatch = colorOption.seedColor(isDark)
+											val onSwatch = colorOption.onSeedColor(isDark)
+											Column(
+												modifier = Modifier
+													.clip(RoundedCornerShape(12.dp))
+													.clickable {
+														sp.themeColor = colorOption.value
+														showColorDialog = false
+													}
+													.padding(horizontal = 6.dp, vertical = 6.dp),
+												horizontalAlignment = Alignment.CenterHorizontally,
+												verticalArrangement = Arrangement.spacedBy(6.dp),
+											) {
+												Box(
+													modifier = Modifier
+														.size(40.dp)
+														.clip(CircleShape)
+														.background(swatch)
+														.border(
+															width = if (isSelected) 2.dp else 1.dp,
+															color = if (isSelected) MaterialTheme.colorScheme.onSurface
+															else MaterialTheme.colorScheme.outlineVariant,
+															shape = CircleShape,
+														),
+													contentAlignment = Alignment.Center,
+												) {
+													if (isSelected) {
+														Icon(
+															imageVector = Icons.Rounded.Check,
+															contentDescription = null,
+															tint = onSwatch,
+															modifier = Modifier.size(20.dp),
+														)
+													}
+												}
+												Text(
+													text = stringResource(colorOption.labelRes),
+													style = MaterialTheme.typography.labelSmall,
+													color = if (isSelected) MaterialTheme.colorScheme.primary
+													else MaterialTheme.colorScheme.onSurface,
+													maxLines = 1,
+													overflow = TextOverflow.Ellipsis,
+												)
+											}
+										}
+									}
+								}
+							}
+						}
+					}
 				}
 				item {
 					val rawNavStyle = prefs[SettingPreference.NAV_BAR_STYLE] ?: NavBarStyle.FOLLOW_THEME.value

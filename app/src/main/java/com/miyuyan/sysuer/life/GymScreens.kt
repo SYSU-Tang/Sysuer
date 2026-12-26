@@ -244,7 +244,7 @@ private fun GymDetailContent(viewModel: GymViewModel, venueTypeId: String) {
 		// 不会造成布局坍塌，加载态下格子仍可测量
 		StatePage(
 				state = detailState,
-				onRetry = { viewModel.loadSlots(venueTypeId, position) },
+				onRetry = { viewModel.loadSlots(venueTypeId, position, force = true) },
 				overlay = true,
 				modifier = Modifier.weight(1f),
 		) {
@@ -445,7 +445,7 @@ fun GymReservationTab(viewModel: GymViewModel) {
 
 	StatePage(
 			state = state,
-			onRetry = { viewModel.fetchReservations(fromTo.first, fromTo.second) },
+			onRetry = { viewModel.fetchReservations(fromTo.first, fromTo.second, force = true) },
 	) {
 		StaggerScreen(sections = sections)
 	}
@@ -462,7 +462,7 @@ fun GymOrderTab(viewModel: GymViewModel) {
 	val fromTo by viewModel.orderFromTo.collectAsStateWithLifecycle()
 
 	LaunchedEffect(Unit) {
-		viewModel.fetchOrders(fromTo.first, fromTo.second)
+		viewModel.ensureOrdersLoaded(fromTo.first, fromTo.second)
 	}
 
 	val account = stringResource(R.string.account)
@@ -598,7 +598,7 @@ fun GymAccountTab(viewModel: GymViewModel) {
 		}
 	}
 
-	StatePage(state = state, onRetry = { viewModel.loadAccount() }) {
+	StatePage(state = state, onRetry = { viewModel.loadAccount(force = true) }) {
 		StaggerScreen(sections = sections)
 	}
 }

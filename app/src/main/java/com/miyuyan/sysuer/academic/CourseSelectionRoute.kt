@@ -8,11 +8,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -20,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,7 +32,7 @@ import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 /**
@@ -205,7 +201,22 @@ private fun CourseSelectionFilterSheet(
 		onDismiss()
 	}
 
-	DesignBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(
+		onDismissRequest = onDismiss,
+		title = stringResource(R.string.add_filter),
+		leadingAction = DesignSheetAction(
+			label = stringResource(R.string.reset),
+			onClick = {
+				name = CourseFilterNameData()
+				value = CourseFilterValueData()
+			},
+		),
+		trailingAction = DesignSheetAction(
+			label = stringResource(R.string.confirm),
+			onClick = { submit() },
+			isPrimary = true,
+		),
+	) {
 		PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 			PreferenceCategory {
 				item {
@@ -398,24 +409,6 @@ private fun CourseSelectionFilterSheet(
 								value = value.copy(teachingTeacherNum = text)
 							},
 					)
-				}
-			}
-			PreferenceCategory {
-				item {
-					TextButton(
-							onClick = {
-								name = CourseFilterNameData()
-								value = CourseFilterValueData()
-							},
-							modifier = Modifier.fillMaxWidth(),
-					) {
-						Text(stringResource(R.string.reset))
-					}
-				}
-				item {
-					DesignFilledTonalButton(onClick = { submit() }, modifier = Modifier.fillMaxWidth()) {
-						Text(stringResource(R.string.confirm))
-					}
 				}
 			}
 		}

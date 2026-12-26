@@ -36,7 +36,7 @@ class HomeworkViewModel(application: Application) : AndroidViewModel(application
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (code != LmsModel.EVENTS_REQUEST) return@collect
 				var hasError = false
 				response.getJSONArray("data")?.filterIsInstance<JSONObject>()?.forEach { item ->

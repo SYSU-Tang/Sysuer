@@ -1,21 +1,19 @@
 package com.miyuyan.sysuer.view
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
@@ -26,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.theme.design.DesignFilterChip
@@ -50,9 +49,10 @@ fun <T> SingleSelectChipDropdown(
 	onChange: ((Int?, String?, T?) -> Unit)? = null,
 ) {
 	var expanded by remember { mutableStateOf(false) }
+	var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
 	val isSelected = selectedIndex != null && entries.getOrNull(selectedIndex) != null
 
-	Box(modifier = modifier) {
+	Box(modifier = modifier.onAnchorBoundsChanged { anchorBounds = it }) {
 		DesignFilterChip(
 				selected = isSelected,
 				enabled = enabled && entries.isNotEmpty(),
@@ -89,6 +89,7 @@ fun <T> SingleSelectChipDropdown(
 		DesignPopupMenu(
 			expanded = expanded,
 			onDismissRequest = { expanded = false },
+			anchorBounds = anchorBounds,
 			items = entries.mapIndexed { index, entry ->
 				DesignMenuItem(
 					text = entry,
@@ -110,6 +111,7 @@ fun MultiSelectChipDropdown(
 	onValueChange: ((Set<String>) -> Unit)? = null,
 ) {
 	var expanded by remember { mutableStateOf(false) }
+	var anchorBounds by remember { mutableStateOf(IntRect.Zero) }
 	var internalValues by remember { mutableStateOf(setOf<String>()) }
 	val currentValues = if (onValueChange != null) selectedValues else internalValues
 	val isSelected = currentValues.isNotEmpty()
@@ -119,7 +121,7 @@ fun MultiSelectChipDropdown(
 		else -> "$category(${currentValues.size})"
 	}
 
-	Box {
+	Box(modifier = Modifier.onAnchorBoundsChanged { anchorBounds = it }) {
 		DesignFilterChip(
 				selected = isSelected,
 				onClick = { expanded = true },
@@ -133,6 +135,7 @@ fun MultiSelectChipDropdown(
 		DesignPopupMenu(
 			expanded = expanded,
 			onDismissRequest = { expanded = false },
+			anchorBounds = anchorBounds,
 			items = options.map { option ->
 				val isChecked = currentValues.contains(option)
 				DesignMenuItem(

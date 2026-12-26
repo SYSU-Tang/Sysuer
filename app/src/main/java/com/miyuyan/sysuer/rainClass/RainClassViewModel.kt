@@ -2,6 +2,9 @@ package com.miyuyan.sysuer.rainClass
 
 import android.app.Application
 import android.os.Environment
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,7 +13,9 @@ import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.api.DownloadManager
+import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.RainClassModel
+import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -60,10 +65,20 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 	private val _courseInfo = MutableStateFlow<JSONObject?>(null)
 	val courseInfo = _courseInfo.asStateFlow()
 	val courseInfoUiState = model.getUiState(GET_CLASSROOM_INFO)
+	private val courseInfoGuard = LoadGuard<String>()
+	private var pendingCourseInfoId: String? = null
 
 	private val _chapterList = MutableStateFlow<List<JSONObject>>(emptyList())
 	val chapterList = _chapterList.asStateFlow()
 	val chapterUiState = model.getUiState(GET_CHAPTER)
+	private val chapterGuard = LoadGuard<String>()
+	private var pendingChapterCourseId: String? = null
+
+	// 学习日志缓存提升至 ViewModel，避免子 Tab 切走销毁后重拉
+	val studyLogSections: SnapshotStateMap<Int, SnapshotStateList<SectionData>> = mutableStateMapOf()
+	val studyLogUiStates: SnapshotStateMap<Int, UiState> = mutableStateMapOf()
+	private val studyLogGuards = mutableMapOf<Triple<String, Int, Int>, LoadGuard<Unit>>()
+	private var pendingStudyLogKey: Triple<String, Int, Int>? = null
 
 	/** 正在下载的课件叶子 id 集合，用于在列表项上显示进度 */
 	private val _downloadingLeafIds = MutableStateFlow<Set<Long>>(emptySet())
@@ -82,7 +97,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (what, response) ->
+			model.message.collect { [what, response] ->
 				when (what) {
 					GET_COURSE_LIST -> if (response.containsKey("errcode") && response.getInteger("errcode") == 401002) {
 						_loginRequired.tryEmit(Unit)
@@ -133,20 +148,27 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 
 					GET_CLASSROOM_INFO -> {
 						if (response.containsKey("errcode") && response.getInteger("errcode") == 0) {
+							pendingCourseInfoId?.let { courseInfoGuard.markLoaded(it) }
 							_courseInfo.value = response.getJSONObject("data")
 							courseInfoUiState.value = UiState.Content
+						} else {
+							pendingCourseInfoId?.let { courseInfoGuard.markFailed(it) }
 						}
 					}
 
 					GET_STUDY_LOG -> {
 						if (response.containsKey("errcode") && response.getInteger("errcode") == 401002) {
+							pendingStudyLogKey?.let { studyLogGuards[it]?.markFailed(Unit) }
 							_loginRequired.tryEmit(Unit)
 						} else if (response.containsKey("errcode") && response.getInteger("errcode") == 0) {
+							pendingStudyLogKey?.let { studyLogGuards[it]?.markLoaded(Unit) }
 							response.getJSONObject("data")?.let { data ->
 								data.getJSONArray("activities")?.filterIsInstance<JSONObject>()
 									?.let { _studyLogList.tryEmit(it) }
 								_hasMore.value = data.getBooleanValue("has_more", false)
 							}
+						} else {
+							pendingStudyLogKey?.let { studyLogGuards[it]?.markFailed(Unit) }
 						}
 					}
 
@@ -156,12 +178,15 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 
 					GET_CHAPTER -> {
 						if (response.containsKey("success") && response.getBoolean("success")) {
+							pendingChapterCourseId?.let { chapterGuard.markLoaded(it) }
 							response.getJSONObject("data")?.getJSONArray("course_chapter")
 								?.filterIsInstance<JSONObject>()?.let { chapters ->
 									chapterUiState.value =
 										if (chapters.isEmpty()) UiState.Empty else UiState.Content
 									_chapterList.value = chapters
 								}
+						} else {
+							pendingChapterCourseId?.let { chapterGuard.markFailed(it) }
 						}
 					}
 				}
@@ -270,7 +295,9 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 		model.enqueue("v/exam/cover?exam_id=$examId&classroom_id=$classroomId", GET_EXAM_INFO)
 	}
 
-	fun getCourseInfo(courseId: String) {
+	fun getCourseInfo(courseId: String, force: Boolean = false) {
+		if (!courseInfoGuard.tryStart(courseId, force)) return
+		pendingCourseInfoId = courseId
 		model.enqueue("v2/api/web/classrooms/$courseId?role=5", GET_CLASSROOM_INFO)
 	}
 
@@ -281,7 +308,10 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 		)
 	}
 
-	fun getStudyLog(courseId: String, type: Int, page: Int = 0) {
+	fun getStudyLog(courseId: String, type: Int, page: Int = 0, force: Boolean = false) {
+		val key = Triple(courseId, type, page)
+		if (!studyLogGuards.getOrPut(key) { LoadGuard() }.tryStart(Unit, force)) return
+		pendingStudyLogKey = key
 		model.enqueue(
 				"v2/api/web/logs/learn/$courseId?actype=$type&page=$page&offset=20&sort=-1",
 				GET_STUDY_LOG
@@ -302,7 +332,9 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 		)
 	}
 
-	fun getChapter(courseId: String) {
+	fun getChapter(courseId: String, force: Boolean = false) {
+		if (!chapterGuard.tryStart(courseId, force)) return
+		pendingChapterCourseId = courseId
 		model.enqueue(
 				model.http.generateRequest(
 						"https://${model.host}/mooc-api/v1/lms/learn/course/chapter?cid=$courseId",
@@ -382,7 +414,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 	}
 
 	/** 拉取叶子详情（挂起，等待登录重试后的最终响应） */
-	private suspend fun fetchLeafInfo(classId: String, leafId: Long): JSONObject? =
+	private suspend fun fetchLeafInfo(classId: String, leafId: Long): JSONObject =
 		withContext(Dispatchers.IO) {
 			model.executeAndWait(
 				model.http.generateRequest(

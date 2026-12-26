@@ -31,7 +31,7 @@ class AgendaViewModel(application: Application) : AndroidViewModel(application) 
 
 	init {
 		viewModelScope.launch {
-			portalModel.message.collect { (code, response) ->
+			portalModel.message.collect { [code, response] ->
 				if (code != 0) return@collect
 				val data = response.getJSONArray("data")
 				if (response.getJSONObject("meta").getInteger("statusCode") == 200 &&

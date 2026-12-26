@@ -8,21 +8,27 @@ import androidx.lifecycle.viewModelScope
 import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil
+import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class CourseCompletionViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
-	private val _creditHours = MutableSharedFlow<List<JSONObject>>()
-	val creditHours: SharedFlow<List<JSONObject>> = _creditHours.asSharedFlow()
+	private val _creditHours = MutableStateFlow<List<JSONObject>>(emptyList())
+	val creditHours: StateFlow<List<JSONObject>> = _creditHours.asStateFlow()
+	private val creditGuard = LoadGuard<Unit>()
+	private val courseQueryGuard = LoadGuard<String>()
+	private var activeCourseQuery = ""
 	private val _courseList = mutableStateListOf<SectionData>()
 	val courseList: SnapshotStateList<SectionData> = _courseList
 	private val _navigationEvents = MutableSharedFlow<CourseDetail>()
@@ -40,21 +46,21 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 
 	init {
 		viewModelScope.launch {
-			model.message.collect { (code, response) ->
+			model.message.collect { [code, response] ->
 				if (response.getInteger("code") == 200 && response.get("data") != null) {
 					when (code) {
 						0 -> {
+							creditGuard.markLoaded(Unit)
 							_creditUiState.value =
 								if (response.getJSONArray("data").isEmpty()) UiState.Empty else {
-									_creditHours.emit(
-											response.getJSONArray("data")
-												.filterIsInstance<JSONObject>()
-									)
+									_creditHours.value = response.getJSONArray("data")
+										.filterIsInstance<JSONObject>()
 									UiState.Content
 								}
 						}
 
 						1 -> {
+							courseQueryGuard.markLoaded(activeCourseQuery)
 							val data = response.getJSONObject("data")
 							if (total == -1) total = data.getInteger("total")
 							if (total == 0) _courseUiState.value = UiState.Empty
@@ -114,12 +120,18 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 							}
 						}
 					}
+				} else {
+					when (code) {
+						0 -> creditGuard.markFailed(Unit)
+						1 -> courseQueryGuard.markFailed(activeCourseQuery)
+					}
 				}
 			}
 		}
 	}
 
-	fun fetchCreditHours() {
+	fun fetchCreditHours(force: Boolean = false) {
+		if (!creditGuard.tryStart(Unit, force)) return
 		_creditUiState.value = UiState.Loading
 		model.enqueue(
 				"jwxt/gradua-degree/graduatemsg/studentsGraduationExamination/creditHoursStu?cultureTypeCode=01",
@@ -128,7 +140,9 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 		)
 	}
 
-	fun fetchCourseList(courseName: String = "") {
+	fun fetchCourseList(courseName: String = "", force: Boolean = false) {
+		if (page == 0 && !courseQueryGuard.tryStart(courseName, force)) return
+		activeCourseQuery = courseName
 		_courseUiState.value = if (page == 0) UiState.Loading
 		else UiState.LoadMore
 		model.enqueue(
@@ -138,11 +152,18 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 		)
 	}
 
-	fun refetchCourseList(courseName: String = "") {
+	fun refetchCourseList(courseName: String = "", force: Boolean = false) {
+		if (!courseQueryGuard.tryStart(courseName, force)) return
 		_courseList.clear()
 		page = 0
 		total = -1
-		fetchCourseList(courseName)
+		activeCourseQuery = courseName
+		_courseUiState.value = UiState.Loading
+		model.enqueue(
+				"jwxt/gradua-degree/graduatemsg/studentsGraduationExamination/studentCourse",
+				"""{"pageNo":${++page},"pageSize":10,"total":true,"param":{"cultureTypeCode":"01","courseName":"$courseName"}}""",
+				1
+		)
 	}
 
 	fun hasMore(): Boolean = page * 10 < total

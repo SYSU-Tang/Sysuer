@@ -11,15 +11,15 @@ import androidx.compose.material.icons.automirrored.rounded.Input
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
-import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -206,7 +206,8 @@ fun JsListRoute(
 									},
 									icon = { PreferenceIcon(R.drawable.js) },
 									trailing = {
-										Box {
+										var jsMenuAnchor by remember { mutableStateOf(IntRect.Zero) }
+										Box(modifier = Modifier.onAnchorBoundsChanged { jsMenuAnchor = it }) {
 											IconButton(onClick = { jsMenuFor = js }) {
 												Icon(
 														Icons.Rounded.MoreVert,
@@ -216,6 +217,7 @@ fun JsListRoute(
 											DesignPopupMenu(
 												expanded = jsMenuFor == js,
 												onDismissRequest = { jsMenuFor = null },
+												anchorBounds = jsMenuAnchor,
 												items = listOf(
 													DesignMenuItem(
 														text = stringResource(R.string.edit),

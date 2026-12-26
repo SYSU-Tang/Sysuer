@@ -168,7 +168,7 @@ private fun DashboardPage(viewModel: EnergyViewModel) {
 							Triple(R.drawable.water, "上月用水", waterStats?.lastMonth),
 							Triple(R.drawable.water, "本月用水", waterStats?.thisMonth),
 							Triple(R.drawable.water, "用水变化", waterStats?.delta),
-					).forEach { (a, b, c) ->
+					).forEach { [a, b, c] ->
 						c?.let {
 							UsageButton(
 									a,

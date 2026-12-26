@@ -13,6 +13,7 @@ import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.ClassIsland
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
+import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.api.ShortcutReader
 import com.miyuyan.sysuer.api.SysuerJson
 import com.miyuyan.sysuer.home.data.CollectionDatabase
@@ -24,7 +25,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
@@ -72,13 +72,41 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 		_navigateToCourseDetail.value = null
 	}
 
+	private val termGuard = LoadGuard<Unit>()
+	private val weekGuard = LoadGuard<String>()
+	private val todayCoursesGuard = LoadGuard<Pair<String, LocalDate>>()
+	private val examWeekGuard = LoadGuard<String>()
+	private val examsGuard = LoadGuard<Pair<String, String>>()
+	private val shortcutsGuard = LoadGuard<Unit>()
+	private val widgetUpdateGuard = LoadGuard<Pair<String, LocalDate>>()
+	private var pendingWeekTerm: String? = null
+	private var pendingTodayKey: Pair<String, LocalDate>? = null
+	private var pendingExamWeekTerm: String? = null
+	private var pendingExamsKey: Pair<String, String>? = null
+
 	private val _dashboardShortcuts = MutableStateFlow<List<DashboardShortcutEntity>>(emptyList())
 	val dashboardShortcuts: StateFlow<List<DashboardShortcutEntity>> =
 		_dashboardShortcuts.asStateFlow()
 
-	fun loadDashboardShortcuts() {
+	fun shouldEnqueueWidgetUpdate(term: String): Boolean {
+		val key = term to LocalDate.now()
+		return if (widgetUpdateGuard.tryStart(key)) {
+			widgetUpdateGuard.markLoaded(key)
+			true
+		} else {
+			false
+		}
+	}
+
+	fun loadDashboardShortcuts(force: Boolean = false) {
+		if (!shortcutsGuard.tryStart(Unit, force)) return
 		viewModelScope.launch(Dispatchers.IO) {
-			_dashboardShortcuts.value = db.collectionDao().getCollectedDashboardShortcuts()
+			try {
+				_dashboardShortcuts.value = db.collectionDao().getCollectedDashboardShortcuts()
+				shortcutsGuard.markLoaded(Unit)
+			} catch (_: Exception) {
+				shortcutsGuard.markFailed(Unit)
+			}
 		}
 	}
 
@@ -102,6 +130,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	}
 
 	fun addDashboardShortcut(shortcutId: Int, shortcutJson: String, position: Int?) {
+		shortcutsGuard.invalidate()
 		viewModelScope.launch(Dispatchers.IO) {
 			db.collectionDao().addDashboardShortcut(
 					DashboardShortcutEntity(
@@ -114,6 +143,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	}
 
 	fun deleteDashboardShortcut(shortcutId: Int) {
+		shortcutsGuard.invalidate()
 		viewModelScope.launch(Dispatchers.IO) {
 			db.collectionDao().deleteDashboardShortcut(shortcutId)
 		}
@@ -141,7 +171,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 			_orderShortcuts.value.forEachIndexed { index, entity ->
 				db.collectionDao().updateDashboardShortcutPosition(entity.shortcutId ?: 0, index)
 			}
-			loadDashboardShortcuts()
+			loadDashboardShortcuts(force = true)
 		}
 	}
 
@@ -220,7 +250,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 		val todayList = _todayCourses.value.map { it.withStatus(now) }
 		if (onlyIfChanged && todayList == _todayCourses.value) return
 		_todayCourses.value = todayList
-		val (finished, upcoming) = todayList.partition { it.status == CourseState.BEFORE }
+		val [finished, upcoming] = todayList.partition { it.status == CourseState.BEFORE }
 		_progressMax.value = todayList.size
 		_progressCurrent.value = finished.size
 		updateNextClassMarkdown(finished.size, upcoming.isEmpty())
@@ -241,104 +271,130 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 				}
 		}
 		viewModelScope.launch {
-			model.message.filter { it.second.getInteger("code") == 200 }
-				.collect { (code, response) ->
+			model.message.collect { [code, response] ->
+				if (response.getInteger("code") != 200) {
 					when (code) {
-						1 -> {
-							val now = LocalDateTime.now()
-							// 单条数据异常不应让整份课表加载失败，解析失败的条目直接跳过。
-							val courseList =
-								response.getJSONArray("data").filterIsInstance<JSONObject>()
-									.mapNotNull { item ->
-										runCatching {
-											SysuerJson.decodeFromString<CourseInfo>(item.toJSONString())
-										}.getOrNull()?.withStatus(now)
-									}
-							val todayList = courseList.filter { it.useflag == "TD" }
-							val recentList = courseList.filter { it.useflag != "TD" }
-							_todayCourses.value = todayList
-							_recentCourses.value = recentList
-							applyCourseStatus(now = now, onlyIfChanged = false)
-							ClassIsland.updateCourseData(_todayCourses.value, _recentCourses.value)
-							ClassIsland.triggerAndScheduleTick(application)
-						}
+						1 -> pendingTodayKey?.let { todayCoursesGuard.markFailed(it) }
+						2 -> pendingExamsKey?.let { examsGuard.markFailed(it) }
+						3 -> termGuard.markFailed(Unit)
+						4 -> pendingWeekTerm?.let { weekGuard.markFailed(it) }
+						5 -> pendingExamWeekTerm?.let { examWeekGuard.markFailed(it) }
+					}
+					return@collect
+				}
+				when (code) {
+					1 -> {
+						pendingTodayKey?.let { todayCoursesGuard.markLoaded(it) }
+						val now = LocalDateTime.now()
+						// 单条数据异常不应让整份课表加载失败，解析失败的条目直接跳过。
+						val courseList =
+							response.getJSONArray("data").filterIsInstance<JSONObject>()
+								.mapNotNull { item ->
+									runCatching {
+										SysuerJson.decodeFromString<CourseInfo>(item.toJSONString())
+									}.getOrNull()?.withStatus(now)
+								}
+						val todayList = courseList.filter { it.useflag == "TD" }
+						val recentList = courseList.filter { it.useflag != "TD" }
+						_todayCourses.value = todayList
+						_recentCourses.value = recentList
+						applyCourseStatus(now = now, onlyIfChanged = false)
+						ClassIsland.updateCourseData(_todayCourses.value, _recentCourses.value)
+						ClassIsland.triggerAndScheduleTick(application)
+					}
 
-						2 -> {
-							val week18List = mutableListOf<JSONObject>()
-							val week19List = mutableListOf<JSONObject>()
-							response.getJSONArray("data")?.forEachIndexed { i, v ->
-								val exams = if (i == 0) week18List else week19List
-								val timetable = (v as JSONObject).getJSONObject("timetable")
-								timetable.keys.sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
-									.forEach {
-										(timetable[it] as JSONArray?)?.onEach { exam ->
-											(exam as JSONObject)["status"] =
-												getDatePosition(exam.getString("examDate"))
-											exams.add(exam)
-										}
+					2 -> {
+						pendingExamsKey?.let { examsGuard.markLoaded(it) }
+						val week18List = mutableListOf<JSONObject>()
+						val week19List = mutableListOf<JSONObject>()
+						response.getJSONArray("data")?.forEachIndexed { i, v ->
+							val exams = if (i == 0) week18List else week19List
+							val timetable = (v as JSONObject).getJSONObject("timetable")
+							timetable.keys.sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
+								.forEach {
+									(timetable[it] as JSONArray?)?.onEach { exam ->
+										(exam as JSONObject)["status"] =
+											getDatePosition(exam.getString("examDate"))
+										exams.add(exam)
 									}
+								}
+						}
+						_week18Exams.value = week18List
+						_week19Exams.value = week19List
+						_todayExamIndex.value = (week18List + week19List)
+							.indexOfFirst { it.getString("status") == "in" }.let {
+								if (it < 0) (week18List + week19List).indexOfFirst { e ->
+									e.getString(
+											"status"
+									) == "after"
+								} else it
 							}
-							_week18Exams.value = week18List
-							_week19Exams.value = week19List
-							_todayExamIndex.value = (week18List + week19List)
-								.indexOfFirst { it.getString("status") == "in" }.let {
-									if (it < 0) (week18List + week19List).indexOfFirst { e ->
-										e.getString(
-												"status"
-										) == "after"
-									} else it
-								}
-							_isShowWeek18.value = _week.value != "19"
-						}
+						_isShowWeek18.value = _week.value != "19"
+					}
 
-						3 -> {
-							_term.value =
-								response.getJSONObject("data").getString("acadYearSemester")
-						}
+					3 -> {
+						termGuard.markLoaded(Unit)
+						_term.value =
+							response.getJSONObject("data").getString("acadYearSemester")
+					}
 
-						4 -> {
-							_week.value = response.getJSONObject("data").getString("nowWeekly")
-							_totalWeek.value =
-								response.getJSONObject("data").getJSONArray("weeklyList").size
-						}
+					4 -> {
+						pendingWeekTerm?.let { weekGuard.markLoaded(it) }
+						_week.value = response.getJSONObject("data").getString("nowWeekly")
+						_totalWeek.value =
+							response.getJSONObject("data").getJSONArray("weeklyList").size
+					}
 
-						5 -> {
-							_finalExamWeek.value =
-								response.getJSONArray("data").filterIsInstance<JSONObject>()
-									.firstOrNull { it.getString("examWeekName") == "18-19周期末考" }
-									?.getString("examWeekId") ?: ""
-						}
+					5 -> {
+						pendingExamWeekTerm?.let { examWeekGuard.markLoaded(it) }
+						_finalExamWeek.value =
+							response.getJSONArray("data").filterIsInstance<JSONObject>()
+								.firstOrNull { it.getString("examWeekName") == "18-19周期末考" }
+								?.getString("examWeekId") ?: ""
+					}
 
-						6 -> {
-							val newCourses = response.getJSONObject("data").getJSONArray("rows")
-								.filterIsInstance<JSONObject>()
-							_selectedCourses.value += newCourses
-							_selectedCourses.value
-								.firstOrNull { it.getString("courseName") == examSubject }?.let {
-									_navigateToCourseDetail.value = it
-								}
-						}
+					6 -> {
+						val newCourses = response.getJSONObject("data").getJSONArray("rows")
+							.filterIsInstance<JSONObject>()
+						_selectedCourses.value += newCourses
+						_selectedCourses.value
+							.firstOrNull { it.getString("courseName") == examSubject }?.let {
+								_navigateToCourseDetail.value = it
+							}
 					}
 				}
+			}
 		}
 	}
 
-	fun getTerm() {
+	fun getTerm(force: Boolean = false) {
+		if (!termGuard.tryStart(Unit, force)) return
 		model.enqueue("jwxt/base-info/acadyearterm/showNewAcadlist", 3)
 	}
 
-	fun getWeek(term: String?) {
+	fun getWeek(term: String?, force: Boolean = false) {
+		if (term.isNullOrEmpty()) return
+		if (!weekGuard.tryStart(term, force)) return
+		pendingWeekTerm = term
 		model.enqueue("jwxt/base-info/school-calender/weekly?academicYear=$term", 4)
 	}
 
-	fun getTodayCourses(term: String = "") {
+	fun getTodayCourses(term: String = "", force: Boolean = false) {
+		// 按 (学期, 日期) 去重，跨天自动失效刷新今日课表
+		val key = term to LocalDate.now()
+		if (!todayCoursesGuard.tryStart(key, force)) return
+		pendingTodayKey = key
 		model.enqueue(
 				"jwxt/timetable-search/classTableInfo/queryTodayStudentClassTable?academicYear=$term",
 				1
 		)
 	}
 
-	fun getExams(term: String, weekId: String?) {
+	fun getExams(term: String, weekId: String?, force: Boolean = false) {
+		if (term.isEmpty() || weekId.isNullOrEmpty()) return
+		val key = term to weekId
+		if (!examsGuard.tryStart(key, force)) return
+		pendingExamsKey = key
 		model.enqueue(
 				"jwxt/examination-manage/classroomResource/queryStuEaxmInfo?code=jwxsd_ksxxck",
 				"{\"acadYear\":\"$term\",\"examWeekId\":\"$weekId\",\"examWeekName\":\"18-19周期末考\",\"examDate\":\"\"}",
@@ -346,7 +402,10 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 		)
 	}
 
-	fun getExamWeekName(term: String) {
+	fun getExamWeekName(term: String, force: Boolean = false) {
+		if (term.isEmpty()) return
+		if (!examWeekGuard.tryStart(term, force)) return
+		pendingExamWeekTerm = term
 		model.enqueue(
 				"jwxt/schedule/agg/commonScheduleExamTime/queryExamWeekName?yearTerm=$term", 5
 		)

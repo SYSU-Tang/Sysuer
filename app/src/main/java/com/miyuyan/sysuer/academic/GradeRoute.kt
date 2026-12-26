@@ -5,7 +5,7 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,15 +57,15 @@ fun GradeRoute(
 			animatedVisibilityScope = animatedVisibilityScope,
 			sharedKey = "Grade",
 			topBarContent = {
-				FlowRow(
+				DesignChipGroup(
 						modifier = Modifier
 							.fillMaxWidth()
 							.padding(
 									horizontal = dimensionResource(R.dimen.horizontal_padding),
 									vertical = dimensionResource(R.dimen.vertical_padding)
 							),
-						horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
-						verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_gap))
+						horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
+						verticalSpacing = dimensionResource(R.dimen.vertical_gap),
 				) {
 					SingleSelectChipDropdown(
 							title = stringResource(R.string.year),

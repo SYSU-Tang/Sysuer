@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.itos.coui.checkbox.Checkbox as CouiCheckbox
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider as CouiDivider
+import com.itos.coui.layout.Group as CouiGroup
 import com.itos.coui.layout.Item as CouiItem
 import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.Menu as CouiMenu
@@ -69,6 +70,16 @@ import com.miyuyan.preference.Material3PreferenceStyleRenderer
 import com.miyuyan.preference.PreferenceStyleRenderer
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.theme.UiStyle
+import io.github.suqi8.coui.kmp.basic.CardListPosition as CouiCardListPosition
+import io.github.suqi8.coui.kmp.basic.DropdownEntry as CouiDropdownEntry
+import io.github.suqi8.coui.kmp.basic.DropdownItem as CouiDropdownItem
+import io.github.suqi8.coui.kmp.basic.RangeSlider as CouiRangeSlider
+import io.github.suqi8.coui.kmp.preference.ArrowPreference as CouiArrowPreference
+import io.github.suqi8.coui.kmp.preference.CheckboxLocation as CouiCheckboxLocation
+import io.github.suqi8.coui.kmp.preference.CheckboxPreference as CouiCheckboxPreference
+import io.github.suqi8.coui.kmp.preference.SliderPreference as CouiSliderPreference
+import io.github.suqi8.coui.kmp.preference.SwitchPreference as CouiSwitchPreference
+import io.github.suqi8.coui.kmp.preference.WindowDropdownPreference as CouiWindowDropdownPreference
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
@@ -80,6 +91,10 @@ import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
+import top.yukonga.miuix.kmp.preference.ArrowPreference as MiuixArrowPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference as MiuixCheckboxPreference
+import top.yukonga.miuix.kmp.preference.SliderPreference as MiuixSliderPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference as MiuixSwitchPreference
 import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowListPopup
@@ -89,6 +104,23 @@ import top.yukonga.miuix.kmp.window.WindowListPopup
  */
 object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 	override fun screenHorizontalPadding(): Dp = 12.dp
+
+	override fun chipGroupVerticalSpacing(): Dp = 8.dp
+
+	@Composable
+	override fun ChipGroupContainer(
+		modifier: Modifier,
+		horizontalSpacing: Dp,
+		verticalSpacing: Dp,
+		content: @Composable () -> Unit,
+	) {
+		DesignChipGroup(
+			modifier = modifier,
+			horizontalSpacing = horizontalSpacing,
+			verticalSpacing = verticalSpacing,
+			content = content,
+		)
+	}
 
 	@Composable
 	override fun CategoryHeader(title: String, modifier: Modifier) {
@@ -503,6 +535,133 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 			visibleCount = visibleCount,
 		)
 	}
+
+	@Composable
+	override fun SwitchPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		checked: Boolean,
+		onCheckedChange: (Boolean) -> Unit,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
+		Column(modifier = modifier.fillMaxWidth()) {
+			MiuixSwitchPreference(
+				checked = checked,
+				onCheckedChange = onCheckedChange,
+				title = title,
+				summary = summary,
+				startAction = icon,
+				enabled = enabled,
+			)
+			if (index < count - 1) {
+				MiuixDivider(
+					modifier = Modifier.padding(
+						start = if (icon != null) 56.dp else 16.dp,
+						end = 16.dp,
+					)
+				)
+			}
+		}
+	}
+
+	@Composable
+	override fun CheckBoxPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		checked: Boolean,
+		onCheckedChange: (Boolean) -> Unit,
+		enabled: Boolean,
+		trailing: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
+		Column(modifier = modifier.fillMaxWidth()) {
+			MiuixCheckboxPreference(
+				title = title,
+				checked = checked,
+				onCheckedChange = onCheckedChange,
+				summary = summary,
+				endActions = trailing?.let { t -> { t() } },
+				enabled = enabled,
+			)
+			if (index < count - 1) {
+				MiuixDivider(
+					modifier = Modifier.padding(start = 56.dp, end = 16.dp)
+				)
+			}
+		}
+	}
+
+	@Composable
+	override fun JumpPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		onClick: (() -> Unit)?,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
+		Column(modifier = modifier.fillMaxWidth()) {
+			MiuixArrowPreference(
+				title = title,
+				summary = summary,
+				startAction = icon,
+				onClick = onClick,
+				enabled = enabled,
+			)
+			if (index < count - 1) {
+				MiuixDivider(
+					modifier = Modifier.padding(
+						start = if (icon != null) 56.dp else 16.dp,
+						end = 16.dp,
+					)
+				)
+			}
+		}
+	}
+
+	@Composable
+	override fun SliderPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		state: SliderState,
+		onValueChange: (Float) -> Unit,
+		onValueChangeFinished: (() -> Unit)?,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		valueText: String,
+	) {
+		Column(modifier = modifier.fillMaxWidth()) {
+			MiuixSliderPreference(
+				value = state.value,
+				onValueChange = onValueChange,
+				title = title,
+				startAction = icon,
+				valueText = valueText,
+				enabled = enabled,
+				valueRange = state.trackRange,
+				steps = state.steps,
+				onValueChangeFinished = onValueChangeFinished,
+			)
+			if (index < count - 1) {
+				MiuixDivider(
+					modifier = Modifier.padding(
+						start = if (icon != null) 56.dp else 16.dp,
+						end = 16.dp,
+					)
+				)
+			}
+		}
+	}
 }
 
 /**
@@ -510,7 +669,24 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
  */
 @RequiresApi(Build.VERSION_CODES.S)
 object CouiPreferenceStyleRenderer : PreferenceStyleRenderer {
-	override fun screenHorizontalPadding(): Dp = CouiPageDefaults.horizontalMargin
+	override fun screenHorizontalPadding(): Dp = 0.dp
+
+	override fun chipGroupVerticalSpacing(): Dp = 8.dp
+
+	@Composable
+	override fun ChipGroupContainer(
+		modifier: Modifier,
+		horizontalSpacing: Dp,
+		verticalSpacing: Dp,
+		content: @Composable () -> Unit,
+	) {
+		DesignChipGroup(
+			modifier = modifier,
+			horizontalSpacing = horizontalSpacing,
+			verticalSpacing = verticalSpacing,
+			content = content,
+		)
+	}
 
 	@Composable
 	override fun CategoryHeader(title: String, modifier: Modifier) {
@@ -518,7 +694,7 @@ object CouiPreferenceStyleRenderer : PreferenceStyleRenderer {
 			text = title,
 			kind = CouiTextKind.GroupTitle,
 			color = CouiTheme.colorScheme.onSurfaceVariant,
-			modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+			modifier = modifier.padding(horizontal = 32.dp, vertical = 8.dp),
 		)
 	}
 
@@ -527,18 +703,30 @@ object CouiPreferenceStyleRenderer : PreferenceStyleRenderer {
 		modifier: Modifier,
 		content: @Composable ColumnScope.() -> Unit,
 	) {
-		Column(
-			modifier = modifier
-				.fillMaxWidth()
-				.clip(CouiPageDefaults.shape)
-				.background(CouiTheme.colorScheme.card),
-			content = {
-				CompositionLocalProvider(LocalContentColor provides CouiTheme.colorScheme.onSurface) {
-					content()
-				}
-			},
-		)
-		Spacer(modifier = Modifier.height(10.dp))
+		CouiGroup(
+			modifier = modifier,
+			title = null,
+		) {
+			CompositionLocalProvider(LocalContentColor provides CouiTheme.colorScheme.onSurface) {
+				content()
+			}
+		}
+	}
+
+	@Composable
+	override fun CategorySection(
+		title: String?,
+		modifier: Modifier,
+		content: @Composable ColumnScope.() -> Unit,
+	) {
+		CouiGroup(
+			modifier = modifier,
+			title = title,
+		) {
+			CompositionLocalProvider(LocalContentColor provides CouiTheme.colorScheme.onSurface) {
+				content()
+			}
+		}
 	}
 
 	@Composable
@@ -678,75 +866,229 @@ object CouiPreferenceStyleRenderer : PreferenceStyleRenderer {
 		onSelect: (Int) -> Unit,
 		onClear: () -> Unit,
 	) {
-		var expanded by remember { mutableStateOf(false) }
-		val menuItems = remember(entries, selectedIndex, entryEnabled) {
-			entries.mapIndexed { idx, label ->
-				CouiMenuItem(
-					value = idx,
-					text = label,
-					selected = idx == selectedIndex,
-					enabled = entryEnabled?.getOrNull(idx) ?: true,
+		Column(modifier = modifier.fillMaxWidth()) {
+			if (entries.isNotEmpty() && (required || selectedIndex == null)) {
+				val showSummary = if (selectedIndex == null || (summary != null && summary != entries.getOrNull(selectedIndex))) {
+					summary
+				} else null
+				val dropdownEntry = remember(entries, selectedIndex, entryEnabled, onSelect) {
+					CouiDropdownEntry(
+						entries.mapIndexed { idx, label ->
+							CouiDropdownItem(
+								text = label,
+								enabled = entryEnabled?.getOrNull(idx) ?: true,
+								selected = idx == selectedIndex,
+								onClick = { onSelect(idx) },
+							)
+						},
+					)
+				}
+				CouiWindowDropdownPreference(
+					entry = dropdownEntry,
+					title = title,
+					summary = showSummary,
+					startAction = icon,
+					enabled = enabled,
+					showValue = selectedIndex != null && showSummary == null,
+					cardListPosition = CouiCardListPosition.None,
+				)
+			} else {
+				var expanded by remember { mutableStateOf(false) }
+				val menuItems = remember(entries, selectedIndex, entryEnabled) {
+					entries.mapIndexed { idx, label ->
+						CouiMenuItem(
+							value = idx,
+							text = label,
+							selected = idx == selectedIndex,
+							enabled = entryEnabled?.getOrNull(idx) ?: true,
+						)
+					}
+				}
+				Box {
+					CouiItem(
+						modifier = Modifier.fillMaxWidth(),
+						icon = icon,
+						onClick = if (enabled && entries.isNotEmpty()) {
+							{ expanded = true }
+						} else null,
+						enabled = enabled,
+						title = {
+							CouiText(
+								text = title,
+								kind = CouiTextKind.ItemTitle,
+								color = if (enabled) CouiTheme.colorScheme.onSurface
+								else CouiTheme.colorScheme.onSurfaceVariant,
+								modifier = titleModifier,
+							)
+						},
+						summary = summary?.let {
+							{
+								CouiText(
+									text = it,
+									kind = CouiTextKind.ItemSummary,
+									color = CouiTheme.colorScheme.onSurfaceVariant,
+								)
+							}
+						},
+						trailing = {
+							if (selectedIndex != null && !required) {
+								IconButton(onClick = onClear) {
+									Icon(
+										imageVector = Icons.Rounded.Close,
+										tint = CouiTheme.colorScheme.onSurfaceVariant,
+										contentDescription = stringResource(R.string.clear),
+									)
+								}
+							} else {
+								Icon(
+									imageVector = Icons.Rounded.KeyboardArrowDown,
+									tint = CouiTheme.colorScheme.onSurfaceVariant,
+									contentDescription = null,
+									modifier = Modifier.size(20.dp),
+								)
+							}
+						},
+					)
+					CouiMenu(
+						modifier = Modifier.heightIn(max = couiMenuMaxHeight()),
+						expanded = expanded,
+						onDismissRequest = { expanded = false },
+						items = menuItems,
+						showSelectionCheckmark = true,
+						onItemClick = { item ->
+							expanded = false
+							onSelect(item.value)
+						},
+					)
+				}
+			}
+			if (index < count - 1) {
+				CouiDivider(
+					startIndent = if (icon != null) 56.dp else CouiPageDefaults.rowPadding,
+					endIndent = CouiPageDefaults.rowPadding,
 				)
 			}
 		}
+	}
+
+	@Composable
+	override fun SwitchPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		checked: Boolean,
+		onCheckedChange: (Boolean) -> Unit,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
 		Column(modifier = modifier.fillMaxWidth()) {
-			Box {
-				CouiItem(
-					modifier = Modifier.fillMaxWidth(),
-					icon = icon,
-					onClick = if (enabled && entries.isNotEmpty()) {
-						{ expanded = true }
-					} else null,
-					enabled = enabled,
-					title = {
-						CouiText(
-							text = title,
-							kind = CouiTextKind.ItemTitle,
-							color = if (enabled) CouiTheme.colorScheme.onSurface
-							else CouiTheme.colorScheme.onSurfaceVariant,
-							modifier = titleModifier,
-						)
-					},
-					summary = summary?.let {
-						{
-							CouiText(
-								text = it,
-								kind = CouiTextKind.ItemSummary,
-								color = CouiTheme.colorScheme.onSurfaceVariant,
-							)
-						}
-					},
-					trailing = {
-						if (selectedIndex != null && !required) {
-							IconButton(onClick = onClear) {
-								Icon(
-									imageVector = Icons.Rounded.Close,
-									tint = CouiTheme.colorScheme.onSurfaceVariant,
-									contentDescription = stringResource(R.string.clear),
-								)
-							}
-						} else {
-							Icon(
-								imageVector = Icons.Rounded.KeyboardArrowDown,
-								tint = CouiTheme.colorScheme.onSurfaceVariant,
-								contentDescription = null,
-								modifier = Modifier.size(20.dp),
-							)
-						}
-					},
-				)
-				CouiMenu(
-					modifier = Modifier.heightIn(max = couiMenuMaxHeight()),
-					expanded = expanded,
-					onDismissRequest = { expanded = false },
-					items = menuItems,
-					showSelectionCheckmark = true,
-					onItemClick = { item ->
-						expanded = false
-						onSelect(item.value)
-					},
+			CouiSwitchPreference(
+				checked = checked,
+				onCheckedChange = onCheckedChange,
+				title = title,
+				summary = summary,
+				startAction = icon,
+				enabled = enabled,
+				cardListPosition = CouiCardListPosition.None,
+			)
+			if (index < count - 1) {
+				CouiDivider(
+					startIndent = if (icon != null) 56.dp else CouiPageDefaults.rowPadding,
+					endIndent = CouiPageDefaults.rowPadding,
 				)
 			}
+		}
+	}
+
+	@Composable
+	override fun CheckBoxPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		checked: Boolean,
+		onCheckedChange: (Boolean) -> Unit,
+		enabled: Boolean,
+		trailing: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
+		Column(modifier = modifier.fillMaxWidth()) {
+			CouiCheckboxPreference(
+				title = title,
+				checked = checked,
+				onCheckedChange = onCheckedChange,
+				summary = summary,
+				checkboxLocation = CouiCheckboxLocation.Start,
+				endActions = trailing?.let { t -> { t() } },
+				enabled = enabled,
+				cardListPosition = CouiCardListPosition.None,
+			)
+			if (index < count - 1) {
+				CouiDivider(
+					startIndent = 56.dp,
+					endIndent = CouiPageDefaults.rowPadding,
+				)
+			}
+		}
+	}
+
+	@Composable
+	override fun JumpPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		onClick: (() -> Unit)?,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		summary: String?,
+	) {
+		Column(modifier = modifier.fillMaxWidth()) {
+			CouiArrowPreference(
+				title = title,
+				summary = summary,
+				startAction = icon,
+				onClick = onClick,
+				enabled = enabled,
+				cardListPosition = CouiCardListPosition.None,
+			)
+			if (index < count - 1) {
+				CouiDivider(
+					startIndent = if (icon != null) 56.dp else CouiPageDefaults.rowPadding,
+					endIndent = CouiPageDefaults.rowPadding,
+				)
+			}
+		}
+	}
+
+	@Composable
+	override fun SliderPreferenceItem(
+		modifier: Modifier,
+		index: Int,
+		count: Int,
+		title: String,
+		state: SliderState,
+		onValueChange: (Float) -> Unit,
+		onValueChangeFinished: (() -> Unit)?,
+		enabled: Boolean,
+		icon: (@Composable () -> Unit)?,
+		valueText: String,
+	) {
+		Column(modifier = modifier.fillMaxWidth()) {
+			CouiSliderPreference(
+				value = state.value,
+				onValueChange = onValueChange,
+				title = title,
+				startAction = icon,
+				valueText = valueText,
+				enabled = enabled,
+				valueRange = state.trackRange,
+				steps = state.steps,
+				onValueChangeFinished = onValueChangeFinished,
+				cardListPosition = CouiCardListPosition.None,
+			)
 			if (index < count - 1) {
 				CouiDivider(
 					startIndent = if (icon != null) 56.dp else CouiPageDefaults.rowPadding,
@@ -902,12 +1244,14 @@ object CouiPreferenceStyleRenderer : PreferenceStyleRenderer {
 		enabled: Boolean,
 		modifier: Modifier,
 	) {
-		Material3PreferenceStyleRenderer.RangeSliderControl(
-			state = state,
+		CouiRangeSlider(
+			value = state.startValue..state.endValue,
 			onValueChange = onValueChange,
-			onValueChangeFinished = onValueChangeFinished,
-			enabled = enabled,
 			modifier = modifier,
+			enabled = enabled,
+			valueRange = state.trackRange,
+			steps = state.steps,
+			onValueChangeFinished = onValueChangeFinished,
 		)
 	}
 
