@@ -1,11 +1,14 @@
 package com.miyuyan.sysuer.theme.design
 
+import android.content.res.Configuration
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +16,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -20,14 +29,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -39,23 +53,32 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -64,7 +87,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.backdrop.ProvideCouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
@@ -94,6 +119,8 @@ import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.NavigationBar as MiuixNavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiuixNavigationBarItem
+import top.yukonga.miuix.kmp.basic.NavigationRail as MiuixNavigationRail
+import top.yukonga.miuix.kmp.basic.NavigationRailItem as MiuixNavigationRailItem
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar as MiuixSmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TabRow as MiuixTabRow
@@ -101,6 +128,11 @@ import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
+import io.github.suqi8.coui.kmp.basic.NavigationRail as SuqiCouiNavigationRail
+import io.github.suqi8.coui.kmp.basic.NavigationRailItem as SuqiCouiNavigationRailItem
+import io.github.suqi8.coui.kmp.theme.COUITheme as SuqiCouiTheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as SuqiColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.ThemeController as SuqiThemeController
 
 /**
  * 底部悬浮导航栏（COUI / Liquid Glass）覆盖正文时应预留的底部滚动安全高度。
@@ -114,6 +146,278 @@ val LocalBottomOverlayPadding = compositionLocalOf { 0.dp }
  * 避免在采样源内部消费自身导致递归渲染。
  */
 val LocalDesignCouiBackdrop = compositionLocalOf<CouiBackdrop?> { null }
+
+/**
+ * 是否应将底部导航栏切换为左侧导航栏（横屏或宽度 >= 600dp 的平板/展开折叠屏）。
+ */
+@Composable
+fun shouldUseNavigationRail(): Boolean {
+	val configuration = LocalConfiguration.current
+	val windowWidthDp = with(LocalDensity.current) {
+		LocalWindowInfo.current.containerSize.width.toDp()
+	}
+	return configuration.orientation == Configuration.ORIENTATION_LANDSCAPE ||
+			windowWidthDp >= 600.dp
+}
+
+/**
+ * 统一的左侧导航栏渲染器，用于横屏/大屏场景替代底部导航栏。
+ * 直接使用 [MiuixNavigationRail]、[SuqiCouiNavigationRail] 和 Material 3 [NavigationRail]。
+ */
+@Composable
+fun DesignNavigationRail(
+	navBarStyle: NavBarStyle,
+	navs: List<MenuItem>,
+	pagerState: PagerState,
+	coroutineScope: CoroutineScope,
+	isDarkTheme: Boolean,
+	modifier: Modifier = Modifier,
+) {
+	if (navs.isEmpty()) return
+	when (navBarStyle) {
+		NavBarStyle.MIUIX -> {
+			val resolvedIcons = navs.map { it.resolveImageVector() }
+			if (resolvedIcons.all { it != null }) {
+				val railContent = @Composable {
+					MiuixNavigationRail(
+						modifier = modifier,
+						defaultWindowInsetsPadding = false,
+						showDivider = true,
+					) {
+						navs.forEachIndexed { index, navItem ->
+							MiuixNavigationRailItem(
+								selected = pagerState.currentPage == index,
+								onClick = {
+									coroutineScope.launch { pagerState.animateScrollToPage(index) }
+								},
+								icon = resolvedIcons[index]!!,
+								label = navItem.title.orEmpty(),
+							)
+						}
+					}
+				}
+				if (LocalUiStyle.current == UiStyle.MIUIX) {
+					railContent()
+				} else {
+					val controller = remember(isDarkTheme) {
+						ThemeController(
+							colorSchemeMode = if (isDarkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light,
+							isDark = isDarkTheme,
+						)
+					}
+					MiuixTheme(controller = controller) {
+						railContent()
+					}
+				}
+			} else {
+				MaterialNavigationRail(navs, pagerState, coroutineScope, modifier)
+			}
+		}
+
+		NavBarStyle.COUI -> {
+			val resolvedIcons = navs.map { it.resolveImageVector() }
+			if (resolvedIcons.all { it != null }) {
+				val railContent = @Composable {
+					SuqiCouiNavigationRail(
+						modifier = modifier,
+						defaultWindowInsetsPadding = false,
+						showDivider = true,
+					) {
+						navs.forEachIndexed { index, navItem ->
+							SuqiCouiNavigationRailItem(
+								selected = pagerState.currentPage == index,
+								onClick = {
+									coroutineScope.launch { pagerState.animateScrollToPage(index) }
+								},
+								icon = resolvedIcons[index]!!,
+								label = navItem.title.orEmpty(),
+							)
+						}
+					}
+				}
+				if (LocalUiStyle.current == UiStyle.COUI) {
+					railContent()
+				} else {
+					val suqiController = remember(isDarkTheme) {
+						SuqiThemeController(
+							colorSchemeMode = if (isDarkTheme) SuqiColorSchemeMode.MonetDark else SuqiColorSchemeMode.MonetLight,
+							isDark = isDarkTheme,
+						)
+					}
+					SuqiCouiTheme(controller = suqiController) {
+						railContent()
+					}
+				}
+			} else {
+				MaterialNavigationRail(navs, pagerState, coroutineScope, modifier)
+			}
+		}
+
+		else -> MaterialNavigationRail(navs, pagerState, coroutineScope, modifier)
+	}
+}
+
+/**
+ * 支持左右拖动隐藏 / 恢复的左侧导航栏容器。
+ * - 在导航栏上向左拖动可平滑收起隐藏；
+ * - 隐藏后在左侧边缘保留极细拖拽手柄（支持向右拖出或点击展开）。
+ */
+@Composable
+fun DraggableNavigationRailHost(
+	navBarStyle: NavBarStyle,
+	navs: List<MenuItem>,
+	pagerState: PagerState,
+	coroutineScope: CoroutineScope,
+	isDarkTheme: Boolean,
+	modifier: Modifier = Modifier,
+	content: @Composable (Modifier) -> Unit,
+) {
+	val density = LocalDensity.current
+	val defaultRailWidthPx = remember(density) { with(density) { 80.dp.roundToPx() } }
+	var railWidthPx by remember { mutableIntStateOf(defaultRailWidthPx) }
+	var isRailHidden by rememberSaveable { mutableStateOf(false) }
+	var isDragging by remember { mutableStateOf(false) }
+	var dragFraction by remember { mutableFloatStateOf(1f) }
+	val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+	val dragSign = if (isRtl) -1f else 1f
+
+	val animatedFraction by animateFloatAsState(
+		targetValue = if (isRailHidden) 0f else 1f,
+		animationSpec = spring(stiffness = 400f),
+		label = "navRailReveal",
+	)
+	val effectiveFraction = if (isDragging) dragFraction else animatedFraction
+
+	val dragState = rememberDraggableState { delta ->
+		val width = railWidthPx.coerceAtLeast(1)
+		dragFraction = (dragFraction + (delta * dragSign) / width).coerceIn(0f, 1f)
+	}
+	val onDragStarted: () -> Unit = {
+		isDragging = true
+		dragFraction = animatedFraction
+	}
+	val onDragStopped: (Float) -> Unit = { velocity ->
+		val signedVelocity = velocity * dragSign
+		isRailHidden = when {
+			signedVelocity < -400f -> true
+			signedVelocity > 400f -> false
+			else -> dragFraction < 0.5f
+		}
+		isDragging = false
+	}
+
+	Box(modifier = modifier.fillMaxSize()) {
+		Row(modifier = Modifier.fillMaxSize()) {
+			Box(
+				modifier = Modifier
+					.fillMaxHeight()
+					.clipToBounds()
+					.layout { measurable, constraints ->
+						val placeable = measurable.measure(constraints.copy(minWidth = 0))
+						val visibleWidth = (placeable.width * effectiveFraction.coerceIn(0f, 1f)).roundToInt()
+						layout(visibleWidth, placeable.height) {
+							placeable.placeRelative(visibleWidth - placeable.width, 0)
+						}
+					},
+			) {
+				DesignNavigationRail(
+					navBarStyle = navBarStyle,
+					navs = navs,
+					pagerState = pagerState,
+					coroutineScope = coroutineScope,
+					isDarkTheme = isDarkTheme,
+					modifier = Modifier
+						.onSizeChanged { if (it.width > 0) railWidthPx = it.width }
+						.draggable(
+							state = dragState,
+							orientation = Orientation.Horizontal,
+							onDragStarted = { onDragStarted() },
+							onDragStopped = { velocity -> onDragStopped(velocity) },
+						),
+				)
+			}
+			content(
+				Modifier
+					.weight(1f)
+					.fillMaxHeight(),
+			)
+		}
+
+		// 隐藏或拖动时在左侧边缘显示轻巧手柄，支持向右拖出或轻点恢复
+		if (isRailHidden || isDragging) {
+			Box(
+				modifier = Modifier
+					.align(Alignment.CenterStart)
+					.width(20.dp)
+					.fillMaxHeight()
+					.draggable(
+						state = dragState,
+						orientation = Orientation.Horizontal,
+						onDragStarted = { onDragStarted() },
+						onDragStopped = { velocity -> onDragStopped(velocity) },
+					)
+					.clickable(
+						interactionSource = null,
+						indication = null,
+					) { isRailHidden = false },
+				contentAlignment = Alignment.CenterStart,
+			) {
+				Box(
+					modifier = Modifier
+						.padding(start = 3.dp)
+						.width(4.dp)
+						.height(44.dp)
+						.clip(CircleShape)
+						.background(
+							MaterialTheme.colorScheme.onSurfaceVariant.copy(
+								alpha = if (isDragging) 0.65f else 0.35f,
+							),
+						),
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun MaterialNavigationRail(
+	navs: List<MenuItem>,
+	pagerState: PagerState,
+	coroutineScope: CoroutineScope,
+	modifier: Modifier = Modifier,
+) {
+	NavigationRail(
+		modifier = modifier.fillMaxHeight(),
+		windowInsets = WindowInsets(0),
+	) {
+		Column(
+			modifier = Modifier
+				.fillMaxHeight()
+				.verticalScroll(rememberScrollState()),
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.Center,
+		) {
+			navs.forEachIndexed { index, navItem ->
+				NavigationRailItem(
+					selected = pagerState.currentPage == index,
+					onClick = {
+						coroutineScope.launch { pagerState.animateScrollToPage(index) }
+					},
+					icon = { navItem.icon?.invoke() },
+					label = navItem.title?.let { title ->
+						{
+							Text(
+								text = title,
+								maxLines = 1,
+								overflow = TextOverflow.Ellipsis,
+							)
+						}
+					},
+				)
+			}
+		}
+	}
+}
 
 /**
  * 统一的底栏渲染器，支持在任意页面壳内独立渲染 Material 3 / Miuix / COUI 底栏。
@@ -311,7 +615,8 @@ internal fun MiuixActivityShell(
 	pageContent: @Composable (Int) -> Unit,
 ) {
 	val scrollBehavior = MiuixScrollBehavior()
-	val sharedModifier = sharedModifierFor(sharedTransitionScope, animatedVisibilityScope, sharedKey)
+	val sharedModifier =
+		modifier.sharedModifierFor(sharedTransitionScope, animatedVisibilityScope, sharedKey)
 	val needCouiBackdrop = navBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
 
 	val navIcon = @Composable {
@@ -424,7 +729,7 @@ internal fun MiuixActivityShell(
 				}
 			},
 			bottomBar = {
-				if (navBarStyle != NavBarStyle.COUI) {
+				if (navBarStyle != NavBarStyle.COUI && !shouldUseNavigationRail()) {
 					DesignBottomBar(
 						navBarStyle = navBarStyle,
 						navs = navs,
@@ -437,7 +742,8 @@ internal fun MiuixActivityShell(
 			},
 			floatingActionButton = { floatingActionButton(pagerState.currentPage) },
 		) { innerPadding ->
-			val isFloatingCoui = navBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
+			val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
+			val isFloatingCoui = !useRail && navBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
 			Box(
 				modifier = Modifier
 					.fillMaxSize()
@@ -452,14 +758,16 @@ internal fun MiuixActivityShell(
 					userScrollEnabled = userScrollEnabled,
 					beyondViewportPageCount = beyondViewportPageCount,
 					isNestedScrollEnabled = isNestedScrollEnabled,
-					useLiquidGlass = navBarStyle == NavBarStyle.LIQUID_GLASS,
-					isFloatingBottomBar = isFloatingCoui || navBarStyle == NavBarStyle.LIQUID_GLASS,
+					useLiquidGlass = !useRail && navBarStyle == NavBarStyle.LIQUID_GLASS,
+					isFloatingBottomBar = isFloatingCoui || (!useRail && navBarStyle == NavBarStyle.LIQUID_GLASS),
+					showNavigationRail = useRail,
+					navBarStyle = navBarStyle,
 					hasFab = hasFab,
 					isDarkTheme = isDarkTheme,
 					isNavBarVisible = isNavBarVisible,
 					backdrop = backdrop,
 					coroutineScope = coroutineScope,
-					contentModifier = couiModifier,
+					modifier = couiModifier,
 					bottomOverlay = {
 						if (isFloatingCoui) {
 							Box(modifier = Modifier.align(Alignment.BottomCenter)) {
@@ -523,7 +831,8 @@ internal fun CouiActivityShell(
 		drawContent()
 	}
 	val scrollBehavior = CouiTopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-	val sharedModifier = sharedModifierFor(sharedTransitionScope, animatedVisibilityScope, sharedKey)
+	val sharedModifier =
+		modifier.sharedModifierFor(sharedTransitionScope, animatedVisibilityScope, sharedKey)
 
 	val titleSlot = @Composable {
 		Row(verticalAlignment = Alignment.CenterVertically) {
@@ -648,14 +957,16 @@ internal fun CouiActivityShell(
 				}
 			},
 			bottomBar = {
-				DesignBottomBar(
-					navBarStyle = navBarStyle,
-					navs = navs,
-					pagerState = pagerState,
-					coroutineScope = coroutineScope,
-					isDarkTheme = isDarkTheme,
-					couiBackdrop = couiBackdrop,
-				)
+				if (!shouldUseNavigationRail()) {
+					DesignBottomBar(
+						navBarStyle = navBarStyle,
+						navs = navs,
+						pagerState = pagerState,
+						coroutineScope = coroutineScope,
+						isDarkTheme = isDarkTheme,
+						couiBackdrop = couiBackdrop,
+					)
+				}
 			},
 			floatingActionButton = {
 				Box(
@@ -667,6 +978,7 @@ internal fun CouiActivityShell(
 				}
 			},
 		) { innerPadding ->
+			val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
 			val bodyPadding = if (expandable) {
 				scrollBehavior.state.contentPadding(innerPadding, density)
 			} else innerPadding
@@ -690,14 +1002,16 @@ internal fun CouiActivityShell(
 					userScrollEnabled = userScrollEnabled,
 					beyondViewportPageCount = beyondViewportPageCount,
 					isNestedScrollEnabled = isNestedScrollEnabled,
-					useLiquidGlass = navBarStyle == NavBarStyle.LIQUID_GLASS,
-					isFloatingBottomBar = (navBarStyle == NavBarStyle.COUI || navBarStyle == NavBarStyle.LIQUID_GLASS) && navs.isNotEmpty(),
+					useLiquidGlass = !useRail && navBarStyle == NavBarStyle.LIQUID_GLASS,
+					isFloatingBottomBar = !useRail && (navBarStyle == NavBarStyle.COUI || navBarStyle == NavBarStyle.LIQUID_GLASS) && navs.isNotEmpty(),
+					showNavigationRail = useRail,
+					navBarStyle = navBarStyle,
 					hasFab = hasFab,
 					isDarkTheme = isDarkTheme,
 					isNavBarVisible = isNavBarVisible,
 					backdrop = backdrop,
 					coroutineScope = coroutineScope,
-					contentModifier = Modifier.couiBackdrop(couiBackdrop),
+					modifier = Modifier.couiBackdrop(couiBackdrop),
 					pageContent = pageContent,
 				)
 				SnackbarHost(
@@ -722,12 +1036,14 @@ private fun SharedPagerBody(
 	isNestedScrollEnabled: Boolean,
 	useLiquidGlass: Boolean,
 	isFloatingBottomBar: Boolean = false,
+	showNavigationRail: Boolean = false,
+	navBarStyle: NavBarStyle = NavBarStyle.MATERIAL3,
 	hasFab: Boolean = false,
 	isDarkTheme: Boolean,
 	isNavBarVisible: Boolean,
 	backdrop: LayerBackdrop,
 	coroutineScope: CoroutineScope,
-	contentModifier: Modifier,
+	modifier: Modifier,
 	bottomOverlay: @Composable BoxScope.() -> Unit = {},
 	pageContent: @Composable (Int) -> Unit,
 ) {
@@ -749,18 +1065,43 @@ private fun SharedPagerBody(
 				val pagerNestedScroll = if (isNestedScrollEnabled) {
 					Modifier.nestedScroll(rememberNestedScrollInteropConnection())
 				} else Modifier
-				HorizontalPager(
-					state = pagerState,
-					userScrollEnabled = userScrollEnabled,
-					beyondViewportPageCount = beyondViewportPageCount,
-					modifier = Modifier
-						.fillMaxSize()
-						.then(contentModifier)
-						.padding(pagerPadding)
-						.then(pagerNestedScroll)
-						.layerBackdrop(backdrop),
-				) { page ->
-					pageContent(page)
+				if (showNavigationRail && navs.isNotEmpty()) {
+					DraggableNavigationRailHost(
+						navBarStyle = navBarStyle,
+						navs = navs,
+						pagerState = pagerState,
+						coroutineScope = coroutineScope,
+						isDarkTheme = isDarkTheme,
+						modifier = Modifier
+							.fillMaxSize()
+							.padding(pagerPadding),
+					) { contentModifier ->
+						HorizontalPager(
+							state = pagerState,
+							userScrollEnabled = userScrollEnabled,
+							beyondViewportPageCount = beyondViewportPageCount,
+							modifier = contentModifier
+								.then(modifier)
+								.then(pagerNestedScroll)
+								.layerBackdrop(backdrop),
+						) { page ->
+							pageContent(page)
+						}
+					}
+				} else {
+					HorizontalPager(
+						state = pagerState,
+						userScrollEnabled = userScrollEnabled,
+						beyondViewportPageCount = beyondViewportPageCount,
+						modifier = Modifier
+							.fillMaxSize()
+							.then(modifier)
+							.padding(pagerPadding)
+							.then(pagerNestedScroll)
+							.layerBackdrop(backdrop),
+					) { page ->
+						pageContent(page)
+					}
 				}
 				bottomOverlay()
 				if (useLiquidGlass && navs.isNotEmpty()) {
@@ -821,7 +1162,7 @@ private fun SharedPagerBody(
 			Box(
 				modifier = Modifier
 					.fillMaxSize()
-					.then(contentModifier)
+					.then(modifier)
 					.padding(innerPadding)
 					.then(scrollModifier),
 			) {
@@ -850,7 +1191,7 @@ internal fun MaterialBottomBar(
 }
 
 @Composable
-private fun sharedModifierFor(
+private fun Modifier.sharedModifierFor(
 	sharedTransitionScope: SharedTransitionScope?,
 	animatedVisibilityScope: AnimatedVisibilityScope?,
 	sharedKey: Any,
@@ -861,4 +1202,4 @@ private fun sharedModifierFor(
 			animatedVisibilityScope = animatedVisibilityScope,
 		)
 	}
-} else Modifier
+} else this

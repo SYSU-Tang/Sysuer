@@ -68,6 +68,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 import com.miyuyan.sysuer.theme.design.DesignAssistChip
@@ -345,75 +347,68 @@ internal fun PeSortDialog(
 	val courses = remember {
 		mutableStateListOf<JSONObject>().apply { addAll(viewModel.peCourses) }
 	}
-	DesignBottomSheet(onDismissRequest = onDismiss) {
+	DesignBottomSheet(
+		onDismissRequest = onDismiss,
+		title = stringResource(R.string.rank),
+		leadingAction = DesignSheetAction(
+			label = stringResource(R.string.cancel),
+			onClick = onDismiss,
+		),
+		trailingAction = DesignSheetAction(
+			label = stringResource(R.string.confirm),
+			onClick = {
+				viewModel.submitPeOrder(courses)
+				onDismiss()
+			},
+			isPrimary = true,
+		),
+	) {
 		Column(
-				modifier = Modifier
-					.fillMaxWidth()
-					.padding(horizontal = dimensionResource(R.dimen.horizontal_padding))
-					.padding(bottom = dimensionResource(R.dimen.vertical_padding)),
+			modifier = Modifier
+				.fillMaxWidth()
+				.bottomSheetVerticalScroll()
+				.padding(horizontal = dimensionResource(R.dimen.horizontal_padding)),
 		) {
-			Text(
-					stringResource(R.string.rank),
-					style = MaterialTheme.typography.titleMedium,
-					modifier = Modifier.padding(bottom = dimensionResource(R.dimen.vertical_margin)),
-			)
-			Column(
+			courses.forEachIndexed { index, course ->
+				Row(
 					modifier = Modifier
-						.weight(1f, fill = false)
-						.padding(bottom = dimensionResource(R.dimen.vertical_margin)),
-			) {
-				courses.forEachIndexed { index, course ->
-					Row(
-							modifier = Modifier
-								.fillMaxWidth()
-								.padding(vertical = dimensionResource(R.dimen.vertical_margin)),
-							verticalAlignment = Alignment.CenterVertically,
-					) {
-						Column(modifier = Modifier.weight(1f)) {
-							Text(
-									"${index + 1}. ${course.getString("courseNum")}-${
-										course.getString("courseName")
-									}",
-									style = MaterialTheme.typography.titleSmall,
-							)
-							Text(
-									course.getString("teachingTimePlace", ""),
-									style = MaterialTheme.typography.bodySmall,
-									color = MaterialTheme.colorScheme.onSurfaceVariant,
-							)
-						}
-						IconButton(
-								onClick = { courses.add(index - 1, courses.removeAt(index)) },
-								enabled = index > 0,
-						) {
-							Icon(
-									Icons.Rounded.KeyboardArrowUp,
-									contentDescription = stringResource(R.string.up),
-							)
-						}
-						IconButton(
-								onClick = {
-									courses.add(index + 1, courses.removeAt(index))
-								},
-								enabled = index < courses.size - 1,
-						) {
-							Icon(
-									Icons.Rounded.KeyboardArrowDown,
-									contentDescription = stringResource(R.string.down),
-							)
-						}
+						.fillMaxWidth()
+						.padding(vertical = dimensionResource(R.dimen.vertical_margin)),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Column(modifier = Modifier.weight(1f)) {
+						Text(
+							"${index + 1}. ${course.getString("courseNum")}-${
+								course.getString("courseName")
+							}",
+							style = MaterialTheme.typography.titleSmall,
+						)
+						Text(
+							course.getString("teachingTimePlace", ""),
+							style = MaterialTheme.typography.bodySmall,
+							color = MaterialTheme.colorScheme.onSurfaceVariant,
+						)
 					}
-				}
-			}
-			Row(
-					modifier = Modifier.fillMaxWidth(),
-					horizontalArrangement = Arrangement.End,
-			) {
-				DesignFilledTonalButton(onClick = {
-					viewModel.submitPeOrder(courses)
-					onDismiss()
-				}) {
-					Text(stringResource(R.string.confirm))
+					IconButton(
+						onClick = { courses.add(index - 1, courses.removeAt(index)) },
+						enabled = index > 0,
+					) {
+						Icon(
+							Icons.Rounded.KeyboardArrowUp,
+							contentDescription = stringResource(R.string.up),
+						)
+					}
+					IconButton(
+						onClick = {
+							courses.add(index + 1, courses.removeAt(index))
+						},
+						enabled = index < courses.size - 1,
+					) {
+						Icon(
+							Icons.Rounded.KeyboardArrowDown,
+							contentDescription = stringResource(R.string.down),
+						)
+					}
 				}
 			}
 		}

@@ -17,21 +17,12 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.AttachMoney
 import androidx.compose.material.icons.rounded.Web
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.ButtonDefaults
-import com.miyuyan.sysuer.theme.design.DesignMenuItem
-import androidx.compose.ui.unit.IntRect
-import com.miyuyan.sysuer.theme.design.DesignPopupMenu
-import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult.ActionPerformed
-import androidx.compose.material3.SnackbarResult.Dismissed
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,20 +34,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.theme.SysuerTheme
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.KeyValueRow
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
-import com.miyuyan.sysuer.theme.design.DesignBottomSheet
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 @Composable
 fun NetPayRoute(
@@ -71,17 +67,17 @@ fun NetPayRoute(
 	val snackbarActionLabel by viewModel.snackbarActionLabel.collectAsStateWithLifecycle()
 	val snackbarAction by viewModel.snackbarAction.collectAsStateWithLifecycle()
 	val snackbar = remember { SnackbarHostState() }
-	LaunchedEffect(
-			snackbarMessage
-	) {
-		if (!snackbarMessage.isNullOrEmpty()) {
-			when (snackbar.showSnackbar(
-					snackbarMessage ?: "", snackbarActionLabel, true
-			)) {
-				ActionPerformed -> snackbarAction?.let { it() }
-				Dismissed -> {
-					viewModel.clearSnackbar()
+	LaunchedEffect(snackbarMessage) {
+		val msg = snackbarMessage
+		val actionLabel = snackbarActionLabel
+		val action = snackbarAction
+		if (!msg.isNullOrEmpty()) {
+			try {
+				if (snackbar.showSnackbar(msg, actionLabel, true) == ActionPerformed) {
+					action?.invoke()
 				}
+			} finally {
+				viewModel.clearSnackbar()
 			}
 		}
 	}
@@ -119,8 +115,6 @@ fun NetPayRoute(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NetPayDialog(viewModel: NetPayViewModel) {
-	val sheetState = rememberBottomSheetState(SheetValue.Expanded)
-
 	val showPayDialog by viewModel.showPayDialog.collectAsStateWithLifecycle()
 	val serviceName by viewModel.serviceName.collectAsStateWithLifecycle()
 	val oldDateStr by viewModel.oldDateStr.collectAsStateWithLifecycle()
@@ -130,45 +124,43 @@ fun NetPayDialog(viewModel: NetPayViewModel) {
 
 	if (showPayDialog) {
 		DesignBottomSheet(
-				onDismissRequest = { viewModel.closePayDialog() },
-				sheetState = sheetState,
-				dragHandle = { BottomSheetDefaults.DragHandle() },
+			onDismissRequest = { viewModel.closePayDialog() },
+			title = stringResource(R.string.pay_fee),
+			leadingAction = DesignSheetAction(
+				label = stringResource(R.string.cancel),
+				onClick = { viewModel.closePayDialog() },
+			),
+			trailingAction = DesignSheetAction(
+				label = stringResource(R.string.submit),
+				enabled = timeIndex >= 0,
+				isPrimary = true,
+				onClick = { viewModel.submitOrder() },
+			),
 		) {
 			Column(
-					modifier = Modifier.fillMaxWidth()
+				modifier = Modifier
+					.fillMaxWidth()
+					.bottomSheetVerticalScroll(),
 			) {
 				KeyValueRow(RowData(stringResource(R.string.service), serviceName))
 				KeyValueRow(
-						RowData(
-								stringResource(R.string.old_out_date), oldDateStr
-						)
+					RowData(
+						stringResource(R.string.old_out_date), oldDateStr
+					)
 				)
 				if (timeIndex >= 0) {
 					KeyValueRow(
-							RowData(
-									stringResource(R.string.new_out_date), newOutDateStr
-							)
+						RowData(
+							stringResource(R.string.new_out_date), newOutDateStr
+						)
 					)
 					KeyValueRow(RowData(stringResource(R.string.fee), "¥$fee"))
 				}
 				TimeDropdown(
-						selectedIndex = timeIndex,
-						options = viewModel.timeOptions,
-						onSelect = { viewModel.selectTime(it) },
+					selectedIndex = timeIndex,
+					options = viewModel.timeOptions,
+					onSelect = { viewModel.selectTime(it) },
 				)
-				DesignFilledTonalButton(
-						onClick = { viewModel.submitOrder() },
-						enabled = timeIndex >= 0,
-						shapes = ButtonDefaults.shapes(),
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(
-									dimensionResource(R.dimen.horizontal_padding),
-									dimensionResource(R.dimen.vertical_padding)
-							),
-				) {
-					Text(stringResource(R.string.submit))
-				}
 			}
 		}
 	}

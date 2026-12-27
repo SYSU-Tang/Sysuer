@@ -858,8 +858,8 @@
     <string name="pending_pay_order">待支付订单</string>
     <string name="enter_leave_type_name">请选择假期类型</string>
     <string name="download_error">下载失败</string>
-  <string name="courseware_no_direct_link">该课件无直接下载链接，已为你打开在线预览</string>
-  <string name="download_courseware">下载课件</string>
+    <string name="courseware_no_direct_link">该课件无直接下载链接，已为你打开在线预览</string>
+    <string name="download_courseware">下载课件</string>
     <string name="print_leave_slip">打印请假单</string>
     <string name="leave_start_time">开始时间</string>
     <string name="leave_end_time">结束时间</string>
@@ -1098,7 +1098,7 @@
     <string name="time_range_limit">时间范围不能大于30天！周次范围不能大于4周！</string>
     <string name="payment_history">支付历史</string>
     <string name="download_path">下载路径</string>
-    <string name="sysu_code">逸仙卡</string>
+    <string name="sysu_card">逸仙卡</string>
     <string name="total_evaluations">总评数</string>
     <string name="evaluated_count">已评数</string>
     <string name="course_college">开课院系</string>
@@ -1115,8 +1115,8 @@
     <string name="no_matching_todo">没有符合条件的待办</string>
     <string name="clear_all_filter">清除全部筛选</string>
     <string name="date_field">日期字段</string>
-    <string name = "collected">已收藏</string>
-    <string name = "uncollected">已取消收藏</string>
+    <string name="collected">已收藏</string>
+    <string name="uncollected">已取消收藏</string>
     <string name="add_homework">添加作业</string>
     <string name="attachment_type">附件类型</string>
     <string name="record_start">开始</string>
@@ -1124,7 +1124,11 @@
     <string name="record_resume">继续</string>
     <string name="record_finish">完成</string>
     <string name="record_paused">已暂停</string>
-  <string name="minimize">最小化</string>
+    <string name="minimize">最小化</string>
     <string name="open_as">打开为</string>
     <string name="save_to">保存到</string>
+    <string name="raw_source">源码</string>
+    <string name="scroll_to_top">置顶</string>
+    <string name="save_success">保存成功</string>
+    <string name="save_failed">保存失败</string>
 </resources>

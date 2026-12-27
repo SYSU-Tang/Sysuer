@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -51,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.dimensionResource
@@ -345,29 +347,47 @@ fun StaggerScreen(
 	}
 
 	val margin = dimensionResource(R.dimen.horizontal_margin)
+	val gap = dimensionResource(R.dimen.horizontal_gap)
 	val bottomOverlay = LocalBottomOverlayPadding.current
-	LazyVerticalStaggeredGrid(
-			state = state,
-			columns = StaggeredGridCells.Adaptive(240.dp),
-			modifier = modifier
-				.fillMaxSize()
-				.nestedScroll(nestedScrollConnection),
-			contentPadding = PaddingValues(
-				start = margin,
-				top = margin,
-				end = margin,
-				bottom = margin + bottomOverlay,
-			),
-			verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
-			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap))
-	) {
-		itemsIndexed(sections) { _, section ->
-			SectionCard(
-					section,
-					isHideNull = isHideNull,
-					sharedTransitionScope = sharedTransitionScope,
-					animatedVisibilityScope = animatedVisibilityScope
-			)
+	val density = LocalDensity.current
+	val minColumnWidth = 280.dp
+	BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+		val maxColumns = remember(constraints.maxWidth, constraints.hasBoundedWidth, margin, gap, density) {
+			if (!constraints.hasBoundedWidth) {
+				1
+			} else {
+				with(density) {
+					val availablePx = constraints.maxWidth - margin.roundToPx() * 2
+					val gapPx = gap.roundToPx()
+					val minWidthPx = minColumnWidth.roundToPx()
+					((availablePx + gapPx) / (minWidthPx + gapPx)).coerceAtLeast(1)
+				}
+			}
+		}
+		val columns = minOf(maxColumns, sections.size.coerceAtLeast(1))
+		LazyVerticalStaggeredGrid(
+				state = state,
+				columns = StaggeredGridCells.Fixed(columns),
+				modifier = Modifier
+					.fillMaxSize()
+					.nestedScroll(nestedScrollConnection),
+				contentPadding = PaddingValues(
+					start = margin,
+					top = margin,
+					end = margin,
+					bottom = margin + bottomOverlay,
+				),
+				verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
+				horizontalArrangement = Arrangement.spacedBy(gap)
+		) {
+			itemsIndexed(sections) { _, section ->
+				SectionCard(
+						section,
+						isHideNull = isHideNull,
+						sharedTransitionScope = sharedTransitionScope,
+						animatedVisibilityScope = animatedVisibilityScope
+				)
+			}
 		}
 	}
 }

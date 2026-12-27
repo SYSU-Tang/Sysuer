@@ -54,7 +54,7 @@ fun AboutRoute(
 		name: String, url: String, icon: Int = R.drawable.version, summary: String? = null
 	) {
 		ItemPreference(
-				modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+				title = name, icon = icon, modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
 			with(sharedTransitionScope) {
 				Modifier.sharedBounds(
 						sharedContentState = rememberSharedContentState(
@@ -63,12 +63,7 @@ fun AboutRoute(
 						animatedVisibilityScope = animatedVisibilityScope,
 				)
 			}
-		} else Modifier,
-				onClick = { backStack.add(Browser(url)) },
-				title = name,
-				summary = summary ?: url,
-				icon = icon
-		)
+		} else Modifier, summary = summary ?: url) { backStack.add(Browser(url)) }
 	}
 
 	ActivityPager(
@@ -170,18 +165,17 @@ fun AboutRoute(
 						}
 						item {
 							ItemPreference(
-									onClick = {
-										context.startActivity(
-												Intent(
-														Intent.ACTION_VIEW,
-														"mqqopensdkapi://bizAgent/qm/qr?url=http%3A%2F%2Fqm.qq.com%2Fcgi-bin%2Fqm%2Fqr%3Ffrom%3Dapp%26p%3Dandroid%26jump_from%3Dwebapi%26k%3Di4M0YfNzHskNiXgiYTAvA1EAWZh7HNQx".toUri()
-												)
-										)
-									},
 									title = stringResource(R.string.qq_group),
-									summary = "1063579244",
-									icon = R.drawable.group
-							)
+									icon = R.drawable.group,
+									summary = "1063579244"
+							) {
+								context.startActivity(
+										Intent(
+												Intent.ACTION_VIEW,
+												"mqqopensdkapi://bizAgent/qm/qr?url=http%3A%2F%2Fqm.qq.com%2Fcgi-bin%2Fqm%2Fqr%3Ffrom%3Dapp%26p%3Dandroid%26jump_from%3Dwebapi%26k%3Di4M0YfNzHskNiXgiYTAvA1EAWZh7HNQx".toUri()
+										)
+								)
+							}
 						}
 					}
 

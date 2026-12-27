@@ -57,19 +57,18 @@ fun PrivacyRoute(
 					PreferenceCategory {
 						item {
 							ItemPreference(
-									title = "NetID", summary = netId, icon = R.drawable.web
+									title = "NetID", icon = R.drawable.web, summary = netId
 							)
 						}
 						item {
 							ItemPreference(
-									onClick = {
-										viewModel.model.contextUtil.copy("password", password)
-										viewModel.model.toast(R.string.copy_successfully)
-									},
 									title = stringResource(R.string.password),
-									summary = stringResource(R.string.click_to_copy),
-									icon = R.drawable.password
-							)
+									icon = R.drawable.password,
+									summary = stringResource(R.string.click_to_copy)
+							) {
+								viewModel.model.contextUtil.copy("password", password)
+								viewModel.model.toast(R.string.copy_successfully)
+							}
 						}
 					}
 					personData?.let { data ->
@@ -87,10 +86,14 @@ fun PrivacyRoute(
 								val titleStr = stringResource(titleRes)
 								val valueStr = data.getString(apiKey, "")
 								item {
-									ItemPreference(onClick = {
+									ItemPreference(
+											title = titleStr,
+											icon = iconRes,
+											summary = valueStr
+									) {
 										viewModel.model.contextUtil.copy(titleStr, valueStr)
 										viewModel.model.toast(R.string.copy_successfully)
-									}, title = titleStr, summary = valueStr, icon = iconRes)
+									}
 								}
 							}
 						}

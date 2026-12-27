@@ -15,8 +15,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +22,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,8 +30,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -56,7 +51,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.KeyboardVoice
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Output
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -65,33 +59,20 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import com.miyuyan.sysuer.theme.design.DesignSegmentAction
-import com.miyuyan.sysuer.theme.design.DesignSegmentedActionRow
-import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
-import com.miyuyan.sysuer.theme.design.DesignCard
-import com.miyuyan.sysuer.theme.design.DesignElevatedCard
-import com.miyuyan.sysuer.theme.design.DesignOutlinedCard
-import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -109,13 +90,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.platform.toClipEntry
@@ -163,6 +142,18 @@ import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.nav.CourseSchedule
 import com.miyuyan.sysuer.nav.Exam
 import com.miyuyan.sysuer.nav.Todo
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignOutlinedCard
+import com.miyuyan.sysuer.theme.design.DesignSegmentAction
+import com.miyuyan.sysuer.theme.design.DesignSegmentedActionRow
+import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.DesignVerticalDivider
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.todo.TodoEntity
 import com.miyuyan.sysuer.widget.WidgetUpdateWorker
 import kotlinx.coroutines.CoroutineScope
@@ -179,10 +170,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import kotlin.math.sqrt
-import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
-import com.miyuyan.sysuer.theme.design.DesignVerticalDivider
-import com.miyuyan.sysuer.theme.design.DesignBottomSheet
-import com.miyuyan.sysuer.theme.design.DesignSheetAction
 
 @Composable
 internal fun DashboardScreen(
@@ -201,7 +188,7 @@ internal fun DashboardScreen(
 	LaunchedEffect(Unit) {
 		dashboardViewModel.getTerm()
 		homeViewModel.updateDashboardShortcut.collect {
-			dashboardViewModel.loadDashboardShortcuts()
+			dashboardViewModel.loadDashboardShortcuts(force = true)
 		}
 	}
 	val term by dashboardViewModel.term.collectAsStateWithLifecycle()
@@ -670,10 +657,13 @@ private fun DashboardOrderDialog(
 			isPrimary = true,
 		),
 	) {
-		Column(modifier = Modifier.fillMaxWidth()) {
-			LazyColumn(modifier = Modifier.fillMaxWidth()) {
-				itemsIndexed(
-						shortcuts, key = { _, entity -> entity.shortcutId ?: 0 }) { index, entity ->
+		Column(
+			modifier = Modifier
+				.fillMaxWidth()
+				.bottomSheetVerticalScroll(),
+		) {
+			shortcuts.forEachIndexed { index, entity ->
+				key(entity.shortcutId ?: index) {
 					val name = remember(entity.shortcutId) {
 						val raw = entity.shortcutJson ?: return@remember ""
 						runCatching {
@@ -704,7 +694,7 @@ private fun DashboardOrderDialog(
 								Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null)
 							}
 						}
-					}, modifier = Modifier.animateItem()) {}
+					}) {}
 				}
 			}
 		}
@@ -731,31 +721,45 @@ private fun DashboardActionDialog(
 	val name = item.name ?: ""
 	val description = item.description ?: ""
 	val url = item.url ?: ""
-	val markdown = StringBuilder("### $name\n$description")
-	if (url.isNotBlank()) markdown.append("\n`$url`")
+	val bodyMarkdown = buildString {
+		if (description.isNotBlank()) append(description)
+		if (url.isNotBlank()) {
+			if (isNotEmpty()) append("\n")
+			append("`$url`")
+		}
+	}
 
 	LaunchedEffect(item) {
 		isServiceCollected = dashboardViewModel.isServiceCollected(itemId)
 		isShortcutCollected = dashboardViewModel.isDashboardShortcutCollected(itemId)
 	}
 
-	DesignBottomSheet(onDismissRequest = onDismiss) {
-		Column(modifier = Modifier.fillMaxWidth()) {
-			DesignCard(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(
-								horizontal = dimensionResource(R.dimen.horizontal_margin),
-								vertical = dimensionResource(R.dimen.vertical_margin)
-						),
-					shape = MaterialTheme.shapes.medium,
-			) {
-				Markdown(
-						rememberMarkdownState("$markdown"),
-						colors = markdownColor(),
-						typography = markdownTypography(h3 = MaterialTheme.typography.titleMediumEmphasized),
-						modifier = Modifier.padding(dimensionResource(R.dimen.content_padding)),
-				)
+	DesignBottomSheet(
+		onDismissRequest = onDismiss,
+		title = name.ifBlank { null },
+	) {
+		Column(
+			modifier = Modifier
+				.fillMaxWidth()
+				.bottomSheetVerticalScroll(),
+		) {
+			if (bodyMarkdown.isNotEmpty()) {
+				DesignCard(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(
+									horizontal = dimensionResource(R.dimen.horizontal_margin),
+									vertical = dimensionResource(R.dimen.vertical_margin)
+							),
+						shape = MaterialTheme.shapes.medium,
+				) {
+					Markdown(
+							rememberMarkdownState(bodyMarkdown),
+							colors = markdownColor(),
+							typography = markdownTypography(h3 = MaterialTheme.typography.titleMediumEmphasized),
+							modifier = Modifier.padding(dimensionResource(R.dimen.content_padding)),
+					)
+				}
 			}
 
 			FlowRow(
@@ -777,12 +781,13 @@ private fun DashboardActionDialog(
 						if (isServiceCollected) {
 							dashboardViewModel.collectService(
 									itemId, Json.encodeToString(item), null
-							)
+							).join()
 							config.toast(R.string.collect_success)
 						} else {
-							dashboardViewModel.deleteService(itemId)
+							dashboardViewModel.deleteService(itemId).join()
 							config.toast(R.string.cancel_collect_success)
 						}
+						homeViewModel.triggerUpdateServiceCollection()
 					}
 				}
 
@@ -793,7 +798,6 @@ private fun DashboardActionDialog(
 					isShortcutCollected = !isShortcutCollected
 					coroutineScope.launch {
 						if (isShortcutCollected) {
-							println(Json.encodeToString(item))
 							dashboardViewModel.addDashboardShortcut(
 									itemId, Json.encodeToString(item), null
 							)
@@ -802,8 +806,6 @@ private fun DashboardActionDialog(
 							dashboardViewModel.deleteDashboardShortcut(itemId)
 							config.toast(R.string.cancel_add_shortcut_success)
 						}
-						dashboardViewModel.loadDashboardShortcuts()
-						homeViewModel.triggerUpdateDashboardShortcut()
 					}
 				}
 
@@ -905,54 +907,89 @@ private fun ShortcutSection(
 	val courseSchedule = stringResource(R.string.course_schedule)
 	val shortcuts by vm.dashboardShortcuts.collectAsStateWithLifecycle()
 	LaunchedEffect(Unit) { vm.loadDashboardShortcuts() }
-	FlowRow(
+	Row(
 			modifier = Modifier
 				.fillMaxWidth()
 				.horizontalScroll(rememberScrollState()),
-			horizontalArrangement = Arrangement.Center,
-			verticalArrangement = Arrangement.Center
+			horizontalArrangement = Arrangement.spacedBy(
+					dimensionResource(R.dimen.horizontal_gap), Alignment.CenterHorizontally
+			),
+			verticalAlignment = Alignment.CenterVertically,
 	) {
-		ButtonGroup(horizontalArrangement = Arrangement.Center, overflowIndicator = { menuState ->
-			FilledTonalIconButton(onClick = {
-				if (menuState.isShowing) menuState.dismiss()
-				else menuState.show()
-			}) {
-				Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.more))
-			}
-		}) {
-			clickableItem(label = scan, icon = {
-				Icon(
-						Icons.Rounded.QrCodeScanner,
-						contentDescription = stringResource(R.string.scan)
-				)
-			}, onClick = { vm.openWechatScan() })
-			clickableItem(label = qrcode, icon = {
-				Icon(Icons.Rounded.QrCode2, contentDescription = stringResource(R.string.qrcode))
-			}, onClick = { vm.openQrCode() })
-			clickableItem(label = courseSchedule, icon = {
-				Icon(
-						Icons.Rounded.CalendarMonth,
-						contentDescription = stringResource(R.string.course_schedule)
-				)
-			}, onClick = {
-				backStack.add(CourseSchedule)
-			})
-		}
-		shortcuts.forEach { entity ->
-			val shortcutJson = entity.shortcutJson ?: return@forEach
+		DesignSegmentedActionRow(
+				items = listOf(
+						DesignSegmentAction(onClick = { vm.openWechatScan() }) {
+							Row(
+									verticalAlignment = Alignment.CenterVertically,
+									horizontalArrangement = Arrangement.spacedBy(6.dp),
+							) {
+								Icon(
+										Icons.Rounded.QrCodeScanner,
+										contentDescription = scan,
+										modifier = Modifier.size(18.dp),
+								)
+								Text(scan, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+							}
+						},
+						DesignSegmentAction(onClick = { vm.openQrCode() }) {
+							Row(
+									verticalAlignment = Alignment.CenterVertically,
+									horizontalArrangement = Arrangement.spacedBy(6.dp),
+							) {
+								Icon(
+										Icons.Rounded.QrCode2,
+										contentDescription = qrcode,
+										modifier = Modifier.size(18.dp),
+								)
+								Text(qrcode, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+							}
+						},
+						DesignSegmentAction(onClick = { backStack.add(CourseSchedule) }) {
+							Row(
+									verticalAlignment = Alignment.CenterVertically,
+									horizontalArrangement = Arrangement.spacedBy(6.dp),
+							) {
+								Icon(
+										Icons.Rounded.CalendarMonth,
+										contentDescription = courseSchedule,
+										modifier = Modifier.size(18.dp),
+								)
+								Text(
+										courseSchedule,
+										style = MaterialTheme.typography.labelLarge,
+										maxLines = 1,
+								)
+							}
+						},
+				),
+		)
+		val customActions = shortcuts.mapNotNull { entity ->
+			val shortcutJson = entity.shortcutJson ?: return@mapNotNull null
 			val shortcut = remember(entity.shortcutId) {
 				runCatching { Json.decodeFromString<ServiceConfig>(shortcutJson) }.getOrNull()
-			} ?: return@forEach
-			val name = shortcut.name ?: return@forEach
-			LongClickButton(
+			} ?: return@mapNotNull null
+			val name = shortcut.name ?: return@mapNotNull null
+			DesignSegmentAction(
 					onClick = {
-				navigateToServiceItem(
-						context, backStack, shortcut, hm.actionMap
-				)
-			},
-					icon = Icons.Rounded.Star,
-					label = name,
-					onLongClick = { onShowActionDialog(shortcut) })
+						navigateToServiceItem(context, backStack, shortcut, hm.actionMap)
+					},
+					onLongClick = { onShowActionDialog(shortcut) },
+			) {
+				Row(
+						verticalAlignment = Alignment.CenterVertically,
+						horizontalArrangement = Arrangement.spacedBy(6.dp),
+				) {
+					Icon(
+							Icons.Rounded.Star,
+							contentDescription = name,
+							modifier = Modifier.size(18.dp),
+					)
+					Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+				}
+			}
+		}
+		if (customActions.isNotEmpty()) {
+			DesignSegmentedActionRow(items = customActions)
 		}
 	}
 }
@@ -1579,57 +1616,4 @@ fun CardTitle(
 	}
 }
 
-@Composable
-fun LongClickButton(
-	onClick: () -> Unit,
-	onLongClick: () -> Unit,
-	modifier: Modifier = Modifier,
-	icon: ImageVector? = null,
-	label: String? = null,
-	enabled: Boolean = true,
-	colors: ButtonColors = ButtonDefaults.buttonColors(),
-	interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
-	content: @Composable RowScope.() -> Unit = {},
-) {
-	val haptic = LocalHapticFeedback.current
-	val isPressed by interactionSource.collectIsPressedAsState()
-	val shapes = ButtonDefaults.shapes()
-	val shape = when {
-		isPressed -> shapes.pressedShape
-		else -> shapes.shape
-	}
-	Surface(
-			modifier = modifier
-				.minimumInteractiveComponentSize()
-				.combinedClickable(
-						interactionSource = interactionSource,
-						enabled = enabled,
-						onClick = onClick,
-						onLongClick = {
-							haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-							onLongClick()
-						}),
-			shape = shape,
-			color = if (enabled) colors.containerColor else colors.disabledContainerColor,
-			contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
-	) {
-		CompositionLocalProvider(LocalContentColor provides if (enabled) colors.contentColor else colors.disabledContentColor) {
-			Row(
-					modifier = Modifier.padding(if (icon != null) ButtonDefaults.ButtonWithIconContentPadding else ButtonDefaults.ContentPadding),
-					horizontalArrangement = Arrangement.Center,
-					verticalAlignment = Alignment.CenterVertically
-			) {
-				icon?.let {
-					Icon(
-							it,
-							contentDescription = label,
-							modifier = Modifier.size(ButtonDefaults.MediumIconSize)
-					)
-				}
-				if (icon != null && label != null) Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-				label?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-				content()
-			}
-		}
-	}
-}
+

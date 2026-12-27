@@ -13,22 +13,37 @@ import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.SectionData
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.util.regex.Pattern
+import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(FlowPreview::class)
 class CourseSelectedViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
 	private val _sections: SnapshotStateList<SectionData> = mutableStateListOf()
 	val sections: SnapshotStateList<SectionData> = _sections
+	private val _searchQuery = MutableStateFlow("")
+	val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 	private val _navigationEvents = MutableSharedFlow<CourseDetail>()
 	val navigationEvents: SharedFlow<CourseDetail> = _navigationEvents.asSharedFlow()
 	private var page = 0
 	private var total = -1
 	private val queryGuard = LoadGuard<String>()
 	private var activeQuery: String = ""
+
+	fun updateSearchQuery(query: String) {
+		_searchQuery.value = query
+	}
 	
 	init {
 		viewModelScope.launch {
@@ -75,16 +90,25 @@ class CourseSelectedViewModel(application: Application) : AndroidViewModel(appli
 			}
 		}
 		}
+		// 首屏立即拉取未筛选列表，后续输入变化等待 300ms 稳定后再筛选
+		reFetchCourseList("")
+		viewModelScope.launch {
+			_searchQuery
+				.drop(1)
+				.debounce(300.milliseconds)
+				.distinctUntilChanged()
+				.collect { query -> reFetchCourseList(query) }
+		}
 	}
 	
-	fun fetchCourseList(courseName: String = "") {
+	fun fetchCourseList(courseName: String = activeQuery) {
 		activeQuery = courseName
 		model.enqueue("jwxt/choose-course-front-server/selectedCourse/list",
 		                 "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":{\"courseName\":\"$courseName\",\"successStatus\":\"1\",\"failureStatus\":\"0\",\"retiredClass\":\"0\",\"waitingScreen\":\"0\"}}",
 		                 1)
 	}
 	
-	fun reFetchCourseList(courseName: String = "", force: Boolean = false) {
+	fun reFetchCourseList(courseName: String = _searchQuery.value, force: Boolean = false) {
 		if (!queryGuard.tryStart(courseName, force)) return
 		activeQuery = courseName
 		sections.clear()

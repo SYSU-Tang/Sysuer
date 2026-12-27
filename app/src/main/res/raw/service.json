@@ -662,6 +662,30 @@
         "name": "康乐园生存导航",
         "url": "https://blog.fffcx.com/project/kangleyuan-2026/#",
         "description": "参考手册编写：鸭大纪中校友会，网站搭建者：Sulflower，资料来源包括鸭大纪中校友会所编写的《康乐园生存手册（2026版）》、2026 级补充材料及公开官方数据。本站为非官方新生指南；价格、开放时间、课程政策和交通信息以最新官方通知为准。"
+      },
+      {
+        "id": 1109,
+        "name": "中大生存指北",
+        "url": "https://sysuguide.cn/",
+        "description": "搜课程名偷看学长学姐的选课大实话！转专业怎么准备、学校办事去哪盖章，来这儿翻翻攻略，少走三校区五校园的冤枉路。"
+      },
+      {
+        "id": 1110,
+        "name": "康乐解学 IMA 资料库",
+        "url": "https://ima.qq.com/wiki/?shareId=7b18e2225e9da47f6b3c495a28e3a8c05a40327c191f862ad2f2e8f3fdb5fca1",
+        "description": "搜一下「大学英语」等课程名，把往年真题和解析揪出来练练手！"
+      },
+      {
+        "id": 1111,
+        "name": "中大公共英语期末复习站",
+        "url": "https://english.sysuguide.cn/",
+        "description": "认准课号 FL1200 或 FL1199，单词、听力原文和写作模板都给你捋顺了。时间不够就点开「5 小时复习路线」抄近道。"
+      },
+      {
+        "id": 1112,
+        "name": "合成中山大学",
+        "url": "https://game.sysuguide.cn/",
+        "description": "来盘高校球消消乐！点屏幕投球，两两碰撞合成升级。今天就看能不能把两个华工合成一个中大"
       }
     ]
   },

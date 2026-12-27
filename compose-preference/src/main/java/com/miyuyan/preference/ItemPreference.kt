@@ -13,6 +13,7 @@ fun ItemPreference(
 	icon: Int,
 	modifier: Modifier = Modifier,
 	summary: String? = null,
+	content: @Composable (() -> Unit)? = null,
 	onClick: (() -> Unit)? = null,
 ) {
 	SelectionContainer {
@@ -28,6 +29,7 @@ fun ItemPreference(
 					)
 				},
 				summary = summary,
+				content = content,
 		)
 	}
 }

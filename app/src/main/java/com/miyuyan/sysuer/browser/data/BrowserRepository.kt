@@ -4,12 +4,19 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 
 class BrowserRepository(context: Context, scope: CoroutineScope) {
-    private val database = BrowserDatabase.getDatabase(context, scope)
+    private val appContext = context.applicationContext
+    private val database = BrowserDatabase.getDatabase(appContext, scope)
     private val dao = database.browserDao()
 
-    suspend fun getAllUserAgents(): List<UserAgentEntity> = dao.getAllUserAgents()
+    suspend fun getAllUserAgents(): List<UserAgentEntity> {
+        database.ensureSeeded(appContext)
+        return dao.getAllUserAgents()
+    }
 
-    suspend fun getAllJavaScript(): List<JavaScriptEntity> = dao.getAllJavaScript()
+    suspend fun getAllJavaScript(): List<JavaScriptEntity> {
+        database.ensureSeeded(appContext)
+        return dao.getAllJavaScript()
+    }
 
     suspend fun insertJs(js: JavaScriptEntity): Long? = dao.insertJs(js)
     

@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
@@ -45,7 +47,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -83,6 +89,7 @@ import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 import com.miyuyan.sysuer.theme.design.DesignButton
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 
 /**
  * 校园投诉：单个 ActivityPager 承载投诉表单（验证码/附件上传）、回应查询与信访广场三页。
@@ -176,12 +183,16 @@ private fun ComplaintFormPage(
 	var description by rememberSaveable { mutableStateOf("") }
 	var checkCode by rememberSaveable { mutableStateOf("") }
 	var captchaKey by remember { mutableLongStateOf(0L) }
+	val bottomOverlay = LocalBottomOverlayPadding.current
+	val density = LocalDensity.current
+	var captchaFieldHeight by remember { mutableStateOf(0.dp) }
 
 	Column(
 			modifier = Modifier
 				.fillMaxSize()
 				.verticalScroll(rememberScrollState())
-				.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
+				.padding(horizontal = dimensionResource(R.dimen.horizontal_margin))
+				.padding(bottom = bottomOverlay),
 			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
 	) {
 		WarningCard()
@@ -265,7 +276,12 @@ private fun ComplaintFormPage(
 					leadingIcon = { Icon(painterResource(R.drawable.version), null) },
 					keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
 					singleLine = true,
-					modifier = Modifier.weight(1f),
+					modifier = Modifier
+						.weight(1f)
+						.onSizeChanged { size ->
+							val newHeight = with(density) { size.height.toDp() }
+							if (newHeight != captchaFieldHeight) captchaFieldHeight = newHeight
+						},
 			)
 			AsyncImage(
 					model = ImageRequest.Builder(LocalContext.current)
@@ -273,7 +289,13 @@ private fun ComplaintFormPage(
 						.memoryCachePolicy(CachePolicy.DISABLED)
 						.diskCachePolicy(CachePolicy.DISABLED).build(),
 					contentDescription = stringResource(R.string.captcha),
-					modifier = Modifier.clickable { captchaKey = System.currentTimeMillis() },
+					modifier = Modifier
+						.height(if (captchaFieldHeight > 0.dp) captchaFieldHeight else 48.dp)
+						.widthIn(min = 96.dp, max = 140.dp)
+						.clip(MaterialTheme.shapes.small)
+						.clickable { captchaKey = System.currentTimeMillis() },
+					contentScale = ContentScale.Fit,
+					alignment = Alignment.CenterEnd,
 			)
 		}
 
@@ -307,8 +329,6 @@ private fun ComplaintFormPage(
 				}
 			}
 		}
-
-//		HorizontalDivider()
 
 		Row(
 				modifier = Modifier
@@ -457,10 +477,17 @@ private fun SquarePage(
 
 @Composable
 private fun SquareGrid(items: List<JSONObject>) {
+	val horizontalMargin = dimensionResource(R.dimen.horizontal_margin)
+	val bottomOverlay = LocalBottomOverlayPadding.current
 	LazyVerticalStaggeredGrid(
 			columns = StaggeredGridCells.Adaptive(240.dp),
 			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(dimensionResource(R.dimen.horizontal_margin)),
+			contentPadding = PaddingValues(
+					start = horizontalMargin,
+					top = horizontalMargin,
+					end = horizontalMargin,
+					bottom = horizontalMargin + bottomOverlay,
+			),
 			verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
 			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
 	) {
@@ -473,41 +500,41 @@ private fun SquareGrid(items: List<JSONObject>) {
 @Composable
 private fun SquareCard(item: JSONObject) {
 	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
-		Column(
-				modifier = Modifier
-					.fillMaxWidth()
-					.padding(dimensionResource(R.dimen.content_padding)),
-		) {
-			Text(
-					text = item.getString("name"),
-					style = MaterialTheme.typography.titleMediumEmphasized,
-			)
-			Text(
-					text = "#${item.getString("createDate")}  #${
-						item.getString(
-								"questionType",
-								"未分类"
-						)
-					}",
-					style = MaterialTheme.typography.bodyMedium,
-					color = MaterialTheme.colorScheme.onSurfaceVariant,
-			)
-			DesignHorizontalDivider(
-					modifier = Modifier.padding(vertical = dimensionResource(R.dimen.vertical_margin)),
-			)
-			SelectionContainer {
-				Text(text = item.getString("description", "暂无公开答复内容"))
-			}
-			Surface(
-					color = MaterialTheme.colorScheme.surfaceContainer,
-					shape = MaterialTheme.shapes.medium,
-					modifier = Modifier.padding(top = 8.dp),
+		SelectionContainer {
+			Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(dimensionResource(R.dimen.content_padding)),
 			) {
-				MarkdownContent(
-						text = item.getString("dfnr", ""),
-						isHtml = true,
-						modifier = Modifier.padding(8.dp),
+				Text(
+						text = item.getString("name"),
+						style = MaterialTheme.typography.titleMediumEmphasized,
 				)
+				Text(
+						text = "#${item.getString("createDate")}  #${
+							item.getString(
+									"questionType",
+									"未分类"
+							)
+						}",
+						style = MaterialTheme.typography.bodyMedium,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+				)
+				DesignHorizontalDivider(
+						modifier = Modifier.padding(vertical = dimensionResource(R.dimen.vertical_margin)),
+				)
+				Text(text = item.getString("description", "暂无公开答复内容"))
+				Surface(
+						color = MaterialTheme.colorScheme.surface,
+						shape = MaterialTheme.shapes.medium,
+						modifier = Modifier.padding(top = 8.dp),
+				) {
+					MarkdownContent(
+							text = item.getString("dfnr", ""),
+							isHtml = true,
+							modifier = Modifier.padding(8.dp),
+					)
+				}
 			}
 		}
 	}

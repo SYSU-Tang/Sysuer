@@ -14,18 +14,26 @@ import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.UiState
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
+@OptIn(FlowPreview::class)
 class CourseCompletionViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
 	private val _creditHours = MutableStateFlow<List<JSONObject>>(emptyList())
 	val creditHours: StateFlow<List<JSONObject>> = _creditHours.asStateFlow()
+	private val _courseName = MutableStateFlow("")
+	val courseName: StateFlow<String> = _courseName.asStateFlow()
 	private val creditGuard = LoadGuard<Unit>()
 	private val courseQueryGuard = LoadGuard<String>()
 	private var activeCourseQuery = ""
@@ -43,6 +51,9 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 
 	val courseUiState = _courseUiState.asStateFlow()
 
+	fun updateCourseName(name: String) {
+		_courseName.value = name
+	}
 
 	init {
 		viewModelScope.launch {
@@ -128,6 +139,15 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 				}
 			}
 		}
+		// 首屏立即拉取未筛选列表，后续输入变化等待 300ms 稳定后再筛选
+		refetchCourseList("")
+		viewModelScope.launch {
+			_courseName
+				.drop(1)
+				.debounce(300.milliseconds)
+				.distinctUntilChanged()
+				.collect { query -> refetchCourseList(query) }
+		}
 	}
 
 	fun fetchCreditHours(force: Boolean = false) {
@@ -140,7 +160,7 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 		)
 	}
 
-	fun fetchCourseList(courseName: String = "", force: Boolean = false) {
+	fun fetchCourseList(courseName: String = activeCourseQuery, force: Boolean = false) {
 		if (page == 0 && !courseQueryGuard.tryStart(courseName, force)) return
 		activeCourseQuery = courseName
 		_courseUiState.value = if (page == 0) UiState.Loading
@@ -152,7 +172,7 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 		)
 	}
 
-	fun refetchCourseList(courseName: String = "", force: Boolean = false) {
+	fun refetchCourseList(courseName: String = _courseName.value, force: Boolean = false) {
 		if (!courseQueryGuard.tryStart(courseName, force)) return
 		_courseList.clear()
 		page = 0

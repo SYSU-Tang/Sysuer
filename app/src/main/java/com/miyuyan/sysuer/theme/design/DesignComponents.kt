@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,9 +30,19 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BottomSheetDefaults
@@ -47,9 +58,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -60,6 +71,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProgressIndicatorDefaults
@@ -80,8 +92,6 @@ import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
@@ -92,52 +102,65 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.itos.coui.button.Button as CouiButton
-import com.itos.coui.button.CouiButtonDefaults
-import com.itos.coui.button.CouiButtonStyle
-import com.itos.coui.checkbox.Checkbox as CouiCheckbox
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
+import com.itos.coui.button.CouiButtonDefaults
+import com.itos.coui.button.CouiButtonStyle
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.floatingtoolbar.CouiFloatingToolbarItem
-import com.itos.coui.floatingtoolbar.FloatingToolbar as CouiFloatingToolbar
-import com.itos.coui.layout.Divider as CouiDivider
 import com.itos.coui.picker.CouiPickerDefaults
-import com.itos.coui.picker.WheelPicker as CouiWheelPicker
-import com.itos.coui.radiobutton.RadioButton as CouiRadioButton
-import com.itos.coui.segmentbutton.SegmentedControl as CouiSegmentedControl
 import com.itos.coui.shape.CouiCapsuleShape
-import com.itos.coui.sheet.BottomSheet as CouiBottomSheet
 import com.itos.coui.sheet.CouiSheetButton
 import com.itos.coui.sheet.CouiSheetDefaults
-import com.itos.coui.slider.Slider as CouiSlider
 import com.itos.coui.textfield.CouiTextFieldDefaults
-import com.itos.coui.textfield.UnderlinedTextField as CouiUnderlinedTextField
 import com.itos.coui.theme.CouiTheme
-import com.miyuyan.preference.WheelPicker as PreferenceWheelPicker
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.view.MenuItem
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import com.itos.coui.button.Button as CouiButton
+import com.itos.coui.checkbox.Checkbox as CouiCheckbox
+import com.itos.coui.floatingtoolbar.FloatingToolbar as CouiFloatingToolbar
+import com.itos.coui.layout.Divider as CouiDivider
+import com.itos.coui.picker.WheelPicker as CouiWheelPicker
+import com.itos.coui.radiobutton.RadioButton as CouiRadioButton
+import com.itos.coui.segmentbutton.SegmentedControl as CouiSegmentedControl
+import com.itos.coui.sheet.BottomSheet as CouiBottomSheet
+import com.itos.coui.slider.Slider as CouiSlider
+import com.itos.coui.textfield.UnderlinedTextField as CouiUnderlinedTextField
+import com.miyuyan.preference.WheelPicker as PreferenceWheelPicker
 import io.github.suqi8.coui.kmp.basic.ChipGroup as SuqiChipGroup
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
@@ -151,10 +174,139 @@ import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
 import top.yukonga.miuix.kmp.basic.VerticalDivider as MiuixVerticalDivider
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar as MiuixGlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassTextField as MiuixGlassTextField
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
 
 // ==================== TextField / OutlinedTextField ====================
+
+private val PasswordOutputTransformation = OutputTransformation {
+	replace(0, length, "\u2022".repeat(length))
+}
+
+@Composable
+private fun rememberSyncedTextFieldState(
+	value: String,
+	onValueChange: (String) -> Unit,
+): TextFieldState {
+	val textFieldState = rememberTextFieldState(value)
+	val currentValue by rememberUpdatedState(value)
+	val currentOnValueChange by rememberUpdatedState(onValueChange)
+	LaunchedEffect(value) {
+		if (textFieldState.text.toString() != value) {
+			textFieldState.setTextAndPlaceCursorAtEnd(value)
+		}
+	}
+	LaunchedEffect(textFieldState) {
+		snapshotFlow { textFieldState.text.toString() }.collect { newText ->
+			if (newText != currentValue) {
+				currentOnValueChange(newText)
+			}
+		}
+	}
+	return textFieldState
+}
+
+@Composable
+private fun rememberKeyboardActionHandler(
+	keyboardOptions: KeyboardOptions,
+	keyboardActions: KeyboardActions,
+): KeyboardActionHandler? {
+	val currentKeyboardActions by rememberUpdatedState(keyboardActions)
+	return if (keyboardActions != KeyboardActions.Default) {
+		KeyboardActionHandler { performDefaultAction ->
+			val scope = object : KeyboardActionScope {
+				override fun defaultKeyboardAction(imeAction: ImeAction) {
+					performDefaultAction()
+				}
+			}
+			when (keyboardOptions.imeAction) {
+				ImeAction.Done -> currentKeyboardActions.onDone?.invoke(scope)
+				ImeAction.Go -> currentKeyboardActions.onGo?.invoke(scope)
+				ImeAction.Next -> currentKeyboardActions.onNext?.invoke(scope)
+				ImeAction.Previous -> currentKeyboardActions.onPrevious?.invoke(scope)
+				ImeAction.Search -> currentKeyboardActions.onSearch?.invoke(scope)
+				ImeAction.Send -> currentKeyboardActions.onSend?.invoke(scope)
+				else -> currentKeyboardActions.onDone?.invoke(scope)
+			}
+		}
+	} else null
+}
+
+@Composable
+private fun M3OutlinedTextField(
+	value: String,
+	onValueChange: (String) -> Unit,
+	modifier: Modifier,
+	enabled: Boolean,
+	readOnly: Boolean,
+	textStyle: TextStyle,
+	label: (@Composable () -> Unit)?,
+	placeholder: (@Composable () -> Unit)?,
+	leadingIcon: (@Composable () -> Unit)?,
+	trailingIcon: (@Composable () -> Unit)?,
+	prefix: (@Composable () -> Unit)?,
+	suffix: (@Composable () -> Unit)?,
+	supportingText: (@Composable () -> Unit)?,
+	isError: Boolean,
+	isPassword: Boolean,
+	passwordVisible: Boolean,
+	keyboardOptions: KeyboardOptions,
+	keyboardActions: KeyboardActions,
+	singleLine: Boolean,
+	maxLines: Int,
+	minLines: Int,
+	interactionSource: MutableInteractionSource?,
+	shape: Shape,
+	colors: TextFieldColors,
+) {
+	if (isPassword) {
+		val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
+		val onKeyboardAction = rememberKeyboardActionHandler(keyboardOptions, keyboardActions)
+		OutlinedSecureTextField(
+			state = textFieldState,
+			modifier = modifier,
+			enabled = enabled,
+			textStyle = textStyle,
+			label = label?.let { content -> { content() } },
+			placeholder = placeholder,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			prefix = prefix,
+			suffix = suffix,
+			supportingText = supportingText,
+			isError = isError,
+			textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+			keyboardOptions = keyboardOptions,
+			onKeyboardAction = onKeyboardAction,
+			shape = shape,
+			colors = colors,
+			interactionSource = interactionSource,
+		)
+	} else {
+		OutlinedTextField(
+			value = value,
+			onValueChange = onValueChange,
+			modifier = modifier,
+			enabled = enabled,
+			readOnly = readOnly,
+			textStyle = textStyle,
+			label = label,
+			placeholder = placeholder,
+			leadingIcon = leadingIcon,
+			trailingIcon = trailingIcon,
+			prefix = prefix,
+			suffix = suffix,
+			supportingText = supportingText,
+			isError = isError,
+			keyboardOptions = keyboardOptions,
+			keyboardActions = keyboardActions,
+			singleLine = singleLine,
+			maxLines = maxLines,
+			minLines = minLines,
+			interactionSource = interactionSource,
+			shape = shape,
+			colors = colors,
+		)
+	}
+}
 
 @Composable
 fun DesignOutlinedTextField(
@@ -174,8 +326,8 @@ fun DesignOutlinedTextField(
 	suffix: (@Composable () -> Unit)? = null,
 	supportingText: (@Composable () -> Unit)? = null,
 	isError: Boolean = false,
-	@Suppress("DEPRECATION")
-	visualTransformation: VisualTransformation = VisualTransformation.None,
+	isPassword: Boolean = false,
+	passwordVisible: Boolean = false,
 	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 	keyboardActions: KeyboardActions = KeyboardActions.Default,
 	singleLine: Boolean = false,
@@ -189,23 +341,41 @@ fun DesignOutlinedTextField(
 		UiStyle.MIUIX -> {
 			val resolvedLabel = labelText ?: placeholderText ?: ""
 			Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-				@Suppress("DEPRECATION")
+				val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
+				val lineLimits = if (singleLine || isPassword) {
+					TextFieldLineLimits.SingleLine
+				} else {
+					TextFieldLineLimits.MultiLine(
+						minHeightInLines = minLines,
+						maxHeightInLines = maxLines.coerceAtLeast(minLines),
+					)
+				}
+				val outputTransformation: OutputTransformation? =
+					if (isPassword && !passwordVisible) PasswordOutputTransformation else null
+				val onKeyboardAction = rememberKeyboardActionHandler(keyboardOptions, keyboardActions)
+				val paddedLeadingIcon: (@Composable () -> Unit)? = leadingIcon?.let { icon ->
+					{
+						Box(
+							modifier = Modifier.padding(start = 16.dp, end = 12.dp),
+							contentAlignment = Alignment.Center,
+						) {
+							icon()
+						}
+					}
+				}
 				MiuixGlassTextField(
-					value = value,
-					onValueChange = onValueChange,
+					state = textFieldState,
 					modifier = Modifier.fillMaxWidth(),
 					label = resolvedLabel,
 					useLabelAsPlaceholder = labelText == null && placeholderText != null,
 					enabled = enabled,
 					readOnly = readOnly,
-					singleLine = singleLine,
-					minLines = minLines,
-					maxLines = if (singleLine) 1 else maxLines.coerceAtLeast(minLines),
-					leadingIcon = leadingIcon,
+					lineLimits = lineLimits,
+					leadingIcon = paddedLeadingIcon,
 					trailingIcon = trailingIcon ?: suffix,
 					keyboardOptions = keyboardOptions,
-					keyboardActions = keyboardActions,
-					visualTransformation = visualTransformation,
+					onKeyboardAction = onKeyboardAction,
+					outputTransformation = outputTransformation,
 					interactionSource = interactionSource,
 				)
 				supportingText?.let {
@@ -239,25 +409,49 @@ fun DesignOutlinedTextField(
 					prefix != null -> prefix
 					else -> leadingIcon
 				}
-				CouiUnderlinedTextField(
-					value = value,
-					onValueChange = onValueChange,
-					modifier = Modifier.fillMaxWidth(),
-					enabled = enabled,
-					readOnly = readOnly,
-					clearable = !readOnly && enabled,
-					minLines = if (singleLine) 1 else minLines,
-					maxLines = if (singleLine) 1 else maxLines.coerceAtLeast(minLines),
-					keyboardOptions = keyboardOptions,
-					keyboardActions = keyboardActions,
-					visualTransformation = visualTransformation,
-					interactionSource = interactionSource,
-					colors = resolvedColors,
-					title = null,
-					placeholder = labelText ?: placeholderText,
-					leading = resolvedLeading,
-					trailing = trailingIcon ?: suffix,
-				)
+				if (isPassword) {
+					val textFieldState = rememberSyncedTextFieldState(value, onValueChange)
+					val onKeyboardAction = rememberKeyboardActionHandler(keyboardOptions, keyboardActions)
+					val outputTransformation: OutputTransformation? =
+						if (passwordVisible) null else PasswordOutputTransformation
+					CouiUnderlinedTextField(
+						state = textFieldState,
+						modifier = Modifier.fillMaxWidth(),
+						enabled = enabled,
+						readOnly = readOnly,
+						clearable = !readOnly && enabled,
+						minLines = 1,
+						maxLines = 1,
+						keyboardOptions = keyboardOptions,
+						onKeyboardAction = onKeyboardAction,
+						outputTransformation = outputTransformation,
+						interactionSource = interactionSource,
+						colors = resolvedColors,
+						title = null,
+						placeholder = labelText ?: placeholderText,
+						leading = resolvedLeading,
+						trailing = trailingIcon ?: suffix,
+					)
+				} else {
+					CouiUnderlinedTextField(
+						value = value,
+						onValueChange = onValueChange,
+						modifier = Modifier.fillMaxWidth(),
+						enabled = enabled,
+						readOnly = readOnly,
+						clearable = !readOnly && enabled,
+						minLines = if (singleLine) 1 else minLines,
+						maxLines = if (singleLine) 1 else maxLines.coerceAtLeast(minLines),
+						keyboardOptions = keyboardOptions,
+						keyboardActions = keyboardActions,
+						interactionSource = interactionSource,
+						colors = resolvedColors,
+						title = null,
+						placeholder = labelText ?: placeholderText,
+						leading = resolvedLeading,
+						trailing = trailingIcon ?: suffix,
+					)
+				}
 				supportingText?.let {
 					CompositionLocalProvider(
 						LocalContentColor provides CouiTheme.colorScheme.onSurfaceVariant,
@@ -266,7 +460,7 @@ fun DesignOutlinedTextField(
 				}
 			}
 		} else {
-			OutlinedTextField(
+			M3OutlinedTextField(
 				value = value,
 				onValueChange = onValueChange,
 				modifier = modifier,
@@ -281,7 +475,8 @@ fun DesignOutlinedTextField(
 				suffix = suffix,
 				supportingText = supportingText,
 				isError = isError,
-				visualTransformation = visualTransformation,
+				isPassword = isPassword,
+				passwordVisible = passwordVisible,
 				keyboardOptions = keyboardOptions,
 				keyboardActions = keyboardActions,
 				singleLine = singleLine,
@@ -293,7 +488,7 @@ fun DesignOutlinedTextField(
 			)
 		}
 
-		else -> OutlinedTextField(
+		else -> M3OutlinedTextField(
 			value = value,
 			onValueChange = onValueChange,
 			modifier = modifier,
@@ -308,7 +503,8 @@ fun DesignOutlinedTextField(
 			suffix = suffix,
 			supportingText = supportingText,
 			isError = isError,
-			visualTransformation = visualTransformation,
+			isPassword = isPassword,
+			passwordVisible = passwordVisible,
 			keyboardOptions = keyboardOptions,
 			keyboardActions = keyboardActions,
 			singleLine = singleLine,
@@ -339,8 +535,6 @@ fun DesignOutlinedTextField(
 	suffix: (@Composable () -> Unit)? = null,
 	supportingText: (@Composable () -> Unit)? = null,
 	isError: Boolean = false,
-	@Suppress("DEPRECATION")
-	visualTransformation: VisualTransformation = VisualTransformation.None,
 	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 	keyboardActions: KeyboardActions = KeyboardActions.Default,
 	singleLine: Boolean = false,
@@ -368,7 +562,6 @@ fun DesignOutlinedTextField(
 			suffix = suffix,
 			supportingText = supportingText,
 			isError = isError,
-			visualTransformation = visualTransformation,
 			keyboardOptions = keyboardOptions,
 			keyboardActions = keyboardActions,
 			singleLine = singleLine,
@@ -394,7 +587,6 @@ fun DesignOutlinedTextField(
 			suffix = suffix,
 			supportingText = supportingText,
 			isError = isError,
-			visualTransformation = visualTransformation,
 			keyboardOptions = keyboardOptions,
 			keyboardActions = keyboardActions,
 			singleLine = singleLine,
@@ -423,8 +615,6 @@ fun DesignTextField(
 	trailingIcon: (@Composable () -> Unit)? = null,
 	supportingText: (@Composable () -> Unit)? = null,
 	isError: Boolean = false,
-	@Suppress("DEPRECATION")
-	visualTransformation: VisualTransformation = VisualTransformation.None,
 	keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 	keyboardActions: KeyboardActions = KeyboardActions.Default,
 	singleLine: Boolean = false,
@@ -450,7 +640,6 @@ fun DesignTextField(
 			trailingIcon = trailingIcon,
 			supportingText = supportingText,
 			isError = isError,
-			visualTransformation = visualTransformation,
 			keyboardOptions = keyboardOptions,
 			keyboardActions = keyboardActions,
 			singleLine = singleLine,
@@ -474,7 +663,6 @@ fun DesignTextField(
 			trailingIcon = trailingIcon,
 			supportingText = supportingText,
 			isError = isError,
-			visualTransformation = visualTransformation,
 			keyboardOptions = keyboardOptions,
 			keyboardActions = keyboardActions,
 			singleLine = singleLine,
@@ -916,6 +1104,12 @@ fun DesignBottomSheet(
 
 		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			val visibleState = remember { mutableStateOf(true) }
+			val dark = CouiTheme.isDark
+			// CouiSheetDefaults.colors(false) 与 CouiPresets.Light.card 同为纯白，导致弹窗内 Preference 卡片无边界；
+			// 统一使用页面底色 background，与卡片保持清晰分层，并关闭 material 混色避免浅色下被洗白。
+			val sheetColors = CouiSheetDefaults.colors(dark).copy(
+				surface = CouiTheme.colorScheme.background,
+			)
 			LaunchedEffect(visibleState.value) {
 				if (!visibleState.value) onDismissRequest()
 			}
@@ -923,7 +1117,8 @@ fun DesignBottomSheet(
 				visible = visibleState,
 				modifier = modifier,
 				onDismissRequest = onDismissRequest,
-				colors = CouiSheetDefaults.colors(CouiTheme.isDark),
+				colors = sheetColors,
+				material = null,
 				leadingButton = leadingAction?.let { action ->
 					CouiSheetButton(
 						onClick = action.onClick,
@@ -966,6 +1161,7 @@ fun DesignBottomSheet(
 				onDismissRequest = onDismissRequest,
 				modifier = modifier,
 				sheetState = sheetState,
+				containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
 				dragHandle = dragHandle,
 				content = {
 					Material3SheetHeader(
@@ -973,7 +1169,12 @@ fun DesignBottomSheet(
 						leadingAction = leadingAction,
 						trailingAction = trailingAction,
 					)
-					content()
+					Column(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(bottom = 16.dp),
+						content = content,
+					)
 				},
 			)
 		}
@@ -982,6 +1183,7 @@ fun DesignBottomSheet(
 			onDismissRequest = onDismissRequest,
 			modifier = modifier,
 			sheetState = sheetState,
+			containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
 			dragHandle = dragHandle,
 			content = {
 				Material3SheetHeader(
@@ -989,7 +1191,12 @@ fun DesignBottomSheet(
 					leadingAction = leadingAction,
 					trailingAction = trailingAction,
 				)
-				content()
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(bottom = 16.dp),
+					content = content,
+				)
 			},
 		)
 	}
@@ -1180,7 +1387,10 @@ fun DesignFilledTonalButton(
 				colors = MiuixButtonDefaults.buttonColors(color = container, contentColor = contentColor),
 				insideMargin = contentPadding,
 				content = {
-					CompositionLocalProvider(LocalContentColor provides contentColor) {
+					CompositionLocalProvider(
+						LocalContentColor provides if (enabled) contentColor
+						else MiuixTheme.colorScheme.disabledOnSecondaryVariant,
+					) {
 						content()
 					}
 				},
@@ -1252,12 +1462,12 @@ fun DesignOutlinedButton(
 		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			CouiButton(
 				onClick = onClick,
-				modifier = modifier.border(
+				modifier = modifier/*.border(
 					BorderStroke(1.dp, CouiTheme.colorScheme.outlineVariant),
 					CouiCapsuleShape,
-				),
+				)*/,
 				enabled = enabled,
-				style = CouiButtonStyle.Transparent,
+//				style = CouiButtonStyle.Transparent,
 				contentPadding = contentPadding,
 				content = {
 					CompositionLocalProvider(
@@ -1916,13 +2126,31 @@ fun DesignSegmentedControl(
 		}
 
 		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			// CouiSegmentedControl 内部硬编码了 0x1F0080FF（浅色）/0x331A8CFF（深色）的焦点蒙层，
+			// 在横屏/平板启动时首个可聚焦项会被系统自动赋予焦点而出现浅蓝色背景。
+			val inputMode = LocalInputModeManager.current.inputMode
+			val focusManager = LocalFocusManager.current
+			var hasStrayFocus by remember { mutableStateOf(false) }
+			LaunchedEffect(hasStrayFocus, inputMode) {
+				if (hasStrayFocus && inputMode == InputMode.Touch) {
+					focusManager.clearFocus()
+				}
+			}
+			val baseModifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier
+			val controlModifier = if (inputMode == InputMode.Touch) {
+				baseModifier
+					.focusProperties { onEnter = { cancelFocusChange() } }
+					.onFocusChanged { hasStrayFocus = it.hasFocus }
+			} else {
+				baseModifier
+			}
 			CouiSegmentedControl(
 				labels = labels,
 				selectedIndex = safeIndex,
 				onSelected = onSelected,
 				enabled = enabled,
 				small = small,
-				modifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier,
+				modifier = controlModifier,
 			)
 		} else {
 			MaterialSegmentedControlFallback(labels, safeIndex, onSelected, modifier, enabled, fillMaxWidth)
@@ -1967,6 +2195,7 @@ private fun MaterialSegmentedControlFallback(
 data class DesignSegmentAction(
 	val onClick: () -> Unit,
 	val enabled: Boolean = true,
+	val onLongClick: (() -> Unit)? = null,
 	val content: @Composable () -> Unit,
 )
 
@@ -1981,6 +2210,7 @@ fun DesignSegmentedActionRow(
 	contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
 ) {
 	if (items.isEmpty()) return
+	val haptic = LocalHapticFeedback.current
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> {
 			Row(
@@ -2000,9 +2230,21 @@ fun DesignSegmentedActionRow(
 							thickness = 0.5.dp,
 						)
 					}
+					val clickMod = if (action.onLongClick != null) {
+						Modifier.combinedClickable(
+							enabled = action.enabled,
+							onClick = action.onClick,
+							onLongClick = {
+								haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+								action.onLongClick.invoke()
+							},
+						)
+					} else {
+						Modifier.clickable(enabled = action.enabled, onClick = action.onClick)
+					}
 					Box(
 						modifier = (if (fillMaxWidth) Modifier.weight(1f) else Modifier)
-							.clickable(enabled = action.enabled, onClick = action.onClick)
+							.then(clickMod)
 							.padding(contentPadding),
 						contentAlignment = Alignment.Center,
 					) {
@@ -2042,15 +2284,29 @@ fun DesignSegmentedActionRow(
 						)
 					}
 					val interactionSource = remember { MutableInteractionSource() }
+					val clickMod = if (action.onLongClick != null) {
+						Modifier.combinedClickable(
+							interactionSource = interactionSource,
+							indication = null,
+							enabled = action.enabled,
+							onClick = action.onClick,
+							onLongClick = {
+								haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+								action.onLongClick.invoke()
+							},
+						)
+					} else {
+						Modifier.clickable(
+							interactionSource = interactionSource,
+							indication = null,
+							enabled = action.enabled,
+							onClick = action.onClick,
+						)
+					}
 					Box(
 						modifier = (if (fillMaxWidth) Modifier.weight(1f) else Modifier)
 							.couiButtonFeedback(dark, interactionSource, action.enabled)
-							.clickable(
-								interactionSource = interactionSource,
-								indication = null,
-								enabled = action.enabled,
-								onClick = action.onClick,
-							)
+							.then(clickMod)
 							.padding(contentPadding),
 						contentAlignment = Alignment.Center,
 					) {
@@ -2081,19 +2337,64 @@ private fun MaterialSegmentedActionFallback(
 	fillMaxWidth: Boolean,
 	contentPadding: PaddingValues,
 ) {
-	SingleChoiceSegmentedButtonRow(
-		modifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier,
+	val hasLongClick = items.any { it.onLongClick != null }
+	if (!hasLongClick) {
+		SingleChoiceSegmentedButtonRow(
+			modifier = if (fillMaxWidth) modifier.fillMaxWidth() else modifier,
+		) {
+			items.forEachIndexed { index, action ->
+				SegmentedButton(
+					selected = false,
+					enabled = action.enabled,
+					onClick = action.onClick,
+					contentPadding = contentPadding,
+					icon = {},
+					shape = SegmentedButtonDefaults.itemShape(index = index, count = items.size),
+				) {
+					action.content()
+				}
+			}
+		}
+		return
+	}
+	val haptic = LocalHapticFeedback.current
+	Row(
+		modifier = (if (fillMaxWidth) modifier.fillMaxWidth() else modifier)
+			.height(IntrinsicSize.Min),
+		horizontalArrangement = Arrangement.spacedBy((-1).dp),
+		verticalAlignment = Alignment.CenterVertically,
 	) {
 		items.forEachIndexed { index, action ->
-			SegmentedButton(
-				selected = false,
-				enabled = action.enabled,
-				onClick = action.onClick,
-				contentPadding = contentPadding,
-				icon = {},
-				shape = SegmentedButtonDefaults.itemShape(index = index, count = items.size),
+			val itemShape = SegmentedButtonDefaults.itemShape(index = index, count = items.size)
+			Surface(
+				modifier = (if (fillMaxWidth) Modifier.weight(1f) else Modifier)
+					.fillMaxHeight(),
+				shape = itemShape,
+				color = MaterialTheme.colorScheme.surface,
+				contentColor = if (action.enabled) {
+					MaterialTheme.colorScheme.onSurface
+				} else {
+					MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+				},
+				border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
 			) {
-				action.content()
+				Box(
+					modifier = Modifier
+						.combinedClickable(
+							enabled = action.enabled,
+							onClick = action.onClick,
+							onLongClick = action.onLongClick?.let { cb ->
+								{
+									haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+									cb()
+								}
+							},
+						)
+						.padding(contentPadding),
+					contentAlignment = Alignment.Center,
+				) {
+					action.content()
+				}
 			}
 		}
 	}

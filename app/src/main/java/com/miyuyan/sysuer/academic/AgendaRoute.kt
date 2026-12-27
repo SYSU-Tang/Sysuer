@@ -132,7 +132,10 @@ fun AgendaRoute(
 	}
 
 	selectedEntry?.let { entry ->
-		DesignBottomSheet(onDismissRequest = { selectedEntry = null }) {
+		DesignBottomSheet(
+			onDismissRequest = { selectedEntry = null },
+			title = stringResource(R.string.view_detail),
+		) {
 			AgendaDetailContent(entry)
 		}
 	}
@@ -173,8 +176,7 @@ private fun AgendaGroup(entry: JSONObject, onClick: (JSONObject) -> Unit) {
 					title = entry.getString("title").orEmpty(),
 					icon = R.drawable.text,
 					summary = place?.takeIf { it.isNotEmpty() },
-					onClick = { onClick(entry) },
-			)
+			) { onClick(entry) }
 		}
 	}
 }

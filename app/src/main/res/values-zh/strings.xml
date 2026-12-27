@@ -37,6 +37,9 @@
     <string name="type">类型</string>
     <string name="reset">重置</string>
     <string name="news">资讯</string>
+    <string name="official_account">公众号</string>
+    <string name="notification">通知</string>
+    <string name="daily_news">今日中大</string>
     <string name="campus">校区</string>
     <string name="field">场地</string>
     <string name="exam_name">考试科目</string>
@@ -568,6 +571,7 @@
     <string name="developer_disabled">开发者模式关闭</string>
     <string name="no_interval_year">无区间年度</string>
     <string name="assistant_evaluation">助教考核</string>
+    <string name="assistant_info">助教信息</string>
     <string name="website">网站</string>
     <string name="ua">浏览器标识</string>
     <string name="pc_mode">电脑模式</string>
@@ -1109,6 +1113,8 @@
     <string name="exam_detail">考试详情</string>
     <string name="course_not_found">未发现该课程</string>
     <string name="payment_history">支付历史</string>
+    <string name="download_path">下载路径</string>
+    <string name="sysu_card">逸仙卡</string>
     <string name="total_evaluations">总评数</string>
     <string name="evaluated_count">已评数</string>
     <string name="course_college">开课院系</string>
@@ -1149,4 +1155,8 @@
     <string name="open_as">打开为</string>
     <string name="save_to">保存到</string>
     <string name="add_homework">添加作业</string>
+    <string name="raw_source">源码</string>
+    <string name="scroll_to_top">置顶</string>
+    <string name="save_success">保存成功</string>
+    <string name="save_failed">保存失败</string>
 </resources>

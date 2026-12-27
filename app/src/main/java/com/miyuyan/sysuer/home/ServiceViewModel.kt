@@ -15,7 +15,9 @@ import com.miyuyan.sysuer.home.data.CollectionDatabase
 import com.miyuyan.sysuer.home.data.DashboardShortcutEntity
 import com.miyuyan.sysuer.home.data.ServiceCollectionEntity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 class ServiceViewModel(application: Application) : AndroidViewModel(application) {
@@ -72,8 +74,10 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 		viewModelScope.launch(Dispatchers.IO) {
 			try {
 				val refreshed = db.collectionDao().getCollectedServices().resolveConfigs()
-				_collection.clear()
-				_collection.addAll(refreshed)
+				withContext(Dispatchers.Main) {
+					_collection.clear()
+					_collection.addAll(refreshed)
+				}
 				collectionGuard.markLoaded(Unit)
 			} catch (_: Exception) {
 				collectionGuard.markFailed(Unit)
@@ -108,9 +112,9 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 	suspend fun isDashboardShortcutCollected(id: Int): Boolean =
 		db.collectionDao().isDashboardShortcutCollected(id)
 
-	fun addService(serviceId: Int, serviceJson: String, position: Int? = collection.size) {
+	fun addService(serviceId: Int, serviceJson: String, position: Int? = collection.size): Job {
 		collectionGuard.invalidate()
-		viewModelScope.launch(Dispatchers.IO) {
+		return viewModelScope.launch(Dispatchers.IO) {
 			db.collectionDao().addService(
 					ServiceCollectionEntity(
 							serviceId = serviceId,
@@ -118,15 +122,19 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 							position = position
 					)
 			)
+			loadCollection(force = true)
 		}
 	}
 
-	fun deleteService(serviceId: Int) {
+	fun deleteService(serviceId: Int): Job {
 		collectionGuard.invalidate()
-		viewModelScope.launch(Dispatchers.IO) { db.collectionDao().deleteService(serviceId) }
+		return viewModelScope.launch(Dispatchers.IO) {
+			db.collectionDao().deleteService(serviceId)
+			loadCollection(force = true)
+		}
 	}
 
-	fun addDashboardShortcut(shortcutId: Int, shortcutJson: String, position: Int?) {
+	fun addDashboardShortcut(shortcutId: Int, shortcutJson: String, position: Int?): Job =
 		viewModelScope.launch(Dispatchers.IO) {
 			db.collectionDao().addDashboardShortcut(
 					DashboardShortcutEntity(
@@ -136,11 +144,9 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 					)
 			)
 		}
-	}
 
-	fun deleteDashboardShortcut(shortcutId: Int) {
+	fun deleteDashboardShortcut(shortcutId: Int): Job =
 		viewModelScope.launch(Dispatchers.IO) {
 			db.collectionDao().deleteDashboardShortcut(shortcutId)
 		}
-	}
 }

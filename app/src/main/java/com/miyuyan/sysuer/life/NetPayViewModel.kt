@@ -176,13 +176,11 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 												val serviceId = match.groups[2]?.value ?: ""
 												val leftDay = match.groups[3]?.value ?: ""
 												val isStop = match.groups[1]?.value == "stop"
-												// 站点规则：剩余有效期不足 30 天不可暂停
-												val canStop = !isStop || (leftDay.toIntOrNull() ?: 0) >= 30
+												// 允许点击暂停（不足 30 天时在确认 Snackbar 中提示并支持强制暂停）
 												section.footerMenus.add(
 														MenuItem(
 																actionLink.text(), null,
-																enabled = canStop
-													) {
+														) {
 														showStopOrResumeConfirmation(
 																serviceId, isStop, leftDay
 														)
@@ -489,9 +487,14 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 	}
 
 	fun showStopOrResumeConfirmation(serviceId: String, isStop: Boolean, leftDay: String) {
+		val leftDays = leftDay.toIntOrNull()
 		val message = if (isStop) {
-			"暂停网络将即时生效，暂停最小时长：7天。是否确定要暂停？"
-		} else if ((leftDay.toIntOrNull() ?: 0) < 7) {
+			if (leftDays != null && leftDays < 30) {
+				"剩余有效期仅${leftDays}天（不足30天）。暂停网络将即时生效，暂停最小时长：7天。是否确定要强制暂停？"
+			} else {
+				"暂停网络将即时生效，暂停最小时长：7天。是否确定要暂停？"
+			}
+		} else if ((leftDays ?: 0) < 7) {
 			"网络服务已暂停${leftDay}天，不足暂停最小时长（7天），提前恢复本次暂停作废，过期日期不顺延！是否仍要提前恢复网络？"
 		} else {
 			"网络服务已暂停${leftDay}天，执行恢复将即时生效，是否确定要恢复？"

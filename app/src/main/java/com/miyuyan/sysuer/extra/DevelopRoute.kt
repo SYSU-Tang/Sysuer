@@ -72,12 +72,11 @@ fun DevelopRoute(
 							title = "Compose 日历",
 							icon = R.drawable.developer,
 							summary = "月视图 / 周视图横向滑动与拖动收起演示",
-							onClick = {
-								context.startActivity(
-										Intent(context, ComposeCalendarDemoActivity::class.java)
-								)
-							},
-					)
+					) {
+						context.startActivity(
+								Intent(context, ComposeCalendarDemoActivity::class.java)
+						)
+					}
 				}
 			}
 		}

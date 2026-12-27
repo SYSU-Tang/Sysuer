@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Shortcut
@@ -53,14 +52,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,6 +68,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
@@ -100,6 +99,7 @@ import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 
 @Composable
 internal fun ServiceScreen(
@@ -137,11 +137,16 @@ internal fun ServiceScreen(
 		}
 	}
 
-	val locales = context.resources.configuration.locales.toLanguageTags()
+	val locales = LocalConfiguration.current.locales.toLanguageTags()
 	LaunchedEffect(locales) {
 		// 与 HomeRoute 保持相同的 Locale 标签格式，避免缓存键不一致导致重复解析
 		serviceViewModel.loadServiceData(locales)
 		serviceViewModel.loadCollection()
+	}
+	LaunchedEffect(Unit) {
+		homeViewModel.updateServiceCollection.collect {
+			serviceViewModel.loadCollection(force = true)
+		}
 	}
 	ServiceActionDialog(
 			item = showActionItem,
@@ -355,34 +360,44 @@ private fun ServiceActionDialog(
 	val name = item.name ?: ""
 	val description = item.description
 	val url = item.url
-	val markdown = StringBuilder("### $name\n$description")
-	if (!url.isNullOrBlank()) markdown.append("\n`$url`")
+	val bodyMarkdown = buildString {
+		if (!description.isNullOrBlank()) append(description)
+		if (!url.isNullOrBlank()) {
+			if (isNotEmpty()) append("\n")
+			append("`$url`")
+		}
+	}
 	LaunchedEffect(item) {
 		isServiceCollected = serviceViewModel.isServiceCollected(itemId)
 		isShortcutCollected = serviceViewModel.isDashboardShortcutCollected(itemId)
 	}
 
 	DesignBottomSheet(
-			onDismissRequest = onDismiss, sheetState = rememberBottomSheetState(
-			initialValue = SheetValue.Hidden,
-	)
+		onDismissRequest = onDismiss,
+		title = name.ifBlank { null },
 	) {
-		Column(modifier = Modifier.fillMaxWidth()) {
-			DesignCard(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(
-								horizontal = dimensionResource(R.dimen.horizontal_margin),
-								vertical = dimensionResource(R.dimen.vertical_margin)
-						),
-			) {
-				SelectionContainer {
-					Markdown(
-							rememberMarkdownState("$markdown"),
-							colors = markdownColor(),
-							typography = markdownTypography(h3 = MaterialTheme.typography.titleMediumEmphasized),
-							modifier = Modifier.padding(dimensionResource(R.dimen.content_padding)),
-					)
+		Column(
+			modifier = Modifier
+				.fillMaxWidth()
+				.bottomSheetVerticalScroll(),
+		) {
+			if (bodyMarkdown.isNotEmpty()) {
+				DesignCard(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(
+									horizontal = dimensionResource(R.dimen.horizontal_margin),
+									vertical = dimensionResource(R.dimen.vertical_margin)
+							),
+				) {
+					SelectionContainer {
+						Markdown(
+								rememberMarkdownState(bodyMarkdown),
+								colors = markdownColor(),
+								typography = markdownTypography(h3 = MaterialTheme.typography.titleMediumEmphasized),
+								modifier = Modifier.padding(dimensionResource(R.dimen.content_padding)),
+						)
+					}
 				}
 			}
 
@@ -409,7 +424,6 @@ private fun ServiceActionDialog(
 							serviceViewModel.deleteService(itemId)
 							config.toast(R.string.cancel_collect_success)
 						}
-						serviceViewModel.loadCollection()
 					}
 				}
 
@@ -421,9 +435,10 @@ private fun ServiceActionDialog(
 					coroutineScope.launch {
 						if (isShortcutCollected) {
 							serviceViewModel.addDashboardShortcut(itemId, item.toJSONString(), null)
+								.join()
 							config.toast(R.string.add_shortcut_success)
 						} else {
-							serviceViewModel.deleteDashboardShortcut(itemId)
+							serviceViewModel.deleteDashboardShortcut(itemId).join()
 							config.toast(R.string.cancel_add_shortcut_success)
 						}
 						homeViewModel.triggerUpdateDashboardShortcut()
@@ -527,9 +542,13 @@ private fun ServiceOrderDialog(
 			isPrimary = true,
 		),
 	) {
-		Column(modifier = Modifier.fillMaxWidth()) {
-			LazyColumn(modifier = Modifier.fillMaxWidth()) {
-				itemsIndexed(orderCollection, key = { _, item -> item.id }) { index, item ->
+		Column(
+			modifier = Modifier
+				.fillMaxWidth()
+				.bottomSheetVerticalScroll(),
+		) {
+			orderCollection.forEachIndexed { index, item ->
+				key(item.id) {
 					ListItem(
 							overlineContent = {
 								item.name?.let {
@@ -571,7 +590,6 @@ private fun ServiceOrderDialog(
 									}
 								}
 							},
-							modifier = Modifier.animateItem(),
 					) {}
 				}
 			}

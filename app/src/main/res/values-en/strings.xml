@@ -1114,6 +1114,8 @@
     <string name="exam_detail">Exam detail</string>
     <string name="course_not_found">Course not found</string>
     <string name="payment_history">Payment History</string>
+    <string name="download_path">Download Path</string>
+    <string name="sysu_card">SYSU Card</string>
     <string name="total_evaluations">Total</string>
     <string name="evaluated_count">Evaluated</string>
     <string name="course_college">Offering School</string>
@@ -1154,4 +1156,8 @@
     <string name="open_as">Open with</string>
     <string name="save_to">Save to</string>
     <string name="add_homework">Add Homework</string>
+    <string name="raw_source">Source</string>
+    <string name="scroll_to_top">Top</string>
+    <string name="save_success">Saved successfully</string>
+    <string name="save_failed">Save failed</string>
 </resources>

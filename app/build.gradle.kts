@@ -19,7 +19,7 @@ android {
 
 	defaultConfig {
 		val generation = "2"
-		val major = "2"
+		val major = "3"
 		val minor = "0"
 		val beta = false
 		buildConfigField("int", "VERSION_GENERATION", generation)

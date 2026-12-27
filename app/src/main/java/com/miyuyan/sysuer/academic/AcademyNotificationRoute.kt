@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.School
@@ -40,12 +37,13 @@ import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.R.dimen.horizontal_padding
 import com.miyuyan.sysuer.R.dimen.vertical_padding
-import com.miyuyan.sysuer.nav.Browser
+import com.miyuyan.sysuer.api.DataStoreManager
+import com.miyuyan.sysuer.api.htmlToMarkdown
+import com.miyuyan.sysuer.nav.RichText
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
-import com.miyuyan.sysuer.view.UiState
 
 @Composable
 fun AcademyNotificationRoute(
@@ -56,58 +54,28 @@ fun AcademyNotificationRoute(
 	val viewModel: AcademyNotificationViewModel = viewModel()
 	val academicNotices by viewModel.academicNotices.collectAsStateWithLifecycle()
 	val schoolNotices by viewModel.schoolNotices.collectAsStateWithLifecycle()
+	val academicQuery by viewModel.academicQuery.collectAsStateWithLifecycle()
+	val schoolQuery by viewModel.schoolQuery.collectAsStateWithLifecycle()
 	val activity = LocalActivity.current
-
-	val textFieldState1 = rememberTextFieldState()
-	val textFieldState2 = rememberTextFieldState()
 
 	val academicNoticesUiState by viewModel.academicNoticesUiState.collectAsStateWithLifecycle()
 	val schoolNoticesUiState by viewModel.schoolNoticesUiState.collectAsStateWithLifecycle()
 
-	var id by remember { mutableStateOf("") }
-
-//	LaunchedEffect(textFieldState1.text) {
-//		snapshotFlow { textFieldState1.text.toString() }.debounce(300L.milliseconds)
-//			.collect { keyword -> viewModel.fetchAcademicNotice(keyword) }
-//	}
-//
-//	LaunchedEffect(textFieldState2.text) {
-//		snapshotFlow { textFieldState2.text.toString() }.debounce(300L.milliseconds)
-//			.collect { keyword -> viewModel.fetchSchoolNotice(keyword) }
-//	}
+	val fallbackTitle = stringResource(id = R.string.academic_affair_notice)
+	var selectedTitle by remember { mutableStateOf(fallbackTitle) }
 
 	LaunchedEffect(Unit) {
-		if (viewModel.academicNoticesUiState.value == UiState.Unstarted || viewModel.academicNoticesUiState.value == UiState.Error) {
-			viewModel.fetchAcademicNotice()
-		}
-		if (viewModel.schoolNoticesUiState.value == UiState.Unstarted || viewModel.schoolNoticesUiState.value == UiState.Error) {
-			viewModel.fetchSchoolNotice()
-		}
 		viewModel.noticeContent.collect { noticeContent ->
 			noticeContent?.let { content ->
+				val markdown = htmlToMarkdown(
+						html = content,
+						baseUri = "https://jwxt.sysu.edu.cn/",
+				)
 				backStack.add(
-						Browser(
-								url = "https://jwxt.sysu.edu.cn/jwxt/#/notice/${id}",
-								content = """<!DOCTYPE html><html><head><style>
-                                            body{
-                                            padding: 24px !important;
-                                            }
-                                            a,body,p,span{
-                                            font-size: 2.5rem !important;
-                                            line-height: 2.0 !important;
-                                             }
-                                             table{
-                                            table-layout: auto !important;
-                                            width: 100% !important;
-                                             }
-                                             table,th, td
-                                                    {
-                                            font-size: 1.0rem !important;
-                                            line-height: 1.0 !important;
-                                                    border-collapse: collapse !important;
-                                                    border: 2px solid windowtext !important;
-                                                    }
-                                            </style></head><body>$content</body></html>""".trimIndent()
+						RichText(
+								title = selectedTitle.ifBlank { fallbackTitle },
+								content = markdown,
+								contentType = DataStoreManager.ContentType.MARKDOWN.name,
 						)
 				)
 			}
@@ -126,19 +94,12 @@ fun AcademyNotificationRoute(
 			animatedVisibilityScope = animatedVisibilityScope,
 			onNavigationClick = { backStack.navigateBack(activity) },
 			topBarContent = {
-				val setQuery = when (it) {
-					0 -> textFieldState1::setTextAndPlaceCursorAtEnd
-					else -> textFieldState2::setTextAndPlaceCursorAtEnd
-				}
-
-				fun getQuery(): TextFieldState = when (it) {
-					0 -> textFieldState1
-					else -> textFieldState2
-				}
-
 				DesignSearchBar(
-					query = getQuery().text.toString(),
-					onQueryChange = { setQuery(it) },
+					query = if (it == 0) academicQuery else schoolQuery,
+					onQueryChange = { text ->
+						if (it == 0) viewModel.updateAcademicQuery(text)
+						else viewModel.updateSchoolQuery(text)
+					},
 					placeholder = stringResource(R.string.search),
 					modifier = Modifier.padding(bottom = 8.dp),
 				)
@@ -186,25 +147,28 @@ fun AcademyNotificationRoute(
 			},
 			pageContent = {
 				if (it == 0) StatePage(
-						state = academicNoticesUiState
+						state = academicNoticesUiState,
+						onRetry = { viewModel.fetchAcademicNotice(academicQuery, force = true) },
 				) {
 					NewsList(
 							newsList = academicNotices,
 							sharedTransitionScope = sharedTransitionScope,
 							animatedVisibilityScope = animatedVisibilityScope
 					) { notice ->
+						selectedTitle = notice.getString("title", fallbackTitle)
 						viewModel.fetchContent(notice.getString("id"))
 					}
 				} else if (it == 1) StatePage(
-						state = schoolNoticesUiState
+						state = schoolNoticesUiState,
+						onRetry = { viewModel.fetchSchoolNotice(schoolQuery, force = true) },
 				) {
 					NewsList(
 							newsList = schoolNotices,
 							sharedTransitionScope = sharedTransitionScope,
 							animatedVisibilityScope = animatedVisibilityScope
 					) { notice ->
+						selectedTitle = notice.getString("title", fallbackTitle)
 						viewModel.fetchContent(notice.getString("id"))
-						id = notice.getString("id")
 					}
 				}
 			})

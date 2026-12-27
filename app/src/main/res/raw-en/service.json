@@ -660,6 +660,30 @@
         "name": "Kangleyuan Survival Navigation",
         "url": "https://blog.fffcx.com/project/kangleyuan-2026/#",
         "description": "Kangleyuan Survival Navigation, non-official guide for new students"
+      },
+      {
+        "id": 1109,
+        "name": "SYSU Survival Guide",
+        "url": "https://sysuguide.cn/",
+        "description": "Search course names for honest senior reviews, major-transfer prep tips, and step-by-step campus admin guides across all three cities and five campuses."
+      },
+      {
+        "id": 1110,
+        "name": "IMA Knowledge Base",
+        "url": "https://ima.qq.com/wiki/?shareId=7b18e2225e9da47f6b3c495a28e3a8c05a40327c191f862ad2f2e8f3fdb5fca1",
+        "description": "Search course names like College English to find past exam papers and worked solutions for final exam practice."
+      },
+      {
+        "id": 1111,
+        "name": "SYSU Public English Final Review",
+        "url": "https://english.sysuguide.cn/",
+        "description": "Organized review resources for FL1200 and FL1199, including vocabulary, listening scripts, writing templates, and a 5-hour cramming roadmap."
+      },
+      {
+        "id": 1112,
+        "name": "Merge SYSU",
+        "url": "https://game.sysuguide.cn/",
+        "description": "A university-themed merge puzzle game. Tap to drop balls and collide matching ones to upgrade—try merging your way up to SYSU."
       }
     ]
   },

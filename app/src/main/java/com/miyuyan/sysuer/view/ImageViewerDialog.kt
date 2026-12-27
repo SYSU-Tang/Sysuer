@@ -32,14 +32,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
+import kotlin.math.abs
 import coil.compose.AsyncImage
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.theme.design.DesignFloatingToolbar
@@ -48,9 +47,9 @@ import com.miyuyan.sysuer.theme.design.DesignFloatingToolbar
  * 全屏图片查看弹窗。
  *
  * 手势:
- * - 双指缩放(1x–8x) + 双指自由旋转 + 拖拽平移
- * - 双击在 1x / 2.5x 间切换,回到 1x 时同时复位旋转与位移
- * - 未放大时单点图片/背景关闭弹窗(放大后单点不关闭,避免误触)
+ * - 双指缩放(0.25x–8x) + 双指自由旋转 + 任意缩放比例下自由拖拽平移
+ * - 双击在默认姿态(1x、未旋转、未位移)下放大至 2.5x，其他姿态下复位
+ * - 默认姿态下单点图片/背景关闭弹窗(移动/缩放/旋转后单点不关闭，避免误触)
  *
  * 底部提供「打开为 / 分享 / 保存到」三个操作,统一使用 [DesignFloatingToolbar] 随主题切换。
  *
@@ -101,18 +100,9 @@ fun ImageViewerDialog(
 			var scale by remember { mutableFloatStateOf(1f) }
 			var rotation by remember { mutableFloatStateOf(0f) }
 			var offset by remember { mutableStateOf(Offset.Zero) }
-			var containerSize by remember { mutableStateOf(IntSize.Zero) }
 
-			// 放大后把拖动范围钳制在溢出部分的一半内,避免图片被拖出视口
-			fun clampOffset(candidate: Offset, currentScale: Float): Offset {
-				if (currentScale <= 1f) return Offset.Zero
-				val maxX = (containerSize.width * (currentScale - 1f)) / 2f
-				val maxY = (containerSize.height * (currentScale - 1f)) / 2f
-				return Offset(
-						candidate.x.coerceIn(-maxX, maxX),
-						candidate.y.coerceIn(-maxY, maxY),
-				)
-			}
+			fun isDefaultPose(): Boolean =
+				abs(scale - 1f) < 0.01f && abs(rotation) < 0.5f && offset.getDistance() < 1f
 
 			fun reset() {
 				scale = 1f
@@ -124,22 +114,21 @@ fun ImageViewerDialog(
 					modifier = Modifier
 						.fillMaxSize()
 						.background(MaterialTheme.colorScheme.surface)
-						.onSizeChanged { containerSize = it }
 						.pointerInput(Unit) {
 							detectTransformGestures(panZoomLock = false) { _, pan, zoom, rotationDelta ->
-								scale = (scale * zoom).coerceIn(1f, 8f)
+								scale = (scale * zoom).coerceIn(0.25f, 8f)
 								rotation += rotationDelta
-								offset = clampOffset(offset + pan, scale)
+								offset += pan
 							}
 						}
 						.pointerInput(Unit) {
 							detectTapGestures(
 									onTap = {
-										// 仅默认姿态下允许单点关闭,放大后避免误触
-										if (scale <= 1f) onDismiss()
+										// 仅默认姿态下允许单点关闭，移动/缩放/旋转后避免误触
+										if (isDefaultPose()) onDismiss()
 									},
 									onDoubleTap = {
-										if (scale > 1f) reset() else scale = 2.5f
+										if (!isDefaultPose()) reset() else scale = 2.5f
 									},
 							)
 						},

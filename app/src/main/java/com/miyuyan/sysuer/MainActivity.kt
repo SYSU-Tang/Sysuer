@@ -26,6 +26,8 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +46,8 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
@@ -110,6 +114,7 @@ import com.miyuyan.sysuer.nav.AssistantInfo
 import com.miyuyan.sysuer.nav.ClassroomQuery
 import com.miyuyan.sysuer.nav.CET
 import com.miyuyan.sysuer.nav.Browser
+import com.miyuyan.sysuer.nav.DetailPanePlaceholder
 import com.miyuyan.sysuer.nav.JsDetail
 import com.miyuyan.sysuer.nav.JsList
 import com.miyuyan.sysuer.nav.CourseCompletion
@@ -230,67 +235,69 @@ class MainActivity : BaseActivity() {
 		val spm: PreferenceViewModel by viewModels()
 		spm.isFirstLaunch = false
 		setContent {
-			SysuerTheme(settingManager) {
-					val dashboardViewModel: DashboardViewModel = viewModel()
-					val mainViewModel: MainViewModel = viewModel()
-					this@MainActivity.dashboardViewModel = dashboardViewModel
-				val isAgree by spm.isAgreeLiveData.observeAsState()
-				val updateData by mainViewModel.update.collectAsStateWithLifecycle()
-				updateData?.let { UpdateDialog(it) }
-				LaunchedEffect(isAgree) {
-					if (isAgree == true) {
-						if (spm.update) mainViewModel.getLatestVersion()
-						listOf(                            /*NextClassWidget::class.java,*/  /*TodayClassWidget.class, */
-								TomorrowClassWidget::class.java/*, RecentClassWidget::class.java*/
-						).forEach {
-							sendBroadcast(
-									Intent(
-											this@MainActivity, it
-									).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE).putExtra(
-											AppWidgetManager.EXTRA_APPWIDGET_IDS,
-											AppWidgetManager.getInstance(this@MainActivity)
-												.getAppWidgetIds(
-														ComponentName(
-																this@MainActivity, it
-														)
-												)
-									)
-							)
-						}
-						receiver = object : BroadcastReceiver() {
-							override fun onReceive(context: Context?, intent: Intent) {
-								if (DownloadManager.ACTION_DOWNLOAD_COMPLETE == intent.action && intent.getLongExtra(
-											DownloadManager.EXTRA_DOWNLOAD_ID, -1
-									) == downloadId
-								) {
-									config.toast(R.string.download_complete)
-									com.miyuyan.sysuer.api.DownloadManager.openFile(
-											this@MainActivity, path
-									)
-								}
+			// backStack 与副作用必须放在 SysuerTheme 外层：否则切换 UI 风格（when 分支切换）会重建子树，导致退回首页及重复注册广播
+			val backStack = rememberNavBackStack(Home)
+			val dashboardViewModel: DashboardViewModel = viewModel()
+			val mainViewModel: MainViewModel = viewModel()
+			this@MainActivity.dashboardViewModel = dashboardViewModel
+			val isAgree by spm.isAgreeLiveData.observeAsState()
+			val updateData by mainViewModel.update.collectAsStateWithLifecycle()
+			LaunchedEffect(isAgree) {
+				if (isAgree == true) {
+					if (spm.update) mainViewModel.getLatestVersion()
+					listOf(                            /*NextClassWidget::class.java,*/  /*TodayClassWidget.class, */
+							TomorrowClassWidget::class.java/*, RecentClassWidget::class.java*/
+					).forEach {
+						sendBroadcast(
+								Intent(
+										this@MainActivity, it
+								).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE).putExtra(
+										AppWidgetManager.EXTRA_APPWIDGET_IDS,
+										AppWidgetManager.getInstance(this@MainActivity)
+											.getAppWidgetIds(
+													ComponentName(
+															this@MainActivity, it
+													)
+											)
+								)
+						)
+					}
+					receiver = object : BroadcastReceiver() {
+						override fun onReceive(context: Context?, intent: Intent) {
+							if (DownloadManager.ACTION_DOWNLOAD_COMPLETE == intent.action && intent.getLongExtra(
+										DownloadManager.EXTRA_DOWNLOAD_ID, -1
+								) == downloadId
+							) {
+								config.toast(R.string.download_complete)
+								com.miyuyan.sysuer.api.DownloadManager.openFile(
+										this@MainActivity, path
+								)
 							}
 						}
-						ContextCompat.registerReceiver(
-								this@MainActivity,
-								receiver,
-								IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-								ContextCompat.RECEIVER_NOT_EXPORTED
-						)
-						receiverRegistered = true
-						if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PERMISSION_GRANTED) if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) requestPermissions(
-								arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_GRANTED
-						)
+					}
+					ContextCompat.registerReceiver(
+							this@MainActivity,
+							receiver,
+							IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+							ContextCompat.RECEIVER_NOT_EXPORTED
+					)
+					receiverRegistered = true
+					if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PERMISSION_GRANTED) if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) requestPermissions(
+							arrayOf(Manifest.permission.POST_NOTIFICATIONS), PERMISSION_GRANTED
+					)
 
-						if (checkPermission()) {
-							queryShortcuts(dashboardViewModel)
-						} else {
-							Shizuku.addBinderReceivedListener(binderReceivedListener)
-							Shizuku.addRequestPermissionResultListener(requestPermissionResultListener)
-						}
+					if (checkPermission()) {
+						queryShortcuts(dashboardViewModel)
+					} else {
+						Shizuku.addBinderReceivedListener(binderReceivedListener)
+						Shizuku.addRequestPermissionResultListener(requestPermissionResultListener)
 					}
 				}
+			}
+			SysuerTheme(settingManager) {
+				updateData?.let { UpdateDialog(it) }
 				if (isAgree == true) {
-					MainScreen()
+					MainScreen(backStack)
 				} else {
 					DesignAlertDialog(
 						title = stringResource(R.string.user_agreement_and_privacy_policy),
@@ -310,27 +317,31 @@ class MainActivity : BaseActivity() {
 		}
 	}
 
+	@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 	@Composable
-	private fun MainScreen() {
-		val backStack = rememberNavBackStack(Home)
+	private fun MainScreen(backStack: NavBackStack<NavKey>) {
 		run {
 			SharedTransitionLayout {
 				SysuerNavDisplay(backStack = backStack, entryProvider = entryProvider {
-					entry<Home> {
+					entry<Home>(
+						metadata = ListDetailSceneStrategy.listPane(
+							detailPlaceholder = { DetailPanePlaceholder() },
+						),
+					) {
 						HomeRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<CourseSelected> {
+					entry<CourseSelected>(metadata = ListDetailSceneStrategy.detailPane()) {
 						CourseSelectedRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<CourseDetail> {
+					entry<CourseDetail>(metadata = ListDetailSceneStrategy.extraPane()) {
 						CourseDetailRoute(
 								backStack,
 								it,
@@ -338,14 +349,14 @@ class MainActivity : BaseActivity() {
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<CourseCompletion> {
+					entry<CourseCompletion>(metadata = ListDetailSceneStrategy.detailPane()) {
 						CourseCompletionRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<LeaveReturnRegistrationDetail> { key ->
+					entry<LeaveReturnRegistrationDetail>(metadata = ListDetailSceneStrategy.extraPane()) { key ->
 						LeaveReturnRegistrationDetailRoute(
 								backStack = backStack,
 								key = key,
@@ -369,7 +380,7 @@ class MainActivity : BaseActivity() {
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<JsList> { key ->
+					entry<JsList>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
 						JsListRoute(
 								backStack,
 								key,
@@ -377,7 +388,7 @@ class MainActivity : BaseActivity() {
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<JsDetail> { key ->
+					entry<JsDetail>(metadata = ListDetailSceneStrategy.extraPane()) { key ->
 						JsDetailRoute(
 								backStack,
 								key,
@@ -385,171 +396,171 @@ class MainActivity : BaseActivity() {
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<CET> {
+					entry<CET>(metadata = ListDetailSceneStrategy.detailPane()) {
 						CETRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<ClassroomQuery> {
+					entry<ClassroomQuery>(metadata = ListDetailSceneStrategy.detailPane()) {
 						ClassroomQueryRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Evaluation> {
+					entry<Evaluation>(metadata = ListDetailSceneStrategy.detailPane()) {
 						EvaluationRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Dorm> {
+					entry<Dorm>(metadata = ListDetailSceneStrategy.detailPane()) {
 						DormRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Exam> {
+					entry<Exam>(metadata = ListDetailSceneStrategy.detailPane()) {
 						ExamRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<CourseSchedule> {
+					entry<CourseSchedule>(metadata = ListDetailSceneStrategy.detailPane()) {
 						CourseScheduleRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<CourseSelection> {
+					entry<CourseSelection>(metadata = ListDetailSceneStrategy.detailPane()) {
 						CourseSelectionRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Grade> {
+					entry<Grade>(metadata = ListDetailSceneStrategy.detailPane()) {
 						GradeRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<GradeForLevel> {
+					entry<GradeForLevel>(metadata = ListDetailSceneStrategy.detailPane()) {
 						GradeForLevelRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<LeaveReturnRegistration> {
+					entry<LeaveReturnRegistration>(metadata = ListDetailSceneStrategy.detailPane()) {
 						LeaveReturnRegistrationRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<PhysicalFitnessTestResult> {
+					entry<PhysicalFitnessTestResult>(metadata = ListDetailSceneStrategy.detailPane()) {
 						PhysicalFitnessTestResultRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<LeaveSlip> {
+					entry<LeaveSlip>(metadata = ListDetailSceneStrategy.detailPane()) {
 						LeaveSlipRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<NetPay> {
+					entry<NetPay>(metadata = ListDetailSceneStrategy.detailPane()) {
 						NetPayRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<SchoolBus> {
+					entry<SchoolBus>(metadata = ListDetailSceneStrategy.detailPane()) {
 						SchoolBusRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<SchoolCalendar> {
+					entry<SchoolCalendar>(metadata = ListDetailSceneStrategy.detailPane()) {
 						SchoolCalendarRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Homework> {
+					entry<Homework>(metadata = ListDetailSceneStrategy.detailPane()) {
 						HomeworkRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Agenda> {
+					entry<Agenda>(metadata = ListDetailSceneStrategy.detailPane()) {
 						AgendaRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Todo> {
+					entry<Todo>(metadata = ListDetailSceneStrategy.detailPane()) {
 						TodoRoute(backStack)
 					}
-					entry<EnergyFee> {
+					entry<EnergyFee>(metadata = ListDetailSceneStrategy.detailPane()) {
 						EnergyRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<GymReservation> {
+					entry<GymReservation>(metadata = ListDetailSceneStrategy.detailPane()) {
 						GymRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Pay> {
+					entry<Pay>(metadata = ListDetailSceneStrategy.detailPane()) {
 						PayRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Registration> {
+					entry<Registration>(metadata = ListDetailSceneStrategy.detailPane()) {
 						RegistrationRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<MajorInfo> {
+					entry<MajorInfo>(metadata = ListDetailSceneStrategy.detailPane()) {
 						MajorInfoRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<PersonalInformation> {
+					entry<PersonalInformation>(metadata = ListDetailSceneStrategy.detailPane()) {
 						PersonalInformationRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<PersonalTrainingProgram> { key ->
+					entry<PersonalTrainingProgram>(metadata = ListDetailSceneStrategy.extraPane()) { key ->
 						PersonalTrainingProgramRoute(
 								backStack,
 								key,
@@ -557,77 +568,77 @@ class MainActivity : BaseActivity() {
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<TrainingProgram> {
+					entry<TrainingProgram>(metadata = ListDetailSceneStrategy.detailPane()) {
 						TrainingProgramRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<SchoolWorkWarning> {
+					entry<SchoolWorkWarning>(metadata = ListDetailSceneStrategy.detailPane()) {
 						SchoolWorkWarningRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<SchoolEnrollment> {
+					entry<SchoolEnrollment>(metadata = ListDetailSceneStrategy.detailPane()) {
 						SchoolEnrollmentRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<AcademyNotification> {
+					entry<AcademyNotification>(metadata = ListDetailSceneStrategy.detailPane()) {
 						AcademyNotificationRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<RainClass> {
+					entry<RainClass>(metadata = ListDetailSceneStrategy.detailPane()) {
 						RainClassRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<About> {
+					entry<About>(metadata = ListDetailSceneStrategy.detailPane()) {
 						AboutRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Setting> {
+					entry<Setting>(metadata = ListDetailSceneStrategy.detailPane()) {
 						SettingRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Developer> {
+					entry<Developer>(metadata = ListDetailSceneStrategy.detailPane()) {
 						DevelopRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Privacy> {
+					entry<Privacy>(metadata = ListDetailSceneStrategy.detailPane()) {
 						PrivacyRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<Update> {
+					entry<Update>(metadata = ListDetailSceneStrategy.detailPane()) {
 						UpdateRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<RainClassDetail> {
+					entry<RainClassDetail>(metadata = ListDetailSceneStrategy.extraPane()) {
 						RainClassDetailRoute(
 								backStack,
 								it,
@@ -635,42 +646,42 @@ class MainActivity : BaseActivity() {
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<AssistantEvaluation> {
+					entry<AssistantEvaluation>(metadata = ListDetailSceneStrategy.detailPane()) {
 						AssistantEvaluationRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<AssistantInfo> {
+					entry<AssistantInfo>(metadata = ListDetailSceneStrategy.detailPane()) {
 						AssistantInfoRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<RoomQuery> {
+					entry<RoomQuery>(metadata = ListDetailSceneStrategy.detailPane()) {
 						RoomQueryRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<CourseQuery> {
+					entry<CourseQuery>(metadata = ListDetailSceneStrategy.detailPane()) {
 						CourseQueryRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<News> {
+					entry<News>(metadata = ListDetailSceneStrategy.detailPane()) {
 						NewsRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
 						)
 					}
-					entry<StudentPartTime> {
+					entry<StudentPartTime>(metadata = ListDetailSceneStrategy.detailPane()) {
 						StudentPartTimeRoute(
 								backStack,
 								sharedTransitionScope = this@SharedTransitionLayout,

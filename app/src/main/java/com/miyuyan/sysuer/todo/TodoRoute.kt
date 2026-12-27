@@ -5,7 +5,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,15 +15,12 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ColorScheme
-import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
-import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,12 +62,16 @@ import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.api.TodoManager
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
+import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.InputDialogChip
 import com.miyuyan.sysuer.view.MultiSelectChipDropdown
 import java.time.LocalDate
-import com.miyuyan.sysuer.theme.design.DesignBottomSheet
-import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 /**
  * 待办页：Compose 版 [ComposeCalendar] + 可组合多维筛选的待办列表。
@@ -223,15 +223,11 @@ private fun TodoContent(
 		val days = state.selectedDays
 		if (days.isNotEmpty()) {
 			onFilterChange(
-						filter.copy(
-								range = TodoDateRange.SelectedRange,
-								selectedDate = days.first().toIsoString(),
-								selectedEndDate =
-										days.lastOrNull()
-												?.takeIf { it != days.first() }
-												?.toIsoString().orEmpty()
-						)
-				)
+					filter.copy(
+							range = TodoDateRange.SelectedRange,
+					selectedDate = days.first().toIsoString(),
+					selectedEndDate = days.lastOrNull()?.takeIf { it != days.first() }
+						?.toIsoString().orEmpty()))
 		}
 	}
 	SideEffect {
@@ -350,25 +346,25 @@ private fun TodoRangeRow(
 //						vertical = dimensionResource(R.dimen.vertical_margin),
 //				),
 //	) {
-		ButtonGroup(
-				modifier = Modifier
-			.fillMaxWidth()
-			.horizontalScroll(rememberScrollState())
-			.padding(
-					horizontal = dimensionResource(R.dimen.horizontal_margin),
-					vertical = dimensionResource(R.dimen.vertical_margin),
-			),
-				overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
-				horizontalArrangement = Arrangement.spacedBy(
-						dimensionResource(R.dimen.horizontal_gap)
+	ButtonGroup(
+			modifier = Modifier
+				.fillMaxWidth()
+				.horizontalScroll(rememberScrollState())
+				.padding(
+						horizontal = dimensionResource(R.dimen.horizontal_margin),
+						vertical = dimensionResource(R.dimen.vertical_margin),
 				),
-		) {
-			ranges.forEach { [value, label] ->
-				toggleableItem(
-						checked = range == value,
-						onCheckedChange = { onRangeChange(value) },
-						label = label,
-				)
+			overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
+			horizontalArrangement = Arrangement.spacedBy(
+					dimensionResource(R.dimen.horizontal_gap)
+			),
+	) {
+		ranges.forEach { [value, label] ->
+			toggleableItem(
+					checked = range == value,
+					onCheckedChange = { onRangeChange(value) },
+					label = label,
+			)
 //			customItem(
 //					buttonGroupContent = {
 //						// interactionSource 必须同时给 animateWidth 和 ToggleButton，
@@ -441,7 +437,7 @@ private fun TodoBasicFilterRow(
 			horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 			verticalSpacing = dimensionResource(R.dimen.vertical_gap),
 	) {
-			MultiSelectChipDropdown(
+		MultiSelectChipDropdown(
 				category = stringResource(R.string.status),
 				options = listOf(unfinishedLabel, doneLabel),
 				selectedValues = buildSet {
@@ -463,7 +459,7 @@ private fun TodoBasicFilterRow(
 				onValueChange = { text -> onFilterChange(filter.copy(keyword = text)) },
 		)
 		if (filter.range != TodoDateRange.All) {
-				MultiSelectChipDropdown(
+			MultiSelectChipDropdown(
 					category = stringResource(R.string.date_field),
 					options = listOf(dueLabel, ddlLabel),
 					selectedValues = buildSet {
@@ -518,17 +514,17 @@ private fun TodoActiveFilters(
 			// 终点待定（只点了一天）时只显示单日，否则显示区间
 			val end = filter.selectedEndDate.takeIf { it.isNotBlank() }
 			ActiveFilterChip(
-					label = "${stringResource(R.string.selected_range)}: " +
-							filter.selectedDate + (end?.let { " ~ $it" } ?: ""),
+					label = "${stringResource(R.string.selected_range)}: " + filter.selectedDate + (end?.let { " ~ $it" }
+						?: ""),
 					onRemove = {
-							onFilterChange(
-									filter.copy(
-											range = TodoDateRange.All,
-											selectedDate = "",
-											selectedEndDate = ""
-									)
-							)
-						},
+						onFilterChange(
+								filter.copy(
+										range = TodoDateRange.All,
+										selectedDate = "",
+										selectedEndDate = ""
+								)
+						)
+					},
 			)
 		}
 		filter.subjects.sorted().forEach { subject ->
@@ -615,17 +611,17 @@ private fun TodoAdvancedSheet(
 		subjectValues.map { if (it == TODO_UNCLASSIFIED) unclassifiedLabel else it }
 	val typeEntries = typeValues.map { if (it == TODO_UNCLASSIFIED) unclassifiedLabel else it }
 	DesignBottomSheet(
-		onDismissRequest = onDismiss,
-		title = stringResource(R.string.add_filter),
-		leadingAction = DesignSheetAction(
-			label = stringResource(R.string.reset),
-			onClick = { onFilterChange(TodoFilter()) },
-		),
-		trailingAction = DesignSheetAction(
-			label = stringResource(R.string.confirm),
-			onClick = onDismiss,
-			isPrimary = true,
-		),
+			onDismissRequest = onDismiss,
+			title = stringResource(R.string.add_filter),
+			leadingAction = DesignSheetAction(
+					label = stringResource(R.string.reset),
+					onClick = { onFilterChange(TodoFilter()) },
+			),
+			trailingAction = DesignSheetAction(
+					label = stringResource(R.string.confirm),
+					onClick = onDismiss,
+					isPrimary = true,
+			),
 	) {
 		PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
 			PreferenceCategory {
@@ -634,8 +630,7 @@ private fun TodoAdvancedSheet(
 							title = stringResource(R.string.subject),
 							icon = {
 								Icon(
-										painterResource(R.drawable.book),
-										contentDescription = null
+										painterResource(R.drawable.book), contentDescription = null
 								)
 							},
 							entries = subjectEntries,
@@ -660,8 +655,7 @@ private fun TodoAdvancedSheet(
 							title = stringResource(R.string.type),
 							icon = {
 								Icon(
-										painterResource(R.drawable.todo),
-										contentDescription = null
+										painterResource(R.drawable.todo), contentDescription = null
 								)
 							},
 							entries = typeEntries,

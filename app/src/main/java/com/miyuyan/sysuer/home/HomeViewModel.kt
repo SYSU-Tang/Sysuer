@@ -18,6 +18,13 @@ class HomeViewModel : ViewModel() {
 		_updateDashboardShortcut.tryEmit(Unit)
 	}
 
+	private val _updateServiceCollection = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+	val updateServiceCollection: SharedFlow<Unit> = _updateServiceCollection
+
+	fun triggerUpdateServiceCollection() {
+		_updateServiceCollection.tryEmit(Unit)
+	}
+
 	val actionMap = mutableMapOf<Int, (Context) -> Unit>(302 to { context ->
 		context.packageManager.getLaunchIntentForPackage("com.comingx.zanao")?.let { intent ->
 			context.startActivity(intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

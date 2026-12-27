@@ -10,9 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
@@ -50,7 +48,6 @@ fun CourseCompletionRoute(
 
 	LaunchedEffect(Unit) {
 		viewModel.fetchCreditHours()
-		viewModel.fetchCourseList()
 	}
 	LaunchedEffect(Unit) {
 		viewModel.navigationEvents.collect { nav ->
@@ -127,10 +124,7 @@ fun CourseCompletionRoute(
 			MenuItem(stringResource(R.string.credit_hours_status)),
 			MenuItem(stringResource(R.string.course_completion_status)),
 	)
-	var courseName by remember { mutableStateOf("") }
-	LaunchedEffect(courseName) {
-		viewModel.refetchCourseList(courseName)
-	}
+	val courseName by viewModel.courseName.collectAsStateWithLifecycle()
 	ActivityPager(
 			title = stringResource(R.string.course_completion),
 			tabs = tabs,
@@ -142,7 +136,7 @@ fun CourseCompletionRoute(
 				if (it == 1) {
 					DesignSearchBar(
 						query = courseName,
-						onQueryChange = { name -> courseName = name },
+						onQueryChange = { name -> viewModel.updateCourseName(name) },
 						placeholder = stringResource(R.string.search_course),
 						modifier = Modifier.padding(bottom = 8.dp),
 					)
@@ -163,8 +157,8 @@ fun CourseCompletionRoute(
 					0 -> creditUiState
 					else -> courseUiState
 				}, onRetry = {
-			if (page == 0) viewModel.fetchCreditHours()
-			else viewModel.refetchCourseList(courseName)
+			if (page == 0) viewModel.fetchCreditHours(force = true)
+			else viewModel.refetchCourseList(courseName, force = true)
 		}) {
 			StaggerScreen(
 					sections = if (page == 0) creditHoursSections else courseList,

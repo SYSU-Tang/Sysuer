@@ -31,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import com.miyuyan.sysuer.theme.design.DesignOutlinedCard
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SnackbarHostState
@@ -77,11 +76,17 @@ import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.preference.RangeSliderPreference
-import com.miyuyan.sysuer.theme.design.DesignMenuItem
-import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import com.miyuyan.sysuer.theme.design.DesignOutlinedCard
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
@@ -90,11 +95,6 @@ import java.time.LocalTime
 import java.time.format.TextStyle
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.miyuyan.sysuer.theme.design.DesignBottomSheet
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
-import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
-import com.miyuyan.sysuer.theme.design.DesignSheetAction
-import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 
 /**
  * 课程表：按学期与周次展示课表网格，支持周次切换、今日定位、课程详情、
@@ -197,29 +197,34 @@ fun CourseScheduleRoute(
 	}
 
 	selectedCourse?.let { course ->
-		DesignBottomSheet(onDismissRequest = { selectedCourse = null }) {
-			CourseDetailContent(
-					course = course,
-					onOpen = {
-						selectedCourse = null
-						viewModel.openCourseDetail(course.name)
-					},
-			)
+		DesignBottomSheet(
+			onDismissRequest = { selectedCourse = null },
+			title = course.name,
+			trailingAction = DesignSheetAction(
+				label = stringResource(R.string.open),
+				onClick = {
+					selectedCourse = null
+					viewModel.openCourseDetail(course.name)
+				},
+				isPrimary = true,
+			),
+		) {
+			CourseDetailContent(course = course)
 		}
 	}
 
 	if (showAddDialog) {
 		AddCourseSheet(
-			terms = terms,
-			currentTerm = currentTerm,
-			maxWeek = weeks.lastOrNull() ?: 17,
-			initialDay = addDay,
-			initialSection = addSection,
-			initialWeek = weeks.getOrNull(weekIndex) ?: 1,
-			onDismiss = { showAddDialog = false },
-			onSave = {
-				if (viewModel.saveCourse(it)) showAddDialog = false
-			},
+				terms = terms,
+				currentTerm = currentTerm,
+				maxWeek = weeks.lastOrNull() ?: 17,
+				initialDay = addDay,
+				initialSection = addSection,
+				initialWeek = weeks.getOrNull(weekIndex) ?: 1,
+				onDismiss = { showAddDialog = false },
+				onSave = {
+					if (viewModel.saveCourse(it)) showAddDialog = false
+				},
 		)
 	}
 }
@@ -298,16 +303,16 @@ private fun WeekBar(
 				}
 			}
 			DesignPopupMenu(
-				expanded = termPopupVisible,
-				onDismissRequest = { termPopupVisible = false },
-				anchorBounds = termAnchor,
-				items = terms.map { item ->
-					DesignMenuItem(
-						text = stringResource(R.string.term_x, item),
-						selected = item == term,
-						onClick = { onTermChange(item) },
-					)
-				},
+					expanded = termPopupVisible,
+					onDismissRequest = { termPopupVisible = false },
+					anchorBounds = termAnchor,
+					items = terms.map { item ->
+						DesignMenuItem(
+								text = stringResource(R.string.term_x, item),
+								selected = item == term,
+								onClick = { onTermChange(item) },
+						)
+					},
 			)
 		}
 		// 当前正处于今天的学期与周次时用带背景色的按钮标记，否则用描边按钮
@@ -340,7 +345,7 @@ private fun WeekBar(
 				}) {
 			// 当前正处于当前周时用带背景色的按钮标记，否则用描边按钮
 			val weekLabel = weeks.getOrNull(weekIndex)?.let { stringResource(R.string.week_d, it) }
-					?: stringResource(R.string.week_range)
+				?: stringResource(R.string.week_range)
 			if (isCurrentWeek) {
 				DesignFilledTonalButton(onClick = { weekPopupVisible = true }) {
 					Text(weekLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -351,16 +356,16 @@ private fun WeekBar(
 				}
 			}
 			DesignPopupMenu(
-				expanded = weekPopupVisible,
-				onDismissRequest = { weekPopupVisible = false },
-				anchorBounds = weekAnchor,
-				items = weeks.mapIndexed { idx, week ->
-					DesignMenuItem(
-						text = stringResource(R.string.week_d, week),
-						selected = idx == weekIndex,
-						onClick = { onWeekIndexChange(idx) },
-					)
-				},
+					expanded = weekPopupVisible,
+					onDismissRequest = { weekPopupVisible = false },
+					anchorBounds = weekAnchor,
+					items = weeks.mapIndexed { idx, week ->
+						DesignMenuItem(
+								text = stringResource(R.string.week_d, week),
+								selected = idx == weekIndex,
+								onClick = { onWeekIndexChange(idx) },
+						)
+					},
 			)
 		}
 		TooltipBox(
@@ -418,20 +423,20 @@ private fun ScheduleBoard(
 	// 同名课程分配同一种柔和配色，避免高饱和纯色块刺眼
 	val cs = MaterialTheme.colorScheme
 	val palettes = listOf(
-		cs.primaryContainer to cs.onPrimaryContainer,
-		cs.secondaryContainer to cs.onSecondaryContainer,
-		cs.tertiaryContainer to cs.onTertiaryContainer,
-		cs.primaryFixed to cs.onPrimaryFixed,
-		cs.secondaryFixed to cs.onSecondaryFixed,
-		cs.tertiaryFixed to cs.onTertiaryFixed,
-		cs.primaryFixedDim to cs.onPrimaryFixed,
-		cs.secondaryFixedDim to cs.onSecondaryFixed,
-		cs.tertiaryFixedDim to cs.onTertiaryFixed,
-		cs.errorContainer to cs.onErrorContainer,
-		cs.surfaceVariant to cs.onSurfaceVariant,
-		cs.primary.copy(alpha = 0.16f) to cs.primary,
-		cs.primary.copy(alpha = 0.10f) to cs.onSurface,
-		cs.secondary.copy(alpha = 0.14f) to cs.onSurface,
+			cs.primaryContainer to cs.onPrimaryContainer,
+			cs.secondaryContainer to cs.onSecondaryContainer,
+			cs.tertiaryContainer to cs.onTertiaryContainer,
+			cs.primaryFixed to cs.onPrimaryFixed,
+			cs.secondaryFixed to cs.onSecondaryFixed,
+			cs.tertiaryFixed to cs.onTertiaryFixed,
+			cs.primaryFixedDim to cs.onPrimaryFixed,
+			cs.secondaryFixedDim to cs.onSecondaryFixed,
+			cs.tertiaryFixedDim to cs.onTertiaryFixed,
+			cs.errorContainer to cs.onErrorContainer,
+			cs.surfaceVariant to cs.onSurfaceVariant,
+			cs.primary.copy(alpha = 0.16f) to cs.primary,
+			cs.primary.copy(alpha = 0.10f) to cs.onSurface,
+			cs.secondary.copy(alpha = 0.14f) to cs.onSurface,
 	)
 	val assignedColors = remember(courses) {
 		val used = mutableSetOf<Int>()
@@ -452,13 +457,11 @@ private fun ScheduleBoard(
 				TextStyle.SHORT, LocalLocale.current.platformLocale
 		)
 		Row(
-				modifier = Modifier
-					.fillMaxWidth(),
+				modifier = Modifier.fillMaxWidth(),
 				verticalAlignment = Alignment.CenterVertically,
 		) {
 			Box(
-					modifier = Modifier
-						.width(leftWidth),
+					modifier = Modifier.width(leftWidth),
 					contentAlignment = Alignment.Center,
 			) {
 				Text(monthText, style = MaterialTheme.typography.bodyMedium)
@@ -722,9 +725,9 @@ private fun ScheduleBoard(
 	}
 }
 
-/** 课程详情弹窗内容：compose-preference 信息行 + 打开课程详情入口 */
+/** 课程详情弹窗内容：compose-preference 信息行 */
 @Composable
-private fun CourseDetailContent(course: CourseCard, onOpen: () -> Unit) {
+private fun CourseDetailContent(course: CourseCard) {
 	val none = stringResource(R.string.none)
 	val rows = listOf(
 			DetailRowData(R.drawable.course, stringResource(R.string.name), course.name),
@@ -748,12 +751,6 @@ private fun CourseDetailContent(course: CourseCard, onOpen: () -> Unit) {
 			items(rows) { row ->
 				ItemPreference(title = row.label, icon = row.icon, summary = row.value)
 			}
-		}
-		DesignFilledTonalButton(
-				onClick = onOpen, modifier = Modifier.fillMaxWidth()
-//					.padding(bottom = dimensionResource(R.dimen.vertical_padding)),
-		) {
-			Text(stringResource(R.string.open))
 		}
 	}
 }
@@ -802,183 +799,188 @@ private fun AddCourseSheet(
 	}
 
 	DesignBottomSheet(
-		onDismissRequest = onDismiss,
-		title = stringResource(R.string.add),
-		leadingAction = DesignSheetAction(
-			label = stringResource(R.string.cancel),
-			onClick = onDismiss,
-		),
-		trailingAction = DesignSheetAction(
-			label = stringResource(R.string.add),
-			onClick = {
-				onSave(
-					CourseData(
-						name = courseName.trim(),
-						location = location.trim(),
-						segments = segments.map {
-							CourseTimeSegmentData(
-								term = it.term,
-								dayIndex = it.dayIndex,
-								weekStart = it.weekStart.toInt(),
-								weekEnd = it.weekEnd.toInt(),
-								sectionStart = it.sectionStart.toInt(),
-								sectionEnd = it.sectionEnd.toInt(),
-							)
-						},
-					)
-				)
-			},
-			isPrimary = true,
-		),
+			onDismissRequest = onDismiss,
+			title = stringResource(R.string.add),
+			leadingAction = DesignSheetAction(
+					label = stringResource(R.string.cancel),
+					onClick = onDismiss,
+			),
+			trailingAction = DesignSheetAction(
+					label = stringResource(R.string.add),
+					onClick = {
+						onSave(
+								CourseData(
+										name = courseName.trim(),
+										location = location.trim(),
+										segments = segments.map {
+											CourseTimeSegmentData(
+													term = it.term,
+													dayIndex = it.dayIndex,
+													weekStart = it.weekStart.toInt(),
+													weekEnd = it.weekEnd.toInt(),
+													sectionStart = it.sectionStart.toInt(),
+													sectionEnd = it.sectionEnd.toInt(),
+											)
+										},
+								)
+						)
+					},
+					isPrimary = true,
+			),
 	) {
 		PreferenceScreen(scrollable = !LocalBottomSheetProvidesScroll.current) {
-		PreferenceCategory {
-			item {
-				EditPreference(
-						title = stringResource(R.string.course_name_label),
-						icon = {
-							Icon(
-									painterResource(R.drawable.course), contentDescription = null
-							)
-						},
-						placeholder = stringResource(R.string.course_name_label),
-						initialValue = courseName,
-						onChange = { _, _, value -> courseName = value.orEmpty() },
-				)
-			}
-			item {
-				EditPreference(
-						title = stringResource(R.string.class_location),
-						icon = {
-							Icon(
-									painterResource(R.drawable.location), contentDescription = null
-							)
-						},
-						placeholder = stringResource(R.string.class_location),
-						initialValue = location,
-						onChange = { _, _, value -> location = value.orEmpty() },
-				)
-			}
-		}
-		segments.forEachIndexed { index, segment ->
-			PreferenceCategory(title = stringResource(R.string.time_segment_x, index + 1)) {
+			PreferenceCategory {
 				item {
-					MenuPreference(
-							title = stringResource(R.string.term),
-							icon = {
-								Icon(
-										painterResource(R.drawable.calendar),
-										contentDescription = null
-								)
-							},
-							summary = terms.indexOf(segment.term).takeIf { it >= 0 }?.let { idx ->
-								stringResource(R.string.term_x, terms[idx])
-							},
-							entries = terms.map { stringResource(R.string.term_x, it) },
-							entryValues = terms,
-							selectedIndex = terms.indexOf(segment.term).takeIf { it >= 0 },
-							onChange = { _, _, value ->
-								segments[index] = segment.copy(term = value ?: segment.term)
-							},
-					)
-				}
-				item {
-					MenuPreference(
-							title = stringResource(R.string.week),
+					EditPreference(
+							title = stringResource(R.string.course_name_label),
 							icon = {
 								Icon(
 										painterResource(R.drawable.course),
 										contentDescription = null
 								)
 							},
-							summary = stringResource(
-									R.string.week_x, dayNames.getOrElse(segment.dayIndex) { "" }),
-							entries = dayNames.map { stringResource(R.string.week_x, it) },
-							entryValues = dayNames.toList(),
-							selectedIndex = segment.dayIndex,
-							onChange = { _, _, value ->
-								segments[index] =
-									segment.copy(dayIndex = value?.let { dayNames.indexOf(it) }
-										?: segment.dayIndex)
-							},
+							placeholder = stringResource(R.string.course_name_label),
+							initialValue = courseName,
+							onChange = { _, _, value -> courseName = value.orEmpty() },
 					)
 				}
 				item {
-					RangeSliderPreference(
-							title = stringResource(R.string.week_range),
+					EditPreference(
+							title = stringResource(R.string.class_location),
 							icon = {
 								Icon(
-										painterResource(R.drawable.priority),
+										painterResource(R.drawable.location),
 										contentDescription = null
 								)
 							},
-							valueRange = 1f..maxWeek.toFloat(),
-							steps = (maxWeek - 2).coerceAtLeast(0),
-							initialValues = segment.weekStart..segment.weekEnd,
-							valuesText = { range ->
-								if (range.start.toInt() == range.endInclusive.toInt()) {
-									stringResource(R.string.week_d, range.start.toInt())
-								} else {
+							placeholder = stringResource(R.string.class_location),
+							initialValue = location,
+							onChange = { _, _, value -> location = value.orEmpty() },
+					)
+				}
+			}
+			segments.forEachIndexed { index, segment ->
+				PreferenceCategory(title = stringResource(R.string.time_segment_x, index + 1)) {
+					item {
+						MenuPreference(
+								title = stringResource(R.string.term),
+								icon = {
+									Icon(
+											painterResource(R.drawable.calendar),
+											contentDescription = null
+									)
+								},
+								summary = terms.indexOf(segment.term).takeIf { it >= 0 }
+									?.let { idx ->
+										stringResource(R.string.term_x, terms[idx])
+									},
+								entries = terms.map { stringResource(R.string.term_x, it) },
+								entryValues = terms,
+								selectedIndex = terms.indexOf(segment.term).takeIf { it >= 0 },
+								onChange = { _, _, value ->
+									segments[index] = segment.copy(term = value ?: segment.term)
+								},
+						)
+					}
+					item {
+						MenuPreference(
+								title = stringResource(R.string.week),
+								icon = {
+									Icon(
+											painterResource(R.drawable.course),
+											contentDescription = null
+									)
+								},
+								summary = stringResource(
+										R.string.week_x,
+										dayNames.getOrElse(segment.dayIndex) { "" }),
+								entries = dayNames.map { stringResource(R.string.week_x, it) },
+								entryValues = dayNames.toList(),
+								selectedIndex = segment.dayIndex,
+								onChange = { _, _, value ->
+									segments[index] =
+										segment.copy(dayIndex = value?.let { dayNames.indexOf(it) }
+											?: segment.dayIndex)
+								},
+						)
+					}
+					item {
+						RangeSliderPreference(
+								title = stringResource(R.string.week_range),
+								icon = {
+									Icon(
+											painterResource(R.drawable.priority),
+											contentDescription = null
+									)
+								},
+								valueRange = 1f..maxWeek.toFloat(),
+								steps = (maxWeek - 2).coerceAtLeast(0),
+								initialValues = segment.weekStart..segment.weekEnd,
+								valuesText = { range ->
+									if (range.start.toInt() == range.endInclusive.toInt()) {
+										stringResource(R.string.week_d, range.start.toInt())
+									} else {
+										stringResource(
+												R.string.from_to_week,
+												range.start.toInt(),
+												range.endInclusive.toInt(),
+										)
+									}
+								},
+								onValueChange = { range ->
+									segments[index] = segment.copy(
+											weekStart = range.start, weekEnd = range.endInclusive
+									)
+								},
+						)
+					}
+					item {
+						RangeSliderPreference(
+								title = stringResource(R.string.section),
+								icon = {
+									Icon(
+											painterResource(R.drawable.time),
+											contentDescription = null
+									)
+								},
+								valueRange = 1f..11f,
+								steps = 9,
+								initialValues = segment.sectionStart..segment.sectionEnd,
+								valuesText = { range ->
 									stringResource(
-											R.string.from_to_week,
+											R.string.from_to_section,
 											range.start.toInt(),
 											range.endInclusive.toInt(),
 									)
-								}
-							},
-							onValueChange = { range ->
-								segments[index] = segment.copy(
-										weekStart = range.start, weekEnd = range.endInclusive
-								)
-							},
-					)
-				}
-				item {
-					RangeSliderPreference(
-							title = stringResource(R.string.section),
-							icon = {
-								Icon(
-										painterResource(R.drawable.time), contentDescription = null
-								)
-							},
-							valueRange = 1f..11f,
-							steps = 9,
-							initialValues = segment.sectionStart..segment.sectionEnd,
-							valuesText = { range ->
-								stringResource(
-										R.string.from_to_section,
-										range.start.toInt(),
-										range.endInclusive.toInt(),
-								)
-							},
-							onValueChange = { range ->
-								segments[index] = segment.copy(
-										sectionStart = range.start, sectionEnd = range.endInclusive
-								)
-							},
-					)
-				}
-				if (segments.size > 1) {
-					item {
-						ItemPreference(
-								title = stringResource(R.string.delete),
-								icon = R.drawable.close,
-								onClick = { segments.removeAt(index) },
+								},
+								onValueChange = { range ->
+									segments[index] = segment.copy(
+											sectionStart = range.start,
+											sectionEnd = range.endInclusive
+									)
+								},
 						)
+					}
+					if (segments.size > 1) {
+						item {
+							ItemPreference(
+									title = stringResource(R.string.delete),
+									icon = R.drawable.close,
+							) { segments.removeAt(index) }
+						}
+					}
+				}
+			}
+			PreferenceCategory {
+				item {
+					DesignOutlinedButton(
+							onClick = { segments.add(SegmentDraft(term = currentTerm)) },
+							modifier = Modifier.fillMaxWidth(),
+					) {
+						Text(stringResource(R.string.add_time_segment))
 					}
 				}
 			}
 		}
-		PreferenceCategory {
-			item {
-				DesignOutlinedButton(
-						onClick = { segments.add(SegmentDraft(term = currentTerm)) },
-						modifier = Modifier.fillMaxWidth(),
-				) {
-					Text(stringResource(R.string.add_time_segment))
-				}
-			}
-		}
-	}
 	}
 }

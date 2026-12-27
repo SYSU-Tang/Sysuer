@@ -47,13 +47,13 @@ class SettingManager(private val context: Context) {
 	 * 1: 深色主题
 	 * 2: 系统主题
 	 * */
-	fun setTheme() {
+	fun setTheme(theme: Int = getTheme()) {
 		AppCompatDelegate.setDefaultNightMode(
 			(intArrayOf(
 				AppCompatDelegate.MODE_NIGHT_NO,
 				AppCompatDelegate.MODE_NIGHT_YES,
 				AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-			))[getTheme()]
+			))[theme.coerceIn(0, 2)]
 		)
 	}
 

@@ -111,9 +111,9 @@ import okhttp3.Request
 import java.io.IOException
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignTextField
-import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import com.miyuyan.sysuer.theme.design.DesignTextButton
 
 /** 网页长按命中的链接或图片 */
@@ -855,7 +855,10 @@ fun BrowserRoute(
 	}
 	// 浏览设置
 	if (showSettingsSheet) {
-		DesignBottomSheet(onDismissRequest = { showSettingsSheet = false }) {
+		DesignBottomSheet(
+			onDismissRequest = { showSettingsSheet = false },
+			title = stringResource(R.string.setting),
+		) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
@@ -1000,7 +1003,10 @@ fun BrowserRoute(
 				R.drawable.laptop,
 				R.drawable.android
 		)
-		DesignBottomSheet(onDismissRequest = { showUaSheet = false }) {
+		DesignBottomSheet(
+			onDismissRequest = { showUaSheet = false },
+			title = stringResource(R.string.ua),
+		) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
@@ -1065,7 +1071,10 @@ fun BrowserRoute(
 				Triple(R.string.dark_mode, R.drawable.dark, 1),
 				Triple(R.string.light_mode, R.drawable.light, 2),
 		)
-		DesignBottomSheet(onDismissRequest = { showThemeSheet = false }) {
+		DesignBottomSheet(
+			onDismissRequest = { showThemeSheet = false },
+			title = stringResource(R.string.theme),
+		) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
@@ -1101,7 +1110,10 @@ fun BrowserRoute(
 	}
 	// Cookie 开关
 	if (showCookieSheet) {
-		DesignBottomSheet(onDismissRequest = { showCookieSheet = false }) {
+		DesignBottomSheet(
+			onDismissRequest = { showCookieSheet = false },
+			title = stringResource(R.string.cookie),
+		) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()
@@ -1217,38 +1229,25 @@ fun BrowserRoute(
 	}
 	// 脚本面板
 	if (showJsSheet) {
-		DesignBottomSheet(onDismissRequest = { showJsSheet = false }) {
-			Row(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(
-								horizontal = dimensionResource(R.dimen.horizontal_padding),
-								vertical = dimensionResource(R.dimen.vertical_padding)
-						),
-//					horizontalArrangement = Arrangement.SpaceBetween,
-					verticalAlignment = Alignment.CenterVertically,
-			) {
-				Text(
-						stringResource(R.string.js),
-						style = MaterialTheme.typography.titleMedium,
-						modifier = Modifier.weight(1f)
-				)
-//				Row {
-				DesignTextButton(
-						onClick = {
-							showJsSheet = false
-							backStack.add(JsList(autoAdd = true))
-						}, shapes = ButtonDefaults.shapes()
-				) { Text(stringResource(R.string.add)) }
-				DesignTextButton(
-						onClick = {
-							showJsSheet = false
-							backStack.add(JsList())
-						}, shapes = ButtonDefaults.shapes()
-				) { Text(stringResource(R.string.manage)) }
-//				}
-			}
-			DesignHorizontalDivider()
+		DesignBottomSheet(
+			onDismissRequest = { showJsSheet = false },
+			title = stringResource(R.string.js),
+			leadingAction = DesignSheetAction(
+				label = stringResource(R.string.add),
+				onClick = {
+					showJsSheet = false
+					backStack.add(JsList(autoAdd = true))
+				},
+			),
+			trailingAction = DesignSheetAction(
+				label = stringResource(R.string.manage),
+				onClick = {
+					showJsSheet = false
+					backStack.add(JsList())
+				},
+				isPrimary = true,
+			),
+		) {
 			Column(
 					modifier = Modifier
 						.fillMaxWidth()

@@ -4,27 +4,26 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.content.DialogInterface
 import android.os.Build
 import android.os.Build.VERSION.SDK_INT
-import android.view.LayoutInflater
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
-import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
-import com.bumptech.glide.Glide
-import com.bumptech.glide.load.engine.DiskCacheStrategy
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.textfield.TextInputLayout
 import com.miyuyan.sysuer.Application
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.LoginManager.LoginListener
-import com.miyuyan.sysuer.databinding.DialogAccountBinding
 import com.miyuyan.sysuer.preference.PrivacyPreference
+import com.miyuyan.sysuer.theme.SysuerTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +33,7 @@ import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import java.io.IOException
+import java.lang.ref.WeakReference
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -56,8 +56,13 @@ class ContextUtil(val context: Context) {
 //	private val handler = Handler(Looper.getMainLooper())
 	//	val disposable: CompositeDisposable = CompositeDisposable()
 	private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-	private var binding: DialogAccountBinding? = null
-	private var dialog: AlertDialog? = null
+	private val accountDialogState = mutableStateOf<AccountDialogState?>(null)
+	private var accountDialogView: ComposeView? = null
+	private var accountDialogActivityRef: WeakReference<FragmentActivity>? = null
+	private var accountDialogVersion = 0
+	private var activeDialogService: String? = null
+	private var activeDialogHost: String = TargetHost.SYSU
+	private var activeDialogAfterLogin: Runnable? = null
 
 	init {
 		if (userName.isNotEmpty() && password.isNotEmpty()) coroutineScope.launch(Dispatchers.IO) {
@@ -201,23 +206,110 @@ class ContextUtil(val context: Context) {
 		loginForUrl(service, TargetHost.SYSU, null, afterLogin)
 	}
 
+	private fun loadCaptchaBytes(onLoaded: (ByteArray) -> Unit) {
+		CompletableFuture.supplyAsync {
+			try {
+				loginManager.client.newCall(
+						Request.Builder()
+							.url("https://cas.sysu.edu.cn/esc-sso/api/v1/image/getRandcode")
+							.build()
+				).execute().use { response ->
+					if (response.isSuccessful) response.body.bytes()
+					else null
+				}
+			} catch (_: IOException) {
+				null
+			}
+		}.thenAccept { bytes ->
+			if (bytes != null) ContextCompat.getMainExecutor(context).execute {
+				onLoaded(bytes)
+			}
+		}
+	}
+
+	private fun detachAccountDialogHost() {
+		accountDialogView?.let { view ->
+			(view.parent as? ViewGroup)?.removeView(view)
+		}
+		accountDialogView = null
+		accountDialogActivityRef = null
+	}
+
+	private fun dismissAccountDialog() {
+		accountDialogState.value = null
+		detachAccountDialogHost()
+	}
+
+	private fun ensureAccountDialogHost(activity: FragmentActivity) {
+		if (accountDialogView != null && accountDialogActivityRef?.get() === activity) return
+		detachAccountDialogHost()
+		val root = activity.findViewById<ViewGroup>(android.R.id.content) ?: return
+		val hostView = ComposeView(activity).apply {
+			setViewTreeLifecycleOwner(activity)
+			setViewTreeViewModelStoreOwner(activity)
+			setViewTreeSavedStateRegistryOwner(activity)
+			setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+			setContent {
+				val state = accountDialogState.value ?: return@setContent
+				SysuerTheme {
+					AccountDialog(
+							state = state,
+							onDismiss = { dismissAccountDialog() },
+							onRefreshCaptcha = {
+								loadCaptchaBytes { bytes ->
+									accountDialogState.value = accountDialogState.value?.copy(
+											captchaBytes = bytes
+									)
+								}
+							},
+							onConfirm = { username, password, captcha ->
+								if (username.isEmpty() || password.isEmpty()) {
+									toast(R.string.username_password_warning)
+									false
+								} else {
+									val host = activeDialogHost
+									val service = activeDialogService
+									val afterLogin = activeDialogAfterLogin
+									coroutineScope.launch {
+										accountManager.setAccount(host, username, password, true)
+										service?.let {
+											performLogin(
+													it, host, username, password, captcha, afterLogin
+											)
+										}
+									}
+									true
+								}
+							},
+					)
+				}
+			}
+		}
+		root.addView(
+				hostView,
+				ViewGroup.LayoutParams(
+						ViewGroup.LayoutParams.MATCH_PARENT,
+						ViewGroup.LayoutParams.MATCH_PARENT,
+				),
+		)
+		accountDialogView = hostView
+		accountDialogActivityRef = WeakReference(activity)
+	}
+
 	fun changeAccount(
 		service: String?,
 		host: String,
 		captcha: String? = null,
 		afterLogin: Runnable? = null,
 	) {
-		val activity = getAvailableActivity()
-			?: //handler.post { changeAccount(service, host, captcha, afterLogin) }
-			return
-		val binding = binding ?: DialogAccountBinding.inflate(LayoutInflater.from(activity)).apply {
-			password.editLayout.endIconMode = TextInputLayout.END_ICON_PASSWORD_TOGGLE
-		}.also { binding = it }
+		val activity = getAvailableActivity() ?: return
+		activeDialogService = service
+		activeDialogHost = host
+		activeDialogAfterLogin = afterLogin
 
 		ContextCompat.getMainExecutor(activity).execute {
+			if (activity.isFinishing || activity.isDestroyed) return@execute
 			if (captcha != null) {
-				binding.captchaGroup.isVisible = true
-				binding.captchaText.editText?.setText(captcha)
 				loginManager.cookieJar.saveFromResponse(
 						"https://cas.sysu.edu.cn/esc-sso/api/v1/image/getRandcode".toHttpUrl(),
 						listOf(
@@ -228,64 +320,34 @@ class ContextUtil(val context: Context) {
 								).domain("cas.sysu.edu.cn").build()
 						)
 				)
-				fun loadCaptcha() {
-					CompletableFuture.supplyAsync {
-						try {
-							loginManager.client.newCall(
-									Request.Builder()
-										.url("https://cas.sysu.edu.cn/esc-sso/api/v1/image/getRandcode")
-										.build()
-							).execute().use { response ->
-								if (response.isSuccessful) response.body.bytes()
-								else null
-							}
-						} catch (_: IOException) {
-							null
-						}
-					}.thenAccept { bytes ->
-						if (bytes != null) ContextCompat.getMainExecutor(activity).execute {
-							Glide.with(activity).load(bytes).override(dpToPx(160), dpToPx(40))
-								.diskCacheStrategy(DiskCacheStrategy.NONE).skipMemoryCache(true)
-								.into(binding.captchaImage)
-						}
-					}
-				}
-				binding.captchaImage.setOnClickListener {
-					loadCaptcha()
-				}
-				loadCaptcha()
 			}
-			val dialog = dialog ?: MaterialAlertDialogBuilder(activity).setView(binding.root)
-				.setTitle(R.string.privacy)
-				.setPositiveButton(android.R.string.ok) { _: DialogInterface?, _: Int ->
-					val username = binding.username.edit.text.toString()
-					val password = binding.password.edit.text.toString()
-					val captcha = binding.captchaText.editText?.text.toString()
-					if (username.isEmpty() || password.isEmpty()) toast(R.string.username_password_warning)
-					else coroutineScope.launch {
-						accountManager.setAccount(
-								host, username, password, true
-						)
-						service?.let {
-							performLogin(
-									it, host, username, password, captcha, afterLogin
-							)
+			coroutineScope.launch {
+				val [savedUsername, savedPassword] = accountManager.getActiveAccount(host)
+				if (activity.isFinishing || activity.isDestroyed) return@launch
+				val version = ++accountDialogVersion
+				accountDialogState.value = AccountDialogState(
+						initialUsername = savedUsername,
+						initialPassword = savedPassword,
+						showCaptcha = captcha != null,
+						initialCaptcha = captcha ?: "",
+						captchaBytes = null,
+						version = version,
+				)
+				ensureAccountDialogHost(activity)
+				if (captcha != null) {
+					loadCaptchaBytes { bytes ->
+						val current = accountDialogState.value
+						if (current != null && current.version == version) {
+							accountDialogState.value = current.copy(captchaBytes = bytes)
 						}
 					}
-				}.setNegativeButton(R.string.cancel, null).create().also { dialog = it }
-			coroutineScope.launch {
-				val [username, password] = accountManager.getActiveAccount(host)
-				if (username.isNotEmpty() && password.isNotEmpty()) {
-					binding.password.edit.setText(password)
-					binding.username.edit.setText(username)
 				}
-				dialog.show()
 			}
 		}
 	}
 
 	fun dispose() {
-//		disposable.dispose()
+		dismissAccountDialog()
 		coroutineScope.cancel()
 	}
 

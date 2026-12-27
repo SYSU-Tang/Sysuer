@@ -11,13 +11,81 @@ import com.alibaba.fastjson2.JSONArray
 import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.FileManager.readAssets
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 @Database(entities = [UserAgentEntity::class, JavaScriptEntity::class], version = 17, exportSchema = false)
 abstract class BrowserDatabase : RoomDatabase() {
 	abstract fun browserDao(): BrowserDao
 	
+	private val seedMutex = Mutex()
+	@Volatile private var jsSeeded = false
+	@Volatile private var uaSeeded = false
+
+	/**
+	 * 确保内置 JS 脚本与 UA 列表在首次查询前已完成入库，避免 Room onCreate/onOpen
+	 * 异步写入与首次查询产生竞态导致列表为空。
+	 */
+	suspend fun ensureSeeded(context: Context) {
+		if (jsSeeded && uaSeeded) return
+		seedMutex.withLock {
+			val appContext = context.applicationContext
+			val dao = browserDao()
+			if (!jsSeeded) {
+				if (dao.getAllJavaScript().isEmpty()) {
+					var insertedAny = false
+					try {
+						appContext.assets.list("")?.filter { it.endsWith(".user.js") }
+							?.forEach { fileName ->
+								val content = readAssets(appContext, fileName)
+								if (content.isNotEmpty()) {
+									try {
+										dao.insertJs(ScriptParser.parseFromScript(content))
+										insertedAny = true
+									} catch (e: Exception) {
+										e.printStackTrace()
+									}
+								}
+							}
+					} catch (e: Exception) {
+						e.printStackTrace()
+					}
+					if (insertedAny) jsSeeded = true
+				} else {
+					jsSeeded = true
+				}
+			}
+			if (!uaSeeded) {
+				if (dao.getAllUserAgents().isEmpty()) {
+					var insertedAny = false
+					try {
+						val uaJson = readAssets(appContext, "ua.json")
+						if (uaJson.isNotEmpty()) {
+							JSONArray.parse(uaJson).forEach { item ->
+								val obj = item as JSONObject
+								dao.insertUa(
+										UserAgentEntity(
+												uaId = obj.getInteger("uaId"),
+												position = obj.getInteger("position"),
+												title = obj.getString("title"),
+												ua = obj.getString("ua"),
+												description = obj.getString("description"),
+										)
+								)
+								insertedAny = true
+							}
+						}
+					} catch (e: Exception) {
+						e.printStackTrace()
+					}
+					if (insertedAny) uaSeeded = true
+				} else {
+					uaSeeded = true
+				}
+			}
+		}
+	}
+
 	companion object {
 		@Volatile private var INSTANCE: BrowserDatabase? = null
 		val MIGRATION_12_13: Migration = object : Migration(12, 13) {
@@ -129,65 +197,15 @@ abstract class BrowserDatabase : RoomDatabase() {
 			}
 		}
 		
+		@Suppress("UNUSED_PARAMETER")
 		fun getDatabase(context: Context, scope: CoroutineScope): BrowserDatabase {
 			return INSTANCE ?: synchronized(this) {
 				val instance = Room.databaseBuilder(context.applicationContext, BrowserDatabase::class.java, "browser.db")
-					.addCallback(BrowserDatabaseCallback(context, scope))
 					.addMigrations(MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17)
 					.fallbackToDestructiveMigrationOnDowngrade()
 					.build()
 				INSTANCE = instance
 				instance
-			}
-		}
-	}
-	
-	private class BrowserDatabaseCallback(private val context: Context,
-	                                      private val scope: CoroutineScope) : Callback() {
-		override suspend fun onCreate(connection: SQLiteConnection) {
-			super.onCreate(connection)
-			INSTANCE?.let { database ->
-				scope.launch(Dispatchers.IO) {
-					populateDatabase(database.browserDao())
-				}
-			}
-		}
-
-		override suspend fun onOpen(connection: SQLiteConnection) {
-			super.onOpen(connection)
-			INSTANCE?.let { database ->
-				scope.launch(Dispatchers.IO) {
-					val dao = database.browserDao()
-					if (dao.getAllJavaScript().isEmpty()) {
-						populateDatabase(dao)
-					}
-				}
-			}
-		}
-		
-		private suspend fun populateDatabase(dao: BrowserDao) {
-			try {
-				// 1. 加载 assets 下所有 .user.js 文件
-				context.assets.list("")?.filter { it.endsWith(".user.js") }?.forEach { fileName ->
-					val content = readAssets(context, fileName)
-					if (content.isNotEmpty()) {
-						try {
-							dao.insertJs(ScriptParser.parseFromScript(content))
-						} catch (e: Exception) {
-							e.printStackTrace()
-						}
-					}
-				}
-
-				// 2. 加载 ua.json
-				val uaJson = readAssets(context, "ua.json")
-				if (uaJson.isNotEmpty()) {
-					JSONArray.parse(uaJson).forEach { item ->
-						dao.insertUa(UserAgentEntity(uaId = (item as JSONObject).getInteger("uaId"), position = item.getInteger("position"), title = item.getString("title"), ua = item.getString("ua"), description = item.getString("description")))
-					}
-				}
-			} catch (e: Exception) {
-				e.printStackTrace()
 			}
 		}
 	}

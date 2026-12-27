@@ -109,7 +109,9 @@ import com.miyuyan.sysuer.theme.NavBarStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.theme.design.CouiActivityShell
 import com.miyuyan.sysuer.theme.design.DesignBottomBar
+import com.miyuyan.sysuer.theme.design.DraggableNavigationRailHost
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import com.miyuyan.sysuer.theme.design.shouldUseNavigationRail
 import com.miyuyan.sysuer.theme.design.MiuixActivityShell
 import com.miyuyan.sysuer.theme.design.OptionalCouiBackdropHost
 import com.miyuyan.sysuer.view.liquidglass.LiquidBottomTab
@@ -430,7 +432,7 @@ fun ActivityPager(
 					}
 				},
 				bottomBar = {
-					if (effectiveNavBarStyle != NavBarStyle.COUI) {
+					if (effectiveNavBarStyle != NavBarStyle.COUI && !shouldUseNavigationRail()) {
 						DesignBottomBar(
 							navBarStyle = effectiveNavBarStyle,
 							navs = navs,
@@ -443,9 +445,10 @@ fun ActivityPager(
 				},
 				floatingActionButton = { floatingActionButton(pagerState.currentPage) },
 		) { innerPadding ->
-			val isFloatingCoui = effectiveNavBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
+			val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
+			val isFloatingCoui = !useRail && effectiveNavBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
 			val layoutDirection = LocalLayoutDirection.current
-			val isFloatingBottomBar = isFloatingCoui || (useLiquidGlass && navs.isNotEmpty())
+			val isFloatingBottomBar = isFloatingCoui || (!useRail && useLiquidGlass && navs.isNotEmpty())
 			val pagerPadding = if (isFloatingBottomBar) {
 				PaddingValues(
 					start = innerPadding.calculateLeftPadding(layoutDirection),
@@ -462,17 +465,41 @@ fun ActivityPager(
 			) {
 				if (tabs.isNotEmpty() || navs.isNotEmpty()) {
 					Box(modifier = Modifier.fillMaxSize()) {
-						HorizontalPager(
-								state = pagerState,
-								userScrollEnabled = userScrollEnabled,
-								beyondViewportPageCount = beyondViewportPageCount,
+						if (useRail) {
+							DraggableNavigationRailHost(
+								navBarStyle = effectiveNavBarStyle,
+								navs = navs,
+								pagerState = pagerState,
+								coroutineScope = coroutineScope,
+								isDarkTheme = isDarkTheme,
 								modifier = Modifier
 									.fillMaxSize()
-									.then(couiModifier)
-									.padding(pagerPadding)
-									.layerBackdrop(backdrop),
-						) { page ->
-							pageContent(page)
+									.padding(pagerPadding),
+							) { contentModifier ->
+								HorizontalPager(
+									state = pagerState,
+									userScrollEnabled = userScrollEnabled,
+									beyondViewportPageCount = beyondViewportPageCount,
+									modifier = contentModifier
+										.then(couiModifier)
+										.layerBackdrop(backdrop),
+								) { page ->
+									pageContent(page)
+								}
+							}
+						} else {
+							HorizontalPager(
+									state = pagerState,
+									userScrollEnabled = userScrollEnabled,
+									beyondViewportPageCount = beyondViewportPageCount,
+									modifier = Modifier
+										.fillMaxSize()
+										.then(couiModifier)
+										.padding(pagerPadding)
+										.layerBackdrop(backdrop),
+							) { page ->
+								pageContent(page)
+							}
 						}
 						if (isFloatingCoui) {
 							Box(modifier = Modifier.align(Alignment.BottomCenter)) {
@@ -486,7 +513,7 @@ fun ActivityPager(
 								)
 							}
 						}
-						if (useLiquidGlass && navs.isNotEmpty()) {
+						if (!useRail && useLiquidGlass && navs.isNotEmpty()) {
 							AnimatedVisibility(
 									visible = isNavBarVisible,
 									enter = slideInVertically(initialOffsetY = { it }),

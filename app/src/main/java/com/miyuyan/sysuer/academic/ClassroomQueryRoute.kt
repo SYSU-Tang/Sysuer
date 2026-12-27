@@ -201,8 +201,7 @@ private fun QueryPage(viewModel: ClassroomQueryViewModel) {
 						summary = DateTimeManager.toDateString(
 								dateMillis, DateTimeFormatter.ofPattern("yyyy年MM月dd日")
 						),
-						onClick = { showDatePicker = true },
-				)
+				) { showDatePicker = true }
 			}
 			item {
 				RangeSliderPreference(

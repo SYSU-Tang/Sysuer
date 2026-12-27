@@ -22,6 +22,7 @@ import com.miyuyan.sysuer.home.data.ServiceCollectionEntity
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.preference.SettingPreference
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -115,7 +116,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	suspend fun isDashboardShortcutCollected(id: Int): Boolean =
 		db.collectionDao().isDashboardShortcutCollected(id)
 
-	fun collectService(serviceId: Int, serviceJson: String, position: Int?) {
+	fun collectService(serviceId: Int, serviceJson: String, position: Int?): Job =
 		viewModelScope.launch(Dispatchers.IO) {
 			db.collectionDao().addService(
 					ServiceCollectionEntity(
@@ -123,11 +124,9 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 					)
 			)
 		}
-	}
 
-	fun deleteService(serviceId: Int) {
+	fun deleteService(serviceId: Int): Job =
 		viewModelScope.launch(Dispatchers.IO) { db.collectionDao().deleteService(serviceId) }
-	}
 
 	fun addDashboardShortcut(shortcutId: Int, shortcutJson: String, position: Int?) {
 		shortcutsGuard.invalidate()
@@ -139,6 +138,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 							position = position
 					)
 			)
+			loadDashboardShortcuts(force = true)
 		}
 	}
 
@@ -146,6 +146,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 		shortcutsGuard.invalidate()
 		viewModelScope.launch(Dispatchers.IO) {
 			db.collectionDao().deleteDashboardShortcut(shortcutId)
+			loadDashboardShortcuts(force = true)
 		}
 	}
 

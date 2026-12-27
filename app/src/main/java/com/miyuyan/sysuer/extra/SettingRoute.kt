@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
@@ -61,6 +63,7 @@ import com.miyuyan.sysuer.theme.AppThemeColor
 import com.miyuyan.sysuer.theme.NavBarStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.view.ActivityPager
 
 @Composable
@@ -122,19 +125,20 @@ fun SettingRoute(
 						else -> allEntries.getOrElse(allValues.indexOf(rawStyle)) { "" }
 					}
 					val styleReqNote = stringResource(R.string.ui_style_coui_requires_s)
-					val styleSummary = if (styleBaseSummary.isNotEmpty()) "$styleBaseSummary\n$styleReqNote" else styleReqNote
+					val styleSummary =
+						if (styleBaseSummary.isNotEmpty()) "$styleBaseSummary\n$styleReqNote" else styleReqNote
 					MenuPreference(
-						title = stringResource(R.string.ui_style),
-						required = true,
-						icon = { PreferenceIcon(R.drawable.color) },
-						summary = styleSummary,
-						entries = allEntries,
-						entryValues = allValues,
-						entryEnabled = entryEnabled,
-						selectedIndex = allValues.indexOf(rawStyle).takeIf { it >= 0 },
-						onChange = { _, _, value ->
-							value?.let { sp.uiStyle = it }
-						},
+							title = stringResource(R.string.ui_style),
+							required = true,
+							icon = { PreferenceIcon(R.drawable.color) },
+							summary = styleSummary,
+							entries = allEntries,
+							entryValues = allValues,
+							entryEnabled = entryEnabled,
+							selectedIndex = allValues.indexOf(rawStyle).takeIf { it >= 0 },
+							onChange = { _, _, value ->
+								value?.let { sp.uiStyle = it }
+							},
 					)
 				}
 				item {
@@ -150,7 +154,11 @@ fun SettingRoute(
 							entryValues = themeValues,
 							selectedIndex = themeValues.indexOf(theme).takeIf { it >= 0 },
 							onChange = { _, _, value ->
-								value?.let { sp.theme = it }
+								value?.let {
+									sp.theme = it
+									SettingManager.getInstance(context)
+										.setTheme(it.toIntOrNull() ?: 2)
+								}
 							},
 					)
 				}
@@ -165,7 +173,8 @@ fun SettingRoute(
 				}
 				if (!(prefs[SettingPreference.DYNAMIC_COLOR] ?: true)) {
 					item {
-						val selectedColor = AppThemeColor.fromValue(prefs[SettingPreference.THEME_COLOR])
+						val selectedColor =
+							AppThemeColor.fromValue(prefs[SettingPreference.THEME_COLOR])
 						val themePref = prefs[SettingPreference.THEME]?.toIntOrNull() ?: 2
 						val systemDark = isSystemInDarkTheme()
 						val isDark = when (themePref) {
@@ -175,47 +184,52 @@ fun SettingRoute(
 						}
 						var showColorDialog by remember { mutableStateOf(false) }
 						Preference(
-							title = stringResource(R.string.theme_color),
-							summary = stringResource(selectedColor.labelRes),
-							icon = { PreferenceIcon(R.drawable.color) },
-							trailing = {
-								Box(
-									modifier = Modifier
-										.size(20.dp)
-										.clip(CircleShape)
-										.background(selectedColor.seedColor(isDark))
-										.border(
-											width = 1.dp,
-											color = MaterialTheme.colorScheme.outlineVariant,
-											shape = CircleShape,
-										)
-								)
-							},
-							onClick = { showColorDialog = true },
+								title = stringResource(R.string.theme_color),
+								summary = stringResource(selectedColor.labelRes),
+								icon = { PreferenceIcon(R.drawable.color) },
+								trailing = {
+									Box(
+											modifier = Modifier
+												.size(20.dp)
+												.clip(CircleShape)
+												.background(selectedColor.seedColor(isDark))
+												.border(
+														width = 1.dp,
+														color = MaterialTheme.colorScheme.outlineVariant,
+														shape = CircleShape,
+												)
+									)
+								},
+								onClick = { showColorDialog = true },
 						)
 						if (showColorDialog) {
 							DesignAlertDialog(
-								title = stringResource(R.string.theme_color),
-								onDismissRequest = { showColorDialog = false },
-								confirmText = stringResource(R.string.close),
-								onConfirm = { showColorDialog = false },
+									title = stringResource(R.string.theme_color),
+									onDismissRequest = { showColorDialog = false },
+									confirmText = stringResource(R.string.close),
+									onConfirm = { showColorDialog = false },
 							) {
-								Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-									Text(
-										text = stringResource(R.string.theme_color_summary),
-										style = MaterialTheme.typography.bodySmall,
-										color = MaterialTheme.colorScheme.onSurfaceVariant,
-									)
-									FlowRow(
-										modifier = Modifier.fillMaxWidth(),
-										horizontalArrangement = Arrangement.spacedBy(8.dp),
-										verticalArrangement = Arrangement.spacedBy(12.dp),
+//								Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+//									Text(
+//										text = stringResource(R.string.theme_color_summary),
+//										style = MaterialTheme.typography.bodySmall,
+//										color = MaterialTheme.colorScheme.onSurfaceVariant,
+//									)
+								FlowRow(
+											modifier = Modifier
+												.fillMaxWidth()
+												.bottomSheetVerticalScroll(),
+											horizontalArrangement = Arrangement.spacedBy(
+													8.dp,
+													Alignment.CenterHorizontally,
+											),
+											verticalArrangement = Arrangement.spacedBy(12.dp),
 									) {
-										AppThemeColor.entries.forEach { colorOption ->
-											val isSelected = colorOption == selectedColor
-											val swatch = colorOption.seedColor(isDark)
-											val onSwatch = colorOption.onSeedColor(isDark)
-											Column(
+									AppThemeColor.entries.forEach { colorOption ->
+										val isSelected = colorOption == selectedColor
+										val swatch = colorOption.seedColor(isDark)
+										val onSwatch = colorOption.onSeedColor(isDark)
+										Column(
 												modifier = Modifier
 													.clip(RoundedCornerShape(12.dp))
 													.clickable {
@@ -225,55 +239,58 @@ fun SettingRoute(
 													.padding(horizontal = 6.dp, vertical = 6.dp),
 												horizontalAlignment = Alignment.CenterHorizontally,
 												verticalArrangement = Arrangement.spacedBy(6.dp),
-											) {
-												Box(
+										) {
+											Box(
 													modifier = Modifier
 														.size(40.dp)
 														.clip(CircleShape)
 														.background(swatch)
 														.border(
-															width = if (isSelected) 2.dp else 1.dp,
-															color = if (isSelected) MaterialTheme.colorScheme.onSurface
-															else MaterialTheme.colorScheme.outlineVariant,
-															shape = CircleShape,
+																width = if (isSelected) 2.dp else 1.dp,
+																color = if (isSelected) MaterialTheme.colorScheme.onSurface
+																else MaterialTheme.colorScheme.outlineVariant,
+																shape = CircleShape,
 														),
 													contentAlignment = Alignment.Center,
-												) {
-													if (isSelected) {
-														Icon(
+											) {
+												if (isSelected) {
+													Icon(
 															imageVector = Icons.Rounded.Check,
 															contentDescription = null,
 															tint = onSwatch,
 															modifier = Modifier.size(20.dp),
-														)
-													}
+													)
 												}
-												Text(
+											}
+											Text(
 													text = stringResource(colorOption.labelRes),
 													style = MaterialTheme.typography.labelSmall,
 													color = if (isSelected) MaterialTheme.colorScheme.primary
 													else MaterialTheme.colorScheme.onSurface,
 													maxLines = 1,
 													overflow = TextOverflow.Ellipsis,
-												)
-											}
+											)
 										}
 									}
+//									}
 								}
 							}
 						}
 					}
 				}
 				item {
-					val rawNavStyle = prefs[SettingPreference.NAV_BAR_STYLE] ?: NavBarStyle.FOLLOW_THEME.value
+					val rawNavStyle =
+						prefs[SettingPreference.NAV_BAR_STYLE] ?: NavBarStyle.FOLLOW_THEME.value
 					val allNavEntries = stringArrayResource(R.array.nav_bar_style).toList()
 					val allNavValues = stringArrayResource(R.array.values_5).toList()
-					val navEntryEnabled = allNavValues.map { NavBarStyle.fromValue(it).isSupported() }
+					val navEntryEnabled =
+						allNavValues.map { NavBarStyle.fromValue(it).isSupported() }
 					val currentNavStyle = NavBarStyle.fromValue(rawNavStyle)
 					val currentUiStyle = UiStyle.resolveEffectiveStyle(
-						UiStyle.fromValue(prefs[SettingPreference.UI_STYLE])
+							UiStyle.fromValue(prefs[SettingPreference.UI_STYLE])
 					)
-					val effectiveNavStyle = NavBarStyle.resolveEffectiveStyle(currentNavStyle, currentUiStyle)
+					val effectiveNavStyle =
+						NavBarStyle.resolveEffectiveStyle(currentNavStyle, currentUiStyle)
 					val navBaseSummary = when (currentNavStyle) {
 						NavBarStyle.FOLLOW_THEME -> {
 							val label = when (effectiveNavStyle) {
@@ -288,19 +305,20 @@ fun SettingRoute(
 						else -> allNavEntries.getOrElse(allNavValues.indexOf(rawNavStyle)) { "" }
 					}
 					val navReqNote = stringResource(R.string.nav_bar_style_requirements)
-					val navSummary = if (navBaseSummary.isNotEmpty()) "$navBaseSummary\n$navReqNote" else navReqNote
+					val navSummary =
+						if (navBaseSummary.isNotEmpty()) "$navBaseSummary\n$navReqNote" else navReqNote
 					MenuPreference(
-						title = stringResource(R.string.nav_bar_style),
-						required = true,
-						icon = { PreferenceIcon(R.drawable.navigation_bar) },
-						summary = navSummary,
-						entries = allNavEntries,
-						entryValues = allNavValues,
-						entryEnabled = navEntryEnabled,
-						selectedIndex = allNavValues.indexOf(rawNavStyle).takeIf { it >= 0 },
-						onChange = { _, _, value ->
-							value?.let { sp.navBarStyle = it }
-						},
+							title = stringResource(R.string.nav_bar_style),
+							required = true,
+							icon = { PreferenceIcon(R.drawable.navigation_bar) },
+							summary = navSummary,
+							entries = allNavEntries,
+							entryValues = allNavValues,
+							entryEnabled = navEntryEnabled,
+							selectedIndex = allNavValues.indexOf(rawNavStyle).takeIf { it >= 0 },
+							onChange = { _, _, value ->
+								value?.let { sp.navBarStyle = it }
+							},
 					)
 				}
 				item {
@@ -573,21 +591,23 @@ fun SettingRoute(
 				}
 				item {
 					ItemPreference(
-							modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
-						with(sharedTransitionScope) {
-							Modifier.sharedBounds(
-									sharedContentState = rememberSharedContentState(
-											key = "https://sysu-tang.github.io/sysuer-website/docs/user/introduction"
-									),
-									animatedVisibilityScope = animatedVisibilityScope,
-							)
-						}
-					} else Modifier,
-							onClick = { backStack.add(Browser("https://sysu-tang.github.io/sysuer-website/docs/user/introduction")) },
 							title = stringResource(R.string.help),
-							summary = "https://sysu-tang.github.io/sysuer-website/docs/user/introduction",
-							icon = R.drawable.help
-					)
+							icon = R.drawable.help,
+							modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+								with(sharedTransitionScope) {
+									Modifier.sharedBounds(
+											sharedContentState = rememberSharedContentState(
+													key = "https://sysu-tang.github.io/sysuer-website/docs/user/introduction"
+											),
+											animatedVisibilityScope = animatedVisibilityScope,
+									)
+								}
+							} else Modifier,
+							summary = "https://sysu-tang.github.io/sysuer-website/docs/user/introduction") {
+						backStack.add(
+								Browser("https://sysu-tang.github.io/sysuer-website/docs/user/introduction")
+						)
+					}
 				}
 			}
 		}

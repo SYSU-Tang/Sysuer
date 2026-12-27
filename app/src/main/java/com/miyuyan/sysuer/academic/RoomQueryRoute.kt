@@ -188,9 +188,7 @@ private fun QueryPage(viewModel: RoomQueryViewModel) {
 		PreferenceCategory {
 			item {
 				ItemPreference(
-						title = stringResource(R.string.warning),
-						icon = R.drawable.warning,
-						summary = "时间范围不能大于30天！周次范围不能大于4周！"
+						title = stringResource(R.string.warning), icon = R.drawable.warning, summary = "时间范围不能大于30天！周次范围不能大于4周！"
 				)
 			}
 		}
@@ -401,13 +399,12 @@ private fun QueryPage(viewModel: RoomQueryViewModel) {
 			PreferenceCategory(title = stringResource(R.string.date)) {
 				item {
 					ItemPreference(
-							onClick = { showDatePicker = true },
 							title = stringResource(R.string.date),
 							icon = R.drawable.info,
 							summary = listOfNotNull(viewModel.dateA, viewModel.dateB)
 								.joinToString(" ~ ")
 								.ifEmpty { stringResource(R.string.click_to_edit) },
-					)
+					) { showDatePicker = true }
 				}
 			}
 		}
