@@ -9,7 +9,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-const val REMOTE_NOTICE_URL = "https://raw.githubusercontent.com/SYSU-Tang/Sysuer/main/notice.json"
+const val REMOTE_NOTICE_URL = "https://sysu-tang.github.io/sysuer-website/notice.json"
 const val NOTICE_REFRESH_INTERVAL_MILLIS = 30L * 60L * 1000L
 
 enum class NoticeLevel(val severity: Int) {
