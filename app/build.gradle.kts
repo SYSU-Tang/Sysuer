@@ -28,7 +28,7 @@ android {
 		applicationId = "com.miyuyan.sysuer"
 		minSdk = 26
 		targetSdk = 37
-		versionCode = 1944
+		versionCode = 1945
 		versionName = "${generation}.${major}.${minor}${if (beta) "-beta" else ""}"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}
