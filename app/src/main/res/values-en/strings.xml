@@ -893,6 +893,9 @@
 
     <string name="dynamic_color">Dynamic Color</string>
     <string name="dynamic_color_summary">Dynamic color based on wallpaper (Android 12+)</string>
+    <string name="shared_animation">Shared Element Transitions</string>
+    <string name="shared_animation_summary">Enable shared element transitions between pages (automatically disabled in dual-pane mode)</string>
+    <string name="shared_animation_disabled_in_dual_pane">Automatically disabled in dual-pane mode</string>
     <string name="theme_color">Theme Color</string>
     <string name="theme_color_summary">Choose a static accent palette</string>
     <string name="theme_color_sysu_green">SYSU Green</string>
@@ -906,16 +909,19 @@
     <string name="ui_style">UI Style</string>
     <string name="ui_style_auto">Follow Device</string>
     <string name="ui_style_material3">Material 3</string>
-    <string name="ui_style_miuix">Miuix (HyperOS)</string>
+    <string name="ui_style_miuix">Miuix (HyperOS 3)</string>
+    <string name="ui_style_miuix_glass">Miuix (HyperOS 4)</string>
     <string name="ui_style_coui">COUI (ColorOS)</string>
     <string name="ui_style_coui_requires_s">COUI requires Android 12 or higher</string>
+    <string name="ui_style_miuix_glass_requires_t">HyperOS 4 requires Android 13 or higher</string>
     <string name="nav_bar_style">Navigation Bar Style</string>
     <string name="nav_bar_style_follow_theme">Follow Theme</string>
     <string name="nav_bar_style_material3">Material 3</string>
     <string name="nav_bar_style_liquid_glass">Floating Liquid Glass</string>
-    <string name="nav_bar_style_miuix">Miuix</string>
+    <string name="nav_bar_style_miuix">Miuix (HyperOS 3)</string>
+    <string name="nav_bar_style_miuix_glass">Miuix (HyperOS 4)</string>
     <string name="nav_bar_style_coui">COUI</string>
-    <string name="nav_bar_style_requirements">Liquid Glass requires Android 12+, COUI requires Android 14+</string>
+    <string name="nav_bar_style_requirements">Liquid Glass requires Android 12+, HyperOS 4 requires Android 13+, COUI requires Android 14+</string>
     <string name="floating_liquid_glass_navigation_bar">Floating Liquid Glass Navigation Bar</string>
     <string name="floating_liquid_glass_navigation_bar_summary">Floating Blur navigation bar (Android 12+)</string>
     <string name="material_navigation_bar_summary">Material navigation bar</string>
@@ -1162,4 +1168,20 @@
     <string name="scroll_to_top">Top</string>
     <string name="save_success">Saved successfully</string>
     <string name="save_failed">Save failed</string>
+    <string name="remote_notice">Remote Notices</string>
+    <string name="remote_notice_summary">Show remote announcements from GitHub at the top of the dashboard</string>
+    <string name="notice_view_details">View Details</string>
+    <string name="notice_dismiss">Dismiss notice</string>
+    <string name="notice_next">Next notice</string>
+    <string name="notice_action_download">Download</string>
+    <string name="notice_action_update">Update</string>
+    <string name="notice_action_external">Open Externally</string>
+    <string name="notice_action_open">Open</string>
+    <string name="notice_action_copy">Copy</string>
+    <string name="notice_action_share">Share</string>
+    <string name="notice_download_started">Downloading: %1$s</string>
+    <string name="notice_download_complete">Downloaded: %1$s</string>
+    <string name="notice_download_failed">Download failed: %1$s</string>
+    <string name="notice_open_file">Open</string>
+    <string name="notice_invalid_action">Unable to perform this action</string>
 </resources>

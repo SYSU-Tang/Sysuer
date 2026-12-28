@@ -145,6 +145,7 @@ import com.itos.coui.sheet.CouiSheetButton
 import com.itos.coui.sheet.CouiSheetDefaults
 import com.itos.coui.textfield.CouiTextFieldDefaults
 import com.itos.coui.theme.CouiTheme
+import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.view.MenuItem
@@ -171,7 +172,9 @@ import top.yukonga.miuix.kmp.basic.NumberPicker as MiuixNumberPicker
 import top.yukonga.miuix.kmp.basic.RadioButton as MiuixRadioButton
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
 import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
+import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.basic.VerticalDivider as MiuixVerticalDivider
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet as MiuixGlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassFloatingToolbar as MiuixGlassFloatingToolbar
 import top.yukonga.miuix.kmp.glass.GlassTextField as MiuixGlassTextField
 
@@ -363,21 +366,39 @@ fun DesignOutlinedTextField(
 						}
 					}
 				}
-				MiuixGlassTextField(
-					state = textFieldState,
-					modifier = Modifier.fillMaxWidth(),
-					label = resolvedLabel,
-					useLabelAsPlaceholder = labelText == null && placeholderText != null,
-					enabled = enabled,
-					readOnly = readOnly,
-					lineLimits = lineLimits,
-					leadingIcon = paddedLeadingIcon,
-					trailingIcon = trailingIcon ?: suffix,
-					keyboardOptions = keyboardOptions,
-					onKeyboardAction = onKeyboardAction,
-					outputTransformation = outputTransformation,
-					interactionSource = interactionSource,
-				)
+				if (LocalMiuixGlassEnabled.current) {
+					MiuixGlassTextField(
+						state = textFieldState,
+						modifier = Modifier.fillMaxWidth(),
+						label = resolvedLabel,
+						useLabelAsPlaceholder = labelText == null && placeholderText != null,
+						enabled = enabled,
+						readOnly = readOnly,
+						lineLimits = lineLimits,
+						leadingIcon = paddedLeadingIcon,
+						trailingIcon = trailingIcon ?: suffix,
+						keyboardOptions = keyboardOptions,
+						onKeyboardAction = onKeyboardAction,
+						outputTransformation = outputTransformation,
+						interactionSource = interactionSource,
+					)
+				} else {
+					MiuixTextField(
+						state = textFieldState,
+						modifier = Modifier.fillMaxWidth(),
+						label = resolvedLabel,
+						useLabelAsPlaceholder = labelText == null && placeholderText != null,
+						enabled = enabled,
+						readOnly = readOnly,
+						lineLimits = lineLimits,
+						leadingIcon = paddedLeadingIcon,
+						trailingIcon = trailingIcon ?: suffix,
+						keyboardOptions = keyboardOptions,
+						onKeyboardAction = onKeyboardAction,
+						outputTransformation = outputTransformation,
+						interactionSource = interactionSource,
+					)
+				}
 				supportingText?.let {
 					CompositionLocalProvider(
 						LocalContentColor provides MiuixTheme.colorScheme.onSurfaceVariantSummary,
@@ -754,6 +775,23 @@ fun DesignCheckbox(
 	}
 }
 
+/**
+ * 为离散步进滑块生成关键点列表（包含起止端点，最多 15 个中间步进点，避免密集粘连）。
+ * 连续滑块（`steps == 0`）或步进过密（如百分制 `steps = 99`）时返回 `null`。
+ */
+internal fun computeSliderKeyPoints(
+	valueRange: ClosedFloatingPointRange<Float>,
+	steps: Int,
+): List<Float>? {
+	if (steps !in 1..15) return null
+	val start = valueRange.start
+	val span = valueRange.endInclusive - start
+	if (span <= 0f) return null
+	return List(steps + 2) { index ->
+		start + span * index / (steps + 1)
+	}
+}
+
 @Composable
 fun DesignSlider(
 	value: Float,
@@ -766,15 +804,20 @@ fun DesignSlider(
 	colors: SliderColors = SliderDefaults.colors(),
 ) {
 	when (LocalUiStyle.current) {
-		UiStyle.MIUIX -> MiuixSlider(
-			value = value,
-			onValueChange = onValueChange,
-			modifier = modifier,
-			enabled = enabled,
-			valueRange = valueRange,
-			steps = steps,
-			onValueChangeFinished = onValueChangeFinished,
-		)
+		UiStyle.MIUIX -> {
+			val keyPoints = remember(valueRange, steps) { computeSliderKeyPoints(valueRange, steps) }
+			MiuixSlider(
+				value = value,
+				onValueChange = onValueChange,
+				modifier = modifier,
+				enabled = enabled,
+				valueRange = valueRange,
+				steps = steps,
+				onValueChangeFinished = onValueChangeFinished,
+				showKeyPoints = keyPoints != null,
+				keyPoints = keyPoints,
+			)
+		}
 
 		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			CouiSlider(
@@ -850,18 +893,25 @@ fun DesignSlider(
 	},
 ) {
 	when (LocalUiStyle.current) {
-		UiStyle.MIUIX -> MiuixSlider(
-			value = state.value,
-			onValueChange = {
-				state.value = it
-				onValueChange(it)
-			},
-			modifier = modifier,
-			enabled = enabled,
-			valueRange = state.trackRange,
-			steps = state.steps,
-			onValueChangeFinished = onValueChangeFinished,
-		)
+		UiStyle.MIUIX -> {
+			val keyPoints = remember(state.trackRange, state.steps) {
+				computeSliderKeyPoints(state.trackRange, state.steps)
+			}
+			MiuixSlider(
+				value = state.value,
+				onValueChange = {
+					state.value = it
+					onValueChange(it)
+				},
+				modifier = modifier,
+				enabled = enabled,
+				valueRange = state.trackRange,
+				steps = state.steps,
+				onValueChangeFinished = onValueChangeFinished,
+				showKeyPoints = keyPoints != null,
+				keyPoints = keyPoints,
+			)
+		}
 
 		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			CouiSlider(
@@ -1082,22 +1132,46 @@ fun DesignBottomSheet(
 ) {
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> {
-			WindowBottomSheet(
-				show = true,
-				modifier = modifier,
-				title = title,
-				startAction = leadingAction?.let { action ->
-					{ MiuixSheetActionButton(action) }
-				},
-				endAction = trailingAction?.let { action ->
-					{ MiuixSheetActionButton(action) }
-				},
-				onDismissRequest = onDismissRequest,
-			) {
-				CompositionLocalProvider(
-					LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+			val miuixBackdrop = LocalMiuixBackdrop.current
+			if (LocalMiuixGlassEnabled.current && miuixBackdrop != null) {
+				MiuixGlassBottomSheet(
+					show = true,
+					backdrop = miuixBackdrop,
+					modifier = modifier,
+					title = title,
+					startAction = leadingAction?.let { action ->
+						{ MiuixSheetActionButton(action) }
+					},
+					endAction = trailingAction?.let { action ->
+						{ MiuixSheetActionButton(action) }
+					},
+					onDismissRequest = onDismissRequest,
+				) { _ ->
+					CompositionLocalProvider(
+						LocalInsideMiuixGlassSurface provides true,
+						LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+					) {
+						Column(modifier = Modifier.fillMaxWidth(), content = content)
+					}
+				}
+			} else {
+				WindowBottomSheet(
+					show = true,
+					modifier = modifier,
+					title = title,
+					startAction = leadingAction?.let { action ->
+						{ MiuixSheetActionButton(action) }
+					},
+					endAction = trailingAction?.let { action ->
+						{ MiuixSheetActionButton(action) }
+					},
+					onDismissRequest = onDismissRequest,
 				) {
-					Column(modifier = Modifier.fillMaxWidth(), content = content)
+					CompositionLocalProvider(
+						LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+					) {
+						Column(modifier = Modifier.fillMaxWidth(), content = content)
+					}
 				}
 			}
 		}
@@ -1863,10 +1937,7 @@ fun DesignFloatingToolbar(
 	val resolvedBackdrop = backdrop ?: LocalDesignCouiBackdrop.current
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> {
-			MiuixGlassFloatingToolbar(
-				modifier = modifier,
-				shadow = null,
-			) {
+			val toolbarContent: @Composable () -> Unit = {
 				Row(
 					modifier = Modifier
 						.horizontalScroll(rememberScrollState())
@@ -1907,6 +1978,22 @@ fun DesignFloatingToolbar(
 						}
 					}
 				}
+			}
+			if (LocalMiuixGlassEnabled.current) {
+				MiuixGlassFloatingToolbar(
+					modifier = modifier,
+					backdrop = LocalMiuixBackdrop.current,
+					content = toolbarContent,
+				)
+			} else {
+				Surface(
+					modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+					shape = CircleShape,
+					color = MiuixTheme.colorScheme.surfaceContainer,
+					shadowElevation = 4.dp,
+					border = BorderStroke(0.5.dp, MiuixTheme.colorScheme.dividerLine),
+					content = toolbarContent,
+				)
 			}
 		}
 

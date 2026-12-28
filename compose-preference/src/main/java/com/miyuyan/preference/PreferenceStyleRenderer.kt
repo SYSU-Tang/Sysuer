@@ -719,3 +719,9 @@ object Material3PreferenceStyleRenderer : PreferenceStyleRenderer {
 val LocalPreferenceStyleRenderer = compositionLocalOf<PreferenceStyleRenderer> {
 	Material3PreferenceStyleRenderer
 }
+
+/**
+ * 是否启用共享元素过渡动画（SharedTransitionLayout / sharedBounds）。
+ * 宿主 App 可在用户关闭动画或处于双栏布局时提供 `false`。
+ */
+val LocalSharedTransitionEnabled = compositionLocalOf { true }

@@ -2,6 +2,8 @@ package com.miyuyan.sysuer.theme.design
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -41,8 +44,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
@@ -51,25 +57,36 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.itos.coui.checkbox.Checkbox as CouiCheckbox
 import com.itos.coui.layout.CouiPageDefaults
-import com.itos.coui.layout.Divider as CouiDivider
-import com.itos.coui.layout.Group as CouiGroup
-import com.itos.coui.layout.Item as CouiItem
 import com.itos.coui.menu.CouiMenuItem
-import com.itos.coui.menu.Menu as CouiMenu
-import com.itos.coui.progressbar.ProgressBar as CouiProgressBar
-import com.itos.coui.segmentbutton.SegmentedControl as CouiSegmentedControl
 import com.itos.coui.shape.CouiCapsuleShape
-import com.itos.coui.slider.Slider as CouiSlider
-import com.itos.coui.switch.Switch as CouiSwitch
 import com.itos.coui.text.CouiTextKind
-import com.itos.coui.text.Text as CouiText
 import com.itos.coui.theme.CouiTheme
 import com.miyuyan.preference.Material3PreferenceStyleRenderer
 import com.miyuyan.preference.PreferenceStyleRenderer
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.UiStyle
+import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.DropdownImpl
+import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
+import top.yukonga.miuix.kmp.window.WindowListPopup
+import com.itos.coui.checkbox.Checkbox as CouiCheckbox
+import com.itos.coui.layout.Divider as CouiDivider
+import com.itos.coui.layout.Group as CouiGroup
+import com.itos.coui.layout.Item as CouiItem
+import com.itos.coui.menu.Menu as CouiMenu
+import com.itos.coui.progressbar.ProgressBar as CouiProgressBar
+import com.itos.coui.segmentbutton.SegmentedControl as CouiSegmentedControl
+import com.itos.coui.slider.Slider as CouiSlider
+import com.itos.coui.switch.Switch as CouiSwitch
+import com.itos.coui.text.Text as CouiText
 import io.github.suqi8.coui.kmp.basic.CardListPosition as CouiCardListPosition
 import io.github.suqi8.coui.kmp.basic.DropdownEntry as CouiDropdownEntry
 import io.github.suqi8.coui.kmp.basic.DropdownItem as CouiDropdownItem
@@ -80,24 +97,18 @@ import io.github.suqi8.coui.kmp.preference.CheckboxPreference as CouiCheckboxPre
 import io.github.suqi8.coui.kmp.preference.SliderPreference as CouiSliderPreference
 import io.github.suqi8.coui.kmp.preference.SwitchPreference as CouiSwitchPreference
 import io.github.suqi8.coui.kmp.preference.WindowDropdownPreference as CouiWindowDropdownPreference
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
-import top.yukonga.miuix.kmp.basic.DropdownImpl
-import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixDivider
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator as MiuixLinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.RangeSlider as MiuixRangeSlider
 import top.yukonga.miuix.kmp.basic.Slider as MiuixSlider
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.basic.TabRowWithContour as MiuixTabRowWithContour
+import top.yukonga.miuix.kmp.glass.GlassCard as MiuixGlassCard
 import top.yukonga.miuix.kmp.preference.ArrowPreference as MiuixArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxPreference as MiuixCheckboxPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference as MiuixSliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference as MiuixSwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowListPopup
 
 /**
  * Miuix (HyperOS) 风格偏好渲染器。
@@ -127,7 +138,6 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		SmallTitle(
 			text = title,
 			modifier = modifier,
-			insideMargin = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
 		)
 	}
 
@@ -136,16 +146,25 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		modifier: Modifier,
 		content: @Composable ColumnScope.() -> Unit,
 	) {
-		MiuixCard(
-			modifier = modifier.fillMaxWidth(),
-			insideMargin = PaddingValues(0.dp),
-			content = {
-				CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
-					content()
-				}
-			},
-		)
-		Spacer(modifier = Modifier.height(10.dp))
+		val cardContent: @Composable ColumnScope.() -> Unit = {
+			CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+				content()
+			}
+		}
+		if (LocalInsideMiuixGlassSurface.current) {
+			MiuixGlassCard(
+				modifier = modifier.fillMaxWidth(),
+				insideMargin = PaddingValues(0.dp),
+				content = cardContent,
+			)
+		} else {
+			MiuixCard(
+				modifier = modifier.fillMaxWidth(),
+				insideMargin = PaddingValues(0.dp),
+				content = cardContent,
+			)
+		}
+		Spacer(modifier = Modifier.height(12.dp))
 	}
 
 	@Composable
@@ -162,26 +181,16 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		titleModifier: Modifier,
 		content: (@Composable () -> Unit)?,
 	) {
-		Column(modifier = modifier.fillMaxWidth()) {
-			BasicComponent(
-				modifier = Modifier.fillMaxWidth(),
-				title = title,
-				summary = summary,
-				startAction = icon,
-				endActions = trailing?.let { t -> { t() } },
-				bottomAction = content,
-				onClick = onClick,
-				enabled = enabled,
-			)
-			if (index < count - 1) {
-				MiuixDivider(
-					modifier = Modifier.padding(
-						start = if (icon != null) 56.dp else 16.dp,
-						end = 16.dp,
-					)
-				)
-			}
-		}
+		BasicComponent(
+			modifier = modifier.fillMaxWidth(),
+			title = title,
+			summary = summary,
+			startAction = icon,
+			endActions = trailing?.let { t -> { t() } },
+			bottomAction = content,
+			onClick = onClick,
+			enabled = enabled,
+		)
 	}
 
 	@Composable
@@ -226,14 +235,6 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 					}
 				}
 			}
-			if (index < count - 1) {
-				MiuixDivider(
-					modifier = Modifier.padding(
-						start = if (leading != null) 56.dp else 16.dp,
-						end = 16.dp,
-					)
-				)
-			}
 		}
 	}
 
@@ -273,7 +274,9 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 				} else null
 				if (hasDisabledEntry) {
 					var expanded by remember { mutableStateOf(false) }
-					Box {
+					var anchorBounds by remember { mutableStateOf(Rect.Zero) }
+					val backdrop = LocalMiuixBackdrop.current
+					Box(modifier = Modifier.onGloballyPositioned { anchorBounds = it.boundsInWindow() }) {
 						BasicComponent(
 							modifier = Modifier.fillMaxWidth(),
 							title = title,
@@ -290,28 +293,75 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 								)
 							},
 						)
-						WindowListPopup(
-							show = expanded,
-							onDismissRequest = { expanded = false },
-						) {
-							Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-								entries.forEachIndexed { idx, label ->
-									val itemEnabled = entryEnabled.getOrNull(idx) ?: true
-									DropdownImpl(
-										text = label,
-										optionSize = entries.size,
-										isSelected = idx == selectedIndex,
-										index = idx,
-										enabled = itemEnabled,
-										onSelectedIndexChange = {
-											expanded = false
-											onSelect(idx)
-										},
-									)
+						if (expanded) {
+							if (LocalMiuixGlassEnabled.current && backdrop != null) {
+								val mounted = remember { mutableStateOf(true) }
+								PopupLayout(
+									visible = mounted,
+									enableWindowDim = false,
+									enableBackHandler = false,
+									enterTransition = EnterTransition.None,
+									exitTransition = ExitTransition.None,
+								) {
+									Box(modifier = Modifier.fillMaxSize()) {
+										GlassDropdownPopup(
+											show = true,
+											onDismissRequest = { expanded = false },
+											anchorBounds = anchorBounds,
+											backdrop = backdrop,
+										) {
+											entries.forEachIndexed { idx, label ->
+												val itemEnabled = entryEnabled.getOrNull(idx) ?: true
+												GlassPopupItem(
+													text = label,
+													selected = idx == selectedIndex,
+													enabled = itemEnabled,
+													onClick = {
+														expanded = false
+														onSelect(idx)
+													},
+												)
+											}
+										}
+									}
+								}
+							} else {
+								WindowListPopup(
+									show = true,
+									onDismissRequest = { expanded = false },
+								) {
+									Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+										entries.forEachIndexed { idx, label ->
+											val itemEnabled = entryEnabled.getOrNull(idx) ?: true
+											DropdownImpl(
+												text = label,
+												optionSize = entries.size,
+												isSelected = idx == selectedIndex,
+												index = idx,
+												enabled = itemEnabled,
+												onSelectedIndexChange = {
+													expanded = false
+													onSelect(idx)
+												},
+											)
+										}
+									}
 								}
 							}
 						}
 					}
+				} else if (LocalMiuixGlassEnabled.current && LocalMiuixBackdrop.current != null) {
+					GlassDropdownPreference(
+						items = entries,
+						selectedIndex = safeIndex,
+						title = title,
+						backdrop = LocalMiuixBackdrop.current,
+						summary = showSummary,
+						startAction = icon,
+						enabled = enabled,
+						showValue = selectedIndex != null && showSummary == null,
+						onSelectedIndexChange = onSelect,
+					)
 				} else {
 					WindowDropdownPreference(
 						items = entries,
@@ -342,14 +392,6 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 							}
 						}
 					} else null,
-				)
-			}
-			if (index < count - 1) {
-				MiuixDivider(
-					modifier = Modifier.padding(
-						start = if (icon != null) 56.dp else 16.dp,
-						end = 16.dp,
-					)
 				)
 			}
 		}
@@ -479,6 +521,9 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		enabled: Boolean,
 		modifier: Modifier,
 	) {
+		val keyPoints = remember(state.trackRange, state.steps) {
+			computeSliderKeyPoints(state.trackRange, state.steps)
+		}
 		MiuixSlider(
 			value = state.value,
 			onValueChange = onValueChange,
@@ -487,6 +532,8 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 			valueRange = state.trackRange,
 			steps = state.steps,
 			onValueChangeFinished = onValueChangeFinished,
+			showKeyPoints = keyPoints != null,
+			keyPoints = keyPoints,
 		)
 	}
 
@@ -498,6 +545,9 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		enabled: Boolean,
 		modifier: Modifier,
 	) {
+		val keyPoints = remember(state.trackRange, state.steps) {
+			computeSliderKeyPoints(state.trackRange, state.steps)
+		}
 		MiuixRangeSlider(
 			value = state.startValue..state.endValue,
 			onValueChange = onValueChange,
@@ -506,6 +556,8 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 			valueRange = state.trackRange,
 			steps = state.steps,
 			onValueChangeFinished = onValueChangeFinished,
+			showKeyPoints = keyPoints != null,
+			keyPoints = keyPoints,
 		)
 	}
 
@@ -548,24 +600,15 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		icon: (@Composable () -> Unit)?,
 		summary: String?,
 	) {
-		Column(modifier = modifier.fillMaxWidth()) {
-			MiuixSwitchPreference(
-				checked = checked,
-				onCheckedChange = onCheckedChange,
-				title = title,
-				summary = summary,
-				startAction = icon,
-				enabled = enabled,
-			)
-			if (index < count - 1) {
-				MiuixDivider(
-					modifier = Modifier.padding(
-						start = if (icon != null) 56.dp else 16.dp,
-						end = 16.dp,
-					)
-				)
-			}
-		}
+		MiuixSwitchPreference(
+			modifier = modifier.fillMaxWidth(),
+			checked = checked,
+			onCheckedChange = onCheckedChange,
+			title = title,
+			summary = summary,
+			startAction = icon,
+			enabled = enabled,
+		)
 	}
 
 	@Composable
@@ -580,21 +623,15 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		trailing: (@Composable () -> Unit)?,
 		summary: String?,
 	) {
-		Column(modifier = modifier.fillMaxWidth()) {
-			MiuixCheckboxPreference(
-				title = title,
-				checked = checked,
-				onCheckedChange = onCheckedChange,
-				summary = summary,
-				endActions = trailing?.let { t -> { t() } },
-				enabled = enabled,
-			)
-			if (index < count - 1) {
-				MiuixDivider(
-					modifier = Modifier.padding(start = 56.dp, end = 16.dp)
-				)
-			}
-		}
+		MiuixCheckboxPreference(
+			modifier = modifier.fillMaxWidth(),
+			title = title,
+			checked = checked,
+			onCheckedChange = onCheckedChange,
+			summary = summary,
+			endActions = trailing?.let { t -> { t() } },
+			enabled = enabled,
+		)
 	}
 
 	@Composable
@@ -608,23 +645,14 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		icon: (@Composable () -> Unit)?,
 		summary: String?,
 	) {
-		Column(modifier = modifier.fillMaxWidth()) {
-			MiuixArrowPreference(
-				title = title,
-				summary = summary,
-				startAction = icon,
-				onClick = onClick,
-				enabled = enabled,
-			)
-			if (index < count - 1) {
-				MiuixDivider(
-					modifier = Modifier.padding(
-						start = if (icon != null) 56.dp else 16.dp,
-						end = 16.dp,
-					)
-				)
-			}
-		}
+		MiuixArrowPreference(
+			modifier = modifier.fillMaxWidth(),
+			title = title,
+			summary = summary,
+			startAction = icon,
+			onClick = onClick,
+			enabled = enabled,
+		)
 	}
 
 	@Composable
@@ -640,27 +668,23 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		icon: (@Composable () -> Unit)?,
 		valueText: String,
 	) {
-		Column(modifier = modifier.fillMaxWidth()) {
-			MiuixSliderPreference(
-				value = state.value,
-				onValueChange = onValueChange,
-				title = title,
-				startAction = icon,
-				valueText = valueText,
-				enabled = enabled,
-				valueRange = state.trackRange,
-				steps = state.steps,
-				onValueChangeFinished = onValueChangeFinished,
-			)
-			if (index < count - 1) {
-				MiuixDivider(
-					modifier = Modifier.padding(
-						start = if (icon != null) 56.dp else 16.dp,
-						end = 16.dp,
-					)
-				)
-			}
+		val keyPoints = remember(state.trackRange, state.steps) {
+			computeSliderKeyPoints(state.trackRange, state.steps)
 		}
+		MiuixSliderPreference(
+			modifier = modifier.fillMaxWidth(),
+			value = state.value,
+			onValueChange = onValueChange,
+			title = title,
+			startAction = icon,
+			valueText = valueText,
+			enabled = enabled,
+			valueRange = state.trackRange,
+			steps = state.steps,
+			onValueChangeFinished = onValueChangeFinished,
+			showKeyPoints = keyPoints != null,
+			keyPoints = keyPoints,
+		)
 	}
 }
 
@@ -1294,7 +1318,7 @@ object CouiPreferenceStyleRenderer : PreferenceStyleRenderer {
 
 internal fun preferenceRendererFor(style: UiStyle): PreferenceStyleRenderer =
 	when (style) {
-		UiStyle.MIUIX -> MiuixPreferenceStyleRenderer
+		UiStyle.MIUIX, UiStyle.MIUIX_GLASS -> MiuixPreferenceStyleRenderer
 		UiStyle.COUI ->
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) CouiPreferenceStyleRenderer
 			else Material3PreferenceStyleRenderer

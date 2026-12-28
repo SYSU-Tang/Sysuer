@@ -60,6 +60,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import kotlinx.coroutines.launch
@@ -98,7 +99,7 @@ fun SectionCard(
 				modifier = Modifier
 					.fillMaxWidth()
 					.then(
-							if (sharedTransitionScope != null && animatedVisibilityScope != null && section.key != null) {
+							if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null && section.key != null) {
 						with(sharedTransitionScope) {
 							Modifier.sharedBounds(
 									sharedContentState = rememberSharedContentState(
@@ -184,7 +185,7 @@ fun SectionCard(
 									modifier = Modifier
 										.weight(1f)
 										.then(
-												if (sharedTransitionScope != null && animatedVisibilityScope != null && item.key != null) {
+												if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null && item.key != null) {
 											with(sharedTransitionScope) {
 												Modifier.sharedBounds(
 														sharedContentState = rememberSharedContentState(

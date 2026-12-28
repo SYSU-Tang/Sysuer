@@ -12,6 +12,7 @@ class UiStyleTest {
 		assertEquals(UiStyle.MATERIAL3, UiStyle.fromValue("1"))
 		assertEquals(UiStyle.MIUIX, UiStyle.fromValue("2"))
 		assertEquals(UiStyle.COUI, UiStyle.fromValue("3"))
+		assertEquals(UiStyle.MIUIX_GLASS, UiStyle.fromValue("4"))
 		assertEquals(UiStyle.AUTO, UiStyle.fromValue(null))
 		assertEquals(UiStyle.AUTO, UiStyle.fromValue("unknown"))
 	}
@@ -89,5 +90,64 @@ class UiStyleTest {
 			UiStyle.MIUIX,
 			UiStyle.resolveEffectiveStyle(UiStyle.AUTO, sdkInt = 31, deviceStyle = UiStyle.MIUIX),
 		)
+	}
+
+	@Test
+	fun miuixGlassSupportAndFallback_respectsAndroid13Boundary() {
+		assertFalse(UiStyle.MIUIX_GLASS.isSupported(sdkInt = 32))
+		assertTrue(UiStyle.MIUIX_GLASS.isSupported(sdkInt = 33))
+
+		assertEquals(
+			UiStyle.MATERIAL3,
+			UiStyle.resolveEffectiveStyle(UiStyle.MIUIX_GLASS, sdkInt = 32, deviceStyle = UiStyle.MATERIAL3),
+		)
+		assertEquals(
+			UiStyle.MIUIX_GLASS,
+			UiStyle.resolveEffectiveStyle(UiStyle.MIUIX_GLASS, sdkInt = 33, deviceStyle = UiStyle.MATERIAL3),
+		)
+	}
+
+	@Test
+	fun detectDeviceStyle_selectsHyperOs3Or4ByVersion() {
+		assertEquals(
+			UiStyle.MIUIX,
+			UiStyle.detectDeviceStyle(
+				manufacturer = "Xiaomi",
+				brand = "Xiaomi",
+				hasHyperOsOrMiuiProp = true,
+				sdkInt = 35,
+				hyperOsVersionName = "OS3.0",
+			),
+		)
+		assertEquals(
+			UiStyle.MIUIX_GLASS,
+			UiStyle.detectDeviceStyle(
+				manufacturer = "Xiaomi",
+				brand = "Xiaomi",
+				hasHyperOsOrMiuiProp = true,
+				sdkInt = 35,
+				hyperOsVersionName = "OS4.0",
+			),
+		)
+		assertEquals(
+			UiStyle.MIUIX,
+			UiStyle.detectDeviceStyle(
+				manufacturer = "Xiaomi",
+				brand = "Xiaomi",
+				hasHyperOsOrMiuiProp = true,
+				sdkInt = 32,
+				hyperOsVersionName = "OS4.0",
+			),
+		)
+		assertEquals(3, UiStyle.parseHyperOsMajorVersion("OS3.0.12.0"))
+		assertEquals(4, UiStyle.parseHyperOsMajorVersion("OS4.0"))
+	}
+
+	@Test
+	fun isSharedAnimationAllowed_disablesWhenOffOrDualPane() {
+		assertTrue(isSharedAnimationAllowed(enabledByUser = true, isDualPane = false))
+		assertFalse(isSharedAnimationAllowed(enabledByUser = false, isDualPane = false))
+		assertFalse(isSharedAnimationAllowed(enabledByUser = true, isDualPane = true))
+		assertFalse(isSharedAnimationAllowed(enabledByUser = false, isDualPane = true))
 	}
 }

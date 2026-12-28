@@ -89,24 +89,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.backdrop.ProvideCouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
 import com.itos.coui.backdrop.rememberCouiBackdrop
 import com.itos.coui.chip.ChipTabRow
 import com.itos.coui.chip.CouiChipTabItem
-import com.itos.coui.layout.Scaffold as CouiScaffold
 import com.itos.coui.navigation.CouiNavigationItem
-import com.itos.coui.navigation.NavigationBar as CouiNavigationBar
 import com.itos.coui.theme.CouiPresets
 import com.itos.coui.theme.CouiTheme
 import com.itos.coui.topappbar.CouiTopAppBarDefaults
-import com.itos.coui.topappbar.LargeTopAppBar as CouiLargeTopAppBar
-import com.itos.coui.topappbar.TopAppBar as CouiTopAppBar
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.NavBarStyle
 import com.miyuyan.sysuer.theme.UiStyle
@@ -115,8 +112,21 @@ import com.miyuyan.sysuer.view.liquidglass.LiquidBottomTab
 import com.miyuyan.sysuer.view.liquidglass.LiquidBottomTabs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
+import kotlin.math.roundToInt
+import com.itos.coui.layout.Scaffold as CouiScaffold
+import com.itos.coui.navigation.NavigationBar as CouiNavigationBar
+import com.itos.coui.topappbar.LargeTopAppBar as CouiLargeTopAppBar
+import com.itos.coui.topappbar.TopAppBar as CouiTopAppBar
+import io.github.suqi8.coui.kmp.basic.NavigationRail as SuqiCouiNavigationRail
+import io.github.suqi8.coui.kmp.basic.NavigationRailItem as SuqiCouiNavigationRailItem
+import io.github.suqi8.coui.kmp.theme.COUITheme as SuqiCouiTheme
+import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as SuqiColorSchemeMode
+import io.github.suqi8.coui.kmp.theme.ThemeController as SuqiThemeController
+import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.NavigationBar as MiuixNavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem as MiuixNavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationRail as MiuixNavigationRail
@@ -125,14 +135,15 @@ import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar as MiuixSmallTopAppBar
 import top.yukonga.miuix.kmp.basic.TabRow as MiuixTabRow
 import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
-import top.yukonga.miuix.kmp.theme.ColorSchemeMode
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.theme.ThemeController
-import io.github.suqi8.coui.kmp.basic.NavigationRail as SuqiCouiNavigationRail
-import io.github.suqi8.coui.kmp.basic.NavigationRailItem as SuqiCouiNavigationRailItem
-import io.github.suqi8.coui.kmp.theme.COUITheme as SuqiCouiTheme
-import io.github.suqi8.coui.kmp.theme.ColorSchemeMode as SuqiColorSchemeMode
-import io.github.suqi8.coui.kmp.theme.ThemeController as SuqiThemeController
+import top.yukonga.miuix.kmp.blur.Backdrop as MiuixBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton as MiuixGlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar as MiuixGlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem as MiuixGlassNavigationItem
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow as MiuixGlassScrollableTabRow
+import top.yukonga.miuix.kmp.glass.GlassTabRow as MiuixGlassTabRow
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar as MiuixGlassTopAppBar
 
 /**
  * 底部悬浮导航栏（COUI / Liquid Glass）覆盖正文时应预留的底部滚动安全高度。
@@ -146,6 +157,18 @@ val LocalBottomOverlayPadding = compositionLocalOf { 0.dp }
  * 避免在采样源内部消费自身导致递归渲染。
  */
 val LocalDesignCouiBackdrop = compositionLocalOf<CouiBackdrop?> { null }
+
+/**
+ * 仅在采样源节点之外提供的 Miuix `miuix-glass` 背景采样源，供顶栏/底栏/弹层/弹窗/工具栏共享；
+ * 为 `null` 时各 Glass 组件自动回退为不透明配色。
+ */
+internal val LocalMiuixBackdrop = compositionLocalOf<MiuixBackdrop?> { null }
+
+/**
+ * 标记当前子树位于 Miuix `GlassBottomSheet` / `GlassDialog` 内部，
+ * 供 `DesignCard` 与 `MiuixPreferenceStyleRenderer` 按官方语义切换为 `GlassCard`。
+ */
+internal val LocalInsideMiuixGlassSurface = compositionLocalOf { false }
 
 /**
  * 是否应将底部导航栏切换为左侧导航栏（横屏或宽度 >= 600dp 的平板/展开折叠屏）。
@@ -175,7 +198,7 @@ fun DesignNavigationRail(
 ) {
 	if (navs.isEmpty()) return
 	when (navBarStyle) {
-		NavBarStyle.MIUIX -> {
+		NavBarStyle.MIUIX, NavBarStyle.MIUIX_GLASS -> {
 			val resolvedIcons = navs.map { it.resolveImageVector() }
 			if (resolvedIcons.all { it != null }) {
 				val railContent = @Composable {
@@ -431,6 +454,7 @@ internal fun DesignBottomBar(
 	coroutineScope: CoroutineScope,
 	isDarkTheme: Boolean,
 	couiBackdrop: CouiBackdrop? = null,
+	miuixBackdrop: MiuixBackdrop? = null,
 ) {
 	if (navs.isEmpty() || navBarStyle == NavBarStyle.LIQUID_GLASS) return
 
@@ -450,6 +474,51 @@ internal fun DesignBottomBar(
 								label = navItem.title.orEmpty(),
 							)
 						}
+					}
+				}
+				if (LocalUiStyle.current == UiStyle.MIUIX) {
+					barContent()
+				} else {
+					val controller = remember(isDarkTheme) {
+						ThemeController(
+							colorSchemeMode = if (isDarkTheme) ColorSchemeMode.Dark else ColorSchemeMode.Light,
+							isDark = isDarkTheme,
+						)
+					}
+					MiuixTheme(controller = controller) {
+						barContent()
+					}
+				}
+			} else {
+				MaterialBottomBar(navs, pagerState, coroutineScope)
+			}
+		}
+
+		NavBarStyle.MIUIX_GLASS -> {
+			val resolvedIcons = navs.map { it.resolveImageVector() }
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && resolvedIcons.all { it != null }) {
+				val resolvedBackdrop = miuixBackdrop ?: LocalMiuixBackdrop.current
+				val barContent = @Composable {
+					Box(
+						modifier = Modifier.fillMaxWidth(),
+						contentAlignment = Alignment.Center,
+					) {
+						MiuixGlassNavigationBar(
+							items = navs.mapIndexed { index, navItem ->
+								MiuixGlassNavigationItem(
+									icon = resolvedIcons[index]!!,
+									label = navItem.title.orEmpty(),
+								)
+							},
+							selectedIndex = pagerState.currentPage.coerceIn(0, navs.lastIndex),
+							onSelect = { index ->
+								coroutineScope.launch { pagerState.animateScrollToPage(index) }
+							},
+							backdrop = resolvedBackdrop,
+							modifier = Modifier
+								.widthIn(max = 420.dp)
+								.padding(horizontal = 24.dp),
+						)
 					}
 				}
 				if (LocalUiStyle.current == UiStyle.MIUIX) {
@@ -581,6 +650,23 @@ internal fun OptionalCouiBackdropHost(
 }
 
 /**
+ * 为非 HyperOS 4 页面壳按需创建 `miuix-glass` [MiuixBackdrop]，以支持跨壳层使用 HyperOS 4 玻璃底栏。
+ */
+@Composable
+internal fun OptionalMiuixBackdropHost(
+	enabled: Boolean,
+	content: @Composable (MiuixBackdrop?, Modifier) -> Unit,
+) {
+	if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+		val surface = MaterialTheme.colorScheme.surface
+		val miuixBackdrop = rememberMiuixLayerBackdrop(onDrawUnderlay = { drawRect(surface) })
+		content(miuixBackdrop, Modifier.miuixLayerBackdrop(miuixBackdrop))
+	} else {
+		content(null, Modifier)
+	}
+}
+
+/**
  * Miuix (HyperOS) 风格页面壳，供 [com.miyuyan.sysuer.view.ActivityPager] 调用。
  */
 @Composable
@@ -617,19 +703,36 @@ internal fun MiuixActivityShell(
 	val scrollBehavior = MiuixScrollBehavior()
 	val sharedModifier =
 		modifier.sharedModifierFor(sharedTransitionScope, animatedVisibilityScope, sharedKey)
+	val useGlass = LocalMiuixGlassEnabled.current
 	val needCouiBackdrop = navBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
+	val needMiuixGlassBackdrop = useGlass || (navBarStyle == NavBarStyle.MIUIX_GLASS && navs.isNotEmpty())
+	val miuixSurface = MiuixTheme.colorScheme.surface
+	val miuixBackdrop = if (needMiuixGlassBackdrop) {
+		rememberMiuixLayerBackdrop(onDrawUnderlay = { drawRect(miuixSurface) })
+	} else null
+	val shellGlassBackdrop = if (useGlass) miuixBackdrop else null
 
 	val navIcon = @Composable {
 		if (onNavigationClick != null) {
-			MiuixIconButton(
-				onClick = onNavigationClick,
-				modifier = Modifier.padding(start = 8.dp),
-			) {
-				Icon(
-					imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-					contentDescription = stringResource(R.string.back),
-					tint = MiuixTheme.colorScheme.onSurface,
-				)
+			if (useGlass) {
+				MiuixGlassIconButton(onClick = onNavigationClick) {
+					Icon(
+						imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+						contentDescription = stringResource(R.string.back),
+						tint = MiuixTheme.colorScheme.onSurface,
+					)
+				}
+			} else {
+				MiuixIconButton(
+					onClick = onNavigationClick,
+					modifier = Modifier.padding(start = 8.dp),
+				) {
+					Icon(
+						imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+						contentDescription = stringResource(R.string.back),
+						tint = MiuixTheme.colorScheme.onSurface,
+					)
+				}
 			}
 		}
 	}
@@ -638,23 +741,31 @@ internal fun MiuixActivityShell(
 			CompositionLocalProvider(
 				LocalContentColor provides MiuixTheme.colorScheme.onSurface,
 			) {
-				invoke(pagerState.currentPage).forEach { menu ->
-					var menuAnchor by remember { mutableStateOf(IntRect.Zero) }
-					Box(modifier = Modifier.onAnchorBoundsChanged { menuAnchor = it }) {
-						menu.icon?.let {
-							MiuixIconButton(onClick = { menu.onClick() }) {
-								it()
+				val menus = invoke(pagerState.currentPage)
+				Row(
+					horizontalArrangement = Arrangement.spacedBy(if (useGlass) 6.dp else 0.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					menus.forEach { menu ->
+						var menuAnchor by remember { mutableStateOf(IntRect.Zero) }
+						Box(modifier = Modifier.onAnchorBoundsChanged { menuAnchor = it }) {
+							menu.icon?.let {
+								if (useGlass) {
+									MiuixGlassIconButton(onClick = { menu.onClick() }) { it() }
+								} else {
+									MiuixIconButton(onClick = { menu.onClick() }) { it() }
+								}
+							} ?: menu.title?.let {
+								TextButton(onClick = { menu.onClick() }) {
+									Text(
+										text = it,
+										color = MiuixTheme.colorScheme.primary,
+									)
+								}
 							}
-						} ?: menu.title?.let {
-							TextButton(onClick = { menu.onClick() }) {
-								Text(
-									text = it,
-									color = MiuixTheme.colorScheme.primary,
-								)
+							CompositionLocalProvider(LocalDesignMenuAnchorBounds provides menuAnchor) {
+								menu.content()
 							}
-						}
-						CompositionLocalProvider(LocalDesignMenuAnchorBounds provides menuAnchor) {
-							menu.content()
 						}
 					}
 				}
@@ -666,21 +777,50 @@ internal fun MiuixActivityShell(
 	val bottomContent = @Composable {
 		if (tabs.isNotEmpty()) {
 			val tabTitles = tabs.map { it.title.orEmpty() }
-			val maxLen = tabTitles.maxOfOrNull { it.length } ?: 2
-			val desiredMaxWidth = (maxLen * 18 + 32).coerceIn(98, 220).dp
-			val desiredMinWidth = (maxLen * 18 + 28).coerceIn(76, 160).dp
-			MiuixTabRow(
-				tabs = tabTitles,
-				selectedTabIndex = pagerState.currentPage,
-				onTabSelected = { index ->
-					coroutineScope.launch { pagerState.animateScrollToPage(index) }
-				},
-				minWidth = desiredMinWidth,
-				maxWidth = desiredMaxWidth,
-				modifier = Modifier
-					.fillMaxWidth()
-					.padding(horizontal = 16.dp, vertical = 6.dp),
-			)
+			if (shellGlassBackdrop != null) {
+				if (tabTitles.size > 4) {
+					MiuixGlassScrollableTabRow(
+						tabs = tabTitles,
+						selectedIndex = pagerState.currentPage,
+						onSelect = { index ->
+							coroutineScope.launch { pagerState.animateScrollToPage(index) }
+						},
+						backdrop = shellGlassBackdrop,
+						contentPadding = PaddingValues(horizontal = 16.dp),
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(vertical = 6.dp),
+					)
+				} else {
+					MiuixGlassTabRow(
+						tabs = tabTitles,
+						selectedIndex = pagerState.currentPage,
+						onSelect = { index ->
+							coroutineScope.launch { pagerState.animateScrollToPage(index) }
+						},
+						backdrop = shellGlassBackdrop,
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(horizontal = 16.dp, vertical = 6.dp),
+					)
+				}
+			} else {
+				val maxLen = tabTitles.maxOfOrNull { it.length } ?: 2
+				val desiredMaxWidth = (maxLen * 18 + 32).coerceIn(98, 220).dp
+				val desiredMinWidth = (maxLen * 18 + 28).coerceIn(76, 160).dp
+				MiuixTabRow(
+					tabs = tabTitles,
+					selectedTabIndex = pagerState.currentPage,
+					onTabSelected = { index ->
+						coroutineScope.launch { pagerState.animateScrollToPage(index) }
+					},
+					minWidth = desiredMinWidth,
+					maxWidth = desiredMaxWidth,
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(horizontal = 16.dp, vertical = 6.dp),
+				)
+			}
 		}
 		CompositionLocalProvider(
 			LocalContentColor provides MiuixTheme.colorScheme.onSurface,
@@ -700,90 +840,117 @@ internal fun MiuixActivityShell(
 	}
 
 	OptionalCouiBackdropHost(enabled = needCouiBackdrop) { couiBackdrop, couiModifier ->
-		MiuixScaffold(
-			modifier = modifier.fillMaxSize(),
-			containerColor = MiuixTheme.colorScheme.surface,
-			snackbarHost = { SnackbarHost(snackbar) },
-			topBar = {
-				if (expandable) {
-					MiuixTopAppBar(
-						title = title,
-						subtitle = resolvedSubtitle,
-						modifier = sharedModifier,
-						navigationIcon = navIcon,
-						actions = actionsContent,
-						scrollBehavior = scrollBehavior,
-						bottomContent = bottomContent,
-					)
-				} else {
-					Column(modifier = sharedModifier) {
-						MiuixSmallTopAppBar(
+		CompositionLocalProvider(LocalMiuixBackdrop provides shellGlassBackdrop) {
+			MiuixScaffold(
+				modifier = modifier.fillMaxSize(),
+				containerColor = miuixSurface,
+				snackbarHost = { SnackbarHost(snackbar) },
+				topBar = {
+					if (shellGlassBackdrop != null) {
+						MiuixGlassTopAppBar(
 							title = title,
 							subtitle = resolvedSubtitle,
+							expandable = expandable,
+							progressiveBlur = true,
+							backdrop = shellGlassBackdrop,
+							modifier = sharedModifier,
 							navigationIcon = navIcon,
 							actions = actionsContent,
 							scrollBehavior = scrollBehavior,
+							bottomContent = bottomContent,
 						)
-						bottomContent()
+					} else if (expandable) {
+						MiuixTopAppBar(
+							title = title,
+							subtitle = resolvedSubtitle,
+							modifier = sharedModifier,
+							navigationIcon = navIcon,
+							actions = actionsContent,
+							scrollBehavior = scrollBehavior,
+							bottomContent = bottomContent,
+						)
+					} else {
+						Column(modifier = sharedModifier) {
+							MiuixSmallTopAppBar(
+								title = title,
+								subtitle = resolvedSubtitle,
+								navigationIcon = navIcon,
+								actions = actionsContent,
+								scrollBehavior = scrollBehavior,
+							)
+							bottomContent()
+						}
 					}
-				}
-			},
-			bottomBar = {
-				if (navBarStyle != NavBarStyle.COUI && !shouldUseNavigationRail()) {
-					DesignBottomBar(
-						navBarStyle = navBarStyle,
+				},
+				bottomBar = {
+					val isFloatingBar = navBarStyle == NavBarStyle.COUI || navBarStyle == NavBarStyle.MIUIX_GLASS
+					if (!isFloatingBar && !shouldUseNavigationRail()) {
+						DesignBottomBar(
+							navBarStyle = navBarStyle,
+							navs = navs,
+							pagerState = pagerState,
+							coroutineScope = coroutineScope,
+							isDarkTheme = isDarkTheme,
+							couiBackdrop = couiBackdrop,
+							miuixBackdrop = miuixBackdrop,
+						)
+					}
+				},
+				floatingActionButton = { floatingActionButton(pagerState.currentPage) },
+			) { innerPadding ->
+				val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
+				val isFloatingCoui = !useRail && navBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
+				val isFloatingMiuixGlass = !useRail && navBarStyle == NavBarStyle.MIUIX_GLASS && navs.isNotEmpty()
+				val bodyModifier = if (miuixBackdrop != null) {
+					couiModifier.miuixLayerBackdrop(miuixBackdrop)
+				} else couiModifier
+				Box(
+					modifier = Modifier
+						.fillMaxSize()
+						.nestedScroll(scrollBehavior.nestedScrollConnection)
+						.nestedScroll(floatingNavBarScroll),
+				) {
+					SharedPagerBody(
+						innerPadding = innerPadding,
+						tabs = tabs,
 						navs = navs,
 						pagerState = pagerState,
-						coroutineScope = coroutineScope,
+						userScrollEnabled = userScrollEnabled,
+						beyondViewportPageCount = beyondViewportPageCount,
+						isNestedScrollEnabled = isNestedScrollEnabled,
+						useLiquidGlass = !useRail && navBarStyle == NavBarStyle.LIQUID_GLASS,
+						isFloatingBottomBar = isFloatingCoui || isFloatingMiuixGlass || (!useRail && navBarStyle == NavBarStyle.LIQUID_GLASS),
+						showNavigationRail = useRail,
+						navBarStyle = navBarStyle,
+						hasFab = hasFab,
 						isDarkTheme = isDarkTheme,
-						couiBackdrop = couiBackdrop,
+						isNavBarVisible = isNavBarVisible,
+						backdrop = backdrop,
+						coroutineScope = coroutineScope,
+						modifier = bodyModifier,
+						bottomOverlay = {
+							if (isFloatingCoui || isFloatingMiuixGlass) {
+								Box(
+									modifier = Modifier
+										.fillMaxWidth()
+										.align(Alignment.BottomCenter),
+									contentAlignment = Alignment.Center,
+								) {
+									DesignBottomBar(
+										navBarStyle = navBarStyle,
+										navs = navs,
+										pagerState = pagerState,
+										coroutineScope = coroutineScope,
+										isDarkTheme = isDarkTheme,
+										couiBackdrop = couiBackdrop,
+										miuixBackdrop = miuixBackdrop,
+									)
+								}
+							}
+						},
+						pageContent = pageContent,
 					)
 				}
-			},
-			floatingActionButton = { floatingActionButton(pagerState.currentPage) },
-		) { innerPadding ->
-			val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
-			val isFloatingCoui = !useRail && navBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
-			Box(
-				modifier = Modifier
-					.fillMaxSize()
-					.nestedScroll(scrollBehavior.nestedScrollConnection)
-					.nestedScroll(floatingNavBarScroll),
-			) {
-				SharedPagerBody(
-					innerPadding = innerPadding,
-					tabs = tabs,
-					navs = navs,
-					pagerState = pagerState,
-					userScrollEnabled = userScrollEnabled,
-					beyondViewportPageCount = beyondViewportPageCount,
-					isNestedScrollEnabled = isNestedScrollEnabled,
-					useLiquidGlass = !useRail && navBarStyle == NavBarStyle.LIQUID_GLASS,
-					isFloatingBottomBar = isFloatingCoui || (!useRail && navBarStyle == NavBarStyle.LIQUID_GLASS),
-					showNavigationRail = useRail,
-					navBarStyle = navBarStyle,
-					hasFab = hasFab,
-					isDarkTheme = isDarkTheme,
-					isNavBarVisible = isNavBarVisible,
-					backdrop = backdrop,
-					coroutineScope = coroutineScope,
-					modifier = couiModifier,
-					bottomOverlay = {
-						if (isFloatingCoui) {
-							Box(modifier = Modifier.align(Alignment.BottomCenter)) {
-								DesignBottomBar(
-									navBarStyle = navBarStyle,
-									navs = navs,
-									pagerState = pagerState,
-									coroutineScope = coroutineScope,
-									isDarkTheme = isDarkTheme,
-									couiBackdrop = couiBackdrop,
-								)
-							}
-						}
-					},
-					pageContent = pageContent,
-				)
 			}
 		}
 	}
@@ -895,131 +1062,158 @@ internal fun CouiActivityShell(
 		}
 	} ?: {}
 
+	val needMiuixGlassBackdrop = navBarStyle == NavBarStyle.MIUIX_GLASS && navs.isNotEmpty()
 	ProvideCouiBackdrop(couiBackdrop) {
-		val density = LocalDensity.current
-		CouiScaffold(
-			modifier = modifier.fillMaxSize(),
-			containerColor = bg,
-			topBar = {
-				Column(modifier = sharedModifier) {
-					if (expandable) {
-						CouiLargeTopAppBar(
-							title = titleSlot,
-							navigationIcon = navIcon,
-							actions = actionsContent,
-							scrollBehavior = scrollBehavior,
-							backdrop = couiBackdrop,
-						)
-					} else {
-						CouiTopAppBar(
-							title = titleSlot,
-							navigationIcon = navIcon,
-							actions = actionsContent,
-							backdrop = couiBackdrop,
-						)
-					}
-					if (tabs.isNotEmpty()) {
-						val chipItems = tabs.mapIndexed { idx, item ->
-							CouiChipTabItem(
-								key = idx,
-								label = item.title.orEmpty(),
-								icon = item.icon,
+		OptionalMiuixBackdropHost(enabled = needMiuixGlassBackdrop) { miuixBackdrop, miuixModifier ->
+			val density = LocalDensity.current
+			val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
+			val isFloatingMiuixGlass = !useRail && navBarStyle == NavBarStyle.MIUIX_GLASS && navs.isNotEmpty()
+			CouiScaffold(
+				modifier = modifier.fillMaxSize(),
+				containerColor = bg,
+				topBar = {
+					Column(modifier = sharedModifier) {
+						if (expandable) {
+							CouiLargeTopAppBar(
+								title = titleSlot,
+								navigationIcon = navIcon,
+								actions = actionsContent,
+								scrollBehavior = scrollBehavior,
+								backdrop = couiBackdrop,
+							)
+						} else {
+							CouiTopAppBar(
+								title = titleSlot,
+								navigationIcon = navIcon,
+								actions = actionsContent,
+								backdrop = couiBackdrop,
 							)
 						}
-						ChipTabRow(
-							items = chipItems,
-							selectedKey = pagerState.currentPage,
-							onSelectedKeyChange = { key ->
-								val index = key as? Int ?: return@ChipTabRow
-								coroutineScope.launch { pagerState.animateScrollToPage(index) }
-							},
-							backdrop = couiBackdrop,
-							modifier = Modifier
-								.fillMaxWidth()
-								.padding(horizontal = 12.dp, vertical = 4.dp),
-						)
-					}
-					CompositionLocalProvider(LocalDesignCouiBackdrop provides couiBackdrop) {
-						ProvideCouiBackdrop(couiBackdrop) {
-							if (isTopBarContentFixed) {
-								topBarContent(pagerState.currentPage)
-							} else {
-								AnimatedContent(
-									targetState = pagerState.currentPage,
-									transitionSpec = { expandVertically() + fadeIn() togetherWith shrinkVertically() + fadeOut() },
-									label = "couiTopBarExpand",
-								) { page ->
-									topBarContent(page)
+						if (tabs.isNotEmpty()) {
+							val chipItems = tabs.mapIndexed { idx, item ->
+								CouiChipTabItem(
+									key = idx,
+									label = item.title.orEmpty(),
+									icon = item.icon,
+								)
+							}
+							ChipTabRow(
+								items = chipItems,
+								selectedKey = pagerState.currentPage,
+								onSelectedKeyChange = { key ->
+									val index = key as? Int ?: return@ChipTabRow
+									coroutineScope.launch { pagerState.animateScrollToPage(index) }
+								},
+								backdrop = couiBackdrop,
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(horizontal = 12.dp, vertical = 4.dp),
+							)
+						}
+						CompositionLocalProvider(LocalDesignCouiBackdrop provides couiBackdrop) {
+							ProvideCouiBackdrop(couiBackdrop) {
+								if (isTopBarContentFixed) {
+									topBarContent(pagerState.currentPage)
+								} else {
+									AnimatedContent(
+										targetState = pagerState.currentPage,
+										transitionSpec = { expandVertically() + fadeIn() togetherWith shrinkVertically() + fadeOut() },
+										label = "couiTopBarExpand",
+									) { page ->
+										topBarContent(page)
+									}
 								}
 							}
 						}
 					}
+				},
+				bottomBar = {
+					if (!shouldUseNavigationRail() && navBarStyle != NavBarStyle.MIUIX_GLASS) {
+						DesignBottomBar(
+							navBarStyle = navBarStyle,
+							navs = navs,
+							pagerState = pagerState,
+							coroutineScope = coroutineScope,
+							isDarkTheme = isDarkTheme,
+							couiBackdrop = couiBackdrop,
+							miuixBackdrop = miuixBackdrop,
+						)
+					}
+				},
+				floatingActionButton = {
+					Box(
+						modifier = Modifier
+							.align(Alignment.BottomEnd)
+							.padding(16.dp),
+					) {
+						floatingActionButton(pagerState.currentPage)
+					}
+				},
+			) { innerPadding ->
+				val bodyPadding = if (expandable) {
+					scrollBehavior.state.contentPadding(innerPadding, density)
+				} else innerPadding
+				val bodyScrollModifier = if (expandable) {
+					Modifier
+						.nestedScroll(scrollBehavior.nestedScrollConnection)
+						.nestedScroll(floatingNavBarScroll)
+				} else {
+					Modifier.nestedScroll(floatingNavBarScroll)
 				}
-			},
-			bottomBar = {
-				if (!shouldUseNavigationRail()) {
-					DesignBottomBar(
-						navBarStyle = navBarStyle,
-						navs = navs,
-						pagerState = pagerState,
-						coroutineScope = coroutineScope,
-						isDarkTheme = isDarkTheme,
-						couiBackdrop = couiBackdrop,
-					)
-				}
-			},
-			floatingActionButton = {
 				Box(
 					modifier = Modifier
-						.align(Alignment.BottomEnd)
-						.padding(16.dp),
+						.fillMaxSize()
+						.then(bodyScrollModifier),
 				) {
-					floatingActionButton(pagerState.currentPage)
+					SharedPagerBody(
+						innerPadding = bodyPadding,
+						tabs = tabs,
+						navs = navs,
+						pagerState = pagerState,
+						userScrollEnabled = userScrollEnabled,
+						beyondViewportPageCount = beyondViewportPageCount,
+						isNestedScrollEnabled = isNestedScrollEnabled,
+						useLiquidGlass = !useRail && navBarStyle == NavBarStyle.LIQUID_GLASS,
+						isFloatingBottomBar = !useRail && (navBarStyle == NavBarStyle.COUI || navBarStyle == NavBarStyle.MIUIX_GLASS || navBarStyle == NavBarStyle.LIQUID_GLASS) && navs.isNotEmpty(),
+						showNavigationRail = useRail,
+						navBarStyle = navBarStyle,
+						hasFab = hasFab,
+						isDarkTheme = isDarkTheme,
+						isNavBarVisible = isNavBarVisible,
+						backdrop = backdrop,
+						coroutineScope = coroutineScope,
+						modifier = Modifier
+							.couiBackdrop(couiBackdrop)
+							.then(miuixModifier),
+						bottomOverlay = {
+							if (isFloatingMiuixGlass) {
+								Box(
+									modifier = Modifier
+										.fillMaxWidth()
+										.align(Alignment.BottomCenter),
+									contentAlignment = Alignment.Center,
+								) {
+									DesignBottomBar(
+										navBarStyle = navBarStyle,
+										navs = navs,
+										pagerState = pagerState,
+										coroutineScope = coroutineScope,
+										isDarkTheme = isDarkTheme,
+										couiBackdrop = couiBackdrop,
+										miuixBackdrop = miuixBackdrop,
+									)
+								}
+							}
+						},
+						pageContent = pageContent,
+					)
+					SnackbarHost(
+						hostState = snackbar,
+						modifier = Modifier
+							.align(Alignment.BottomCenter)
+							.padding(bottom = innerPadding.calculateBottomPadding()),
+					)
 				}
-			},
-		) { innerPadding ->
-			val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
-			val bodyPadding = if (expandable) {
-				scrollBehavior.state.contentPadding(innerPadding, density)
-			} else innerPadding
-			val bodyScrollModifier = if (expandable) {
-				Modifier
-					.nestedScroll(scrollBehavior.nestedScrollConnection)
-					.nestedScroll(floatingNavBarScroll)
-			} else {
-				Modifier.nestedScroll(floatingNavBarScroll)
-			}
-			Box(
-				modifier = Modifier
-					.fillMaxSize()
-					.then(bodyScrollModifier),
-			) {
-				SharedPagerBody(
-					innerPadding = bodyPadding,
-					tabs = tabs,
-					navs = navs,
-					pagerState = pagerState,
-					userScrollEnabled = userScrollEnabled,
-					beyondViewportPageCount = beyondViewportPageCount,
-					isNestedScrollEnabled = isNestedScrollEnabled,
-					useLiquidGlass = !useRail && navBarStyle == NavBarStyle.LIQUID_GLASS,
-					isFloatingBottomBar = !useRail && (navBarStyle == NavBarStyle.COUI || navBarStyle == NavBarStyle.LIQUID_GLASS) && navs.isNotEmpty(),
-					showNavigationRail = useRail,
-					navBarStyle = navBarStyle,
-					hasFab = hasFab,
-					isDarkTheme = isDarkTheme,
-					isNavBarVisible = isNavBarVisible,
-					backdrop = backdrop,
-					coroutineScope = coroutineScope,
-					modifier = Modifier.couiBackdrop(couiBackdrop),
-					pageContent = pageContent,
-				)
-				SnackbarHost(
-					hostState = snackbar,
-					modifier = Modifier
-						.align(Alignment.BottomCenter)
-						.padding(bottom = innerPadding.calculateBottomPadding()),
-				)
 			}
 		}
 	}
@@ -1195,9 +1389,13 @@ private fun Modifier.sharedModifierFor(
 	sharedTransitionScope: SharedTransitionScope?,
 	animatedVisibilityScope: AnimatedVisibilityScope?,
 	sharedKey: Any,
-): Modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+): Modifier = if (
+	LocalSharedTransitionEnabled.current &&
+	sharedTransitionScope != null &&
+	animatedVisibilityScope != null
+) {
 	with(sharedTransitionScope) {
-		Modifier.sharedBounds(
+		this@sharedModifierFor.sharedBounds(
 			sharedContentState = rememberSharedContentState(key = sharedKey),
 			animatedVisibilityScope = animatedVisibilityScope,
 		)

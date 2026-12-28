@@ -2,6 +2,8 @@ package com.miyuyan.sysuer.theme.design
 
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
@@ -44,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -57,6 +61,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.itos.coui.search.CouiSearchBarDefaults
@@ -66,13 +72,22 @@ import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.textfield.CouiTextFieldDefaults
 import com.itos.coui.theme.CouiTheme
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.InputField as MiuixInputField
 import top.yukonga.miuix.kmp.basic.SearchBar as MiuixSearchBar
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.glass.GlassTextField as MiuixGlassTextField
+import top.yukonga.miuix.kmp.glass.glass
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 
 /**
  * 三风格统一搜索框：
@@ -251,6 +266,18 @@ private fun MiuixDesignSearchBar(
 	onSearch: (String) -> Unit,
 	expandedContent: (@Composable ColumnScope.(onCollapse: () -> Unit) -> Unit)?,
 ) {
+	val miuixBackdrop = LocalMiuixBackdrop.current
+	if (LocalMiuixGlassEnabled.current && miuixBackdrop != null) {
+		MiuixGlassDesignSearchBar(
+			query = query,
+			onQueryChange = onQueryChange,
+			placeholder = placeholder,
+			modifier = modifier,
+			onSearch = onSearch,
+			expandedContent = expandedContent,
+		)
+		return
+	}
 	var expanded by remember { mutableStateOf(false) }
 	val focusManager = LocalFocusManager.current
 	val collapse: () -> Unit = {
@@ -322,6 +349,181 @@ private fun MiuixDesignSearchBar(
 		} else null,
 	) {
 		expandedContent?.invoke(this, collapse)
+	}
+}
+
+@Composable
+private fun MiuixGlassDesignSearchBar(
+	query: String,
+	onQueryChange: (String) -> Unit,
+	placeholder: String,
+	modifier: Modifier,
+	onSearch: (String) -> Unit,
+	expandedContent: (@Composable ColumnScope.(onCollapse: () -> Unit) -> Unit)?,
+) {
+	val backdrop = LocalMiuixBackdrop.current
+	val barHeight = GlassSearchOverlayDefaults.BarHeight
+	val pillShape = remember(barHeight) { GlassShape(barHeight / 2) }
+
+	if (expandedContent == null) {
+		// 无展开页（直接过滤列表）时保持内联玻璃胶囊输入框，避免遮挡下方实时结果
+		val textFieldState = rememberTextFieldState(query)
+		val currentQuery by rememberUpdatedState(query)
+		val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+		LaunchedEffect(query) {
+			if (textFieldState.text.toString() != query) {
+				textFieldState.setTextAndPlaceCursorAtEnd(query)
+			}
+		}
+		LaunchedEffect(textFieldState) {
+			snapshotFlow { textFieldState.text.toString() }
+				.distinctUntilChanged()
+				.collect { newText ->
+					if (newText != currentQuery) currentOnQueryChange(newText)
+				}
+		}
+		MiuixGlassTextField(
+			state = textFieldState,
+			modifier = modifier
+				.fillMaxWidth()
+				.padding(horizontal = GlassSearchOverlayDefaults.HorizontalPadding),
+			cornerRadius = barHeight / 2,
+			insideMargin = DpSize(14.dp, 10.dp),
+			label = placeholder,
+			useLabelAsPlaceholder = true,
+			lineLimits = TextFieldLineLimits.SingleLine,
+			keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+			onKeyboardAction = { onSearch(textFieldState.text.toString()) },
+			leadingIcon = {
+				Icon(
+					Icons.Rounded.Search,
+					contentDescription = stringResource(R.string.search),
+					tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+					modifier = Modifier
+						.padding(start = 14.dp, end = 6.dp)
+						.size(20.dp),
+				)
+			},
+			trailingIcon = if (query.isNotEmpty()) {
+				{
+					Box(
+						modifier = Modifier
+							.padding(end = 8.dp)
+							.size(28.dp)
+							.clip(CircleShape)
+							.clickable {
+								textFieldState.setTextAndPlaceCursorAtEnd("")
+								onQueryChange("")
+							},
+						contentAlignment = Alignment.Center,
+					) {
+						Icon(
+							Icons.Rounded.Close,
+							contentDescription = stringResource(R.string.clear),
+							tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+							modifier = Modifier.size(16.dp),
+						)
+					}
+				}
+			} else null,
+		)
+		return
+	}
+
+	var expanded by remember { mutableStateOf(false) }
+	val mounted = remember { mutableStateOf(false) }
+	val collapse: () -> Unit = { expanded = false }
+	LaunchedEffect(expanded) {
+		if (expanded) {
+			mounted.value = true
+		} else if (mounted.value) {
+			// 等待 GlassSearchOverlay 的 400ms 退场动画完成后再卸载宿主层
+			delay(420.milliseconds)
+			if (!expanded) mounted.value = false
+		}
+	}
+
+	val pillModifier = if (backdrop != null) {
+		Modifier.glass(
+			backdrop = backdrop,
+			shape = pillShape,
+			material = GlassSearchOverlayDefaults.material(),
+			stroke = GlassSearchOverlayDefaults.stroke(),
+			shading = false,
+		)
+	} else {
+		Modifier.background(MiuixTheme.colorScheme.surfaceContainerHigh, CircleShape)
+	}
+	Row(
+		modifier = modifier
+			.fillMaxWidth()
+			.padding(
+				horizontal = GlassSearchOverlayDefaults.HorizontalPadding,
+				vertical = GlassSearchOverlayDefaults.VerticalPadding,
+			)
+			.height(barHeight)
+			.then(pillModifier)
+			.clip(CircleShape)
+			.clickable {
+				expanded = true
+				mounted.value = true
+			}
+			.padding(horizontal = 16.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(8.dp),
+	) {
+		Icon(
+			Icons.Rounded.Search,
+			contentDescription = stringResource(R.string.search),
+			tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+			modifier = Modifier.size(20.dp),
+		)
+		Text(
+			text = query.ifEmpty { placeholder },
+			color = if (query.isEmpty()) MiuixTheme.colorScheme.onSurfaceVariantSummary else MiuixTheme.colorScheme.onSurface,
+			fontSize = 15.sp,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.weight(1f),
+		)
+		if (query.isNotEmpty()) {
+			Box(
+				modifier = Modifier
+					.size(28.dp)
+					.clip(CircleShape)
+					.clickable { onQueryChange("") },
+				contentAlignment = Alignment.Center,
+			) {
+				Icon(
+					Icons.Rounded.Close,
+					contentDescription = stringResource(R.string.clear),
+					tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+					modifier = Modifier.size(16.dp),
+				)
+			}
+		}
+	}
+
+	if (mounted.value) {
+		PopupLayout(
+			visible = mounted,
+			enableWindowDim = false,
+			enableBackHandler = false,
+			enterTransition = EnterTransition.None,
+			exitTransition = ExitTransition.None,
+		) {
+			GlassSearchOverlay(
+				expanded = expanded,
+				onDismissRequest = collapse,
+				label = placeholder,
+				content = { overlayQuery ->
+					LaunchedEffect(overlayQuery) {
+						if (overlayQuery != query) onQueryChange(overlayQuery)
+					}
+					expandedContent(this, collapse)
+				},
+			)
+		}
 	}
 }
 

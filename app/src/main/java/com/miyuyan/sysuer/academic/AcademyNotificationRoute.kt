@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.alibaba.fastjson2.JSONObject
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.R.dimen.horizontal_padding
 import com.miyuyan.sysuer.R.dimen.vertical_padding
@@ -198,7 +199,7 @@ fun NewsList(
 		items(newsList) { item ->
 			DesignCard(
 					onClick = { onItemClick(item) },
-					modifier = (if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+					modifier = (if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
 						with(sharedTransitionScope) {
 							Modifier.sharedBounds(
 									sharedContentState = rememberSharedContentState(

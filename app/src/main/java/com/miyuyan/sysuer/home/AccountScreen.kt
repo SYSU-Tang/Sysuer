@@ -17,6 +17,7 @@ import com.miyuyan.sysuer.extra.SettingActivity
 import com.miyuyan.sysuer.extra.UpdateActivity
 import com.miyuyan.sysuer.nav.About
 import com.miyuyan.sysuer.nav.Browser
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.nav.Privacy
 import com.miyuyan.sysuer.nav.Setting
 import com.miyuyan.sysuer.nav.Update
@@ -80,7 +81,7 @@ fun AccountScreen(
 			}
 			item {
 				JumpPreference(
-						modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+						modifier = if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
 							with(sharedTransitionScope) {
 								Modifier.sharedBounds(
 										sharedContentState = rememberSharedContentState(

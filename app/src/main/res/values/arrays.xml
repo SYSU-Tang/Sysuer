@@ -19,6 +19,7 @@
         <item>@string/ui_style_material3</item>
         <item>@string/ui_style_miuix</item>
         <item>@string/ui_style_coui</item>
+        <item>@string/ui_style_miuix_glass</item>
     </string-array>
     <string-array name="nav_bar_style">
         <item>@string/nav_bar_style_follow_theme</item>
@@ -26,6 +27,7 @@
         <item>@string/nav_bar_style_liquid_glass</item>
         <item>@string/nav_bar_style_miuix</item>
         <item>@string/nav_bar_style_coui</item>
+        <item>@string/nav_bar_style_miuix_glass</item>
     </string-array>
     <string-array name="values_5">
         <item>0</item>

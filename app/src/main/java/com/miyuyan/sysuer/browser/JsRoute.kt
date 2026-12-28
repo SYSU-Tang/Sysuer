@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.alibaba.fastjson2.JSONArray
 import com.miyuyan.preference.EditPreference
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.Preference
 import com.miyuyan.preference.PreferenceCategory
@@ -186,7 +187,7 @@ fun JsListRoute(
 						item {
 							Preference(
 									modifier = Modifier.then(
-											if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+											if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
 										with(sharedTransitionScope) {
 											Modifier.sharedBounds(
 													sharedContentState = rememberSharedContentState(

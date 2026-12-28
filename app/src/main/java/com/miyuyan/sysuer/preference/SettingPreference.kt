@@ -97,6 +97,13 @@ class SettingPreference(context: Context) {
 			store.set(ICON_THEME, value)
 		}
 
+	/** 是否开启共享元素动画 @default true（双栏模式下自动关闭） */
+	var sharedAnimation: Boolean
+		get() = store.get(SHARED_ANIMATION, true)
+		set(value) {
+			store.set(SHARED_ANIMATION, value)
+		}
+
 	/** 开发者模式 @default false */
 	var developerMode: Boolean
 		get() = store.get(DEVELOPER_MODE, false)
@@ -185,6 +192,7 @@ class SettingPreference(context: Context) {
 		internal val NAVIGATION_BAR = booleanPreferencesKey("navigation_bar")
 		internal val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
 		internal val ICON_THEME = stringPreferencesKey("icon_theme")
+		internal val SHARED_ANIMATION = booleanPreferencesKey("shared_animation")
 		internal val DEVELOPER_MODE = booleanPreferencesKey("developer_mode")
 		internal val BETA_CHECK = booleanPreferencesKey("beta_check")
 		internal val QRCODE = stringPreferencesKey("qrcode")

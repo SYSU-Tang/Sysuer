@@ -113,6 +113,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.work.Data
@@ -137,6 +138,8 @@ import com.miyuyan.sysuer.home.CourseState.AFTER
 import com.miyuyan.sysuer.home.CourseState.BEFORE
 import com.miyuyan.sysuer.home.CourseState.IN
 import com.miyuyan.sysuer.home.CourseState.TOMORROW
+import com.miyuyan.sysuer.preference.NoticePreference
+import androidx.compose.material3.SnackbarHostState
 import com.miyuyan.sysuer.nav.Agenda
 import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.nav.CourseDetail
@@ -182,6 +185,7 @@ internal fun DashboardScreen(
 	sharedTransitionScope: SharedTransitionScope? = null,
 	animatedVisibilityScope: AnimatedVisibilityScope? = null,
 	backStack: MutableList<NavKey>,
+	snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
 	val context = LocalContext.current
 	val config = remember(context) { ContextUtil(context) }
@@ -208,6 +212,12 @@ internal fun DashboardScreen(
 	val nextClassIndex by dashboardViewModel.progressCurrent.collectAsStateWithLifecycle()
 	val nextClassInfo by dashboardViewModel.nextClassInfo.collectAsStateWithLifecycle()
 	val courseProgressState by dashboardViewModel.courseProgressState.collectAsStateWithLifecycle()
+	val noticePrefs by dashboardViewModel.noticePrefs.collectAsStateWithLifecycle()
+	val noticeEnabled = noticePrefs[NoticePreference.ENABLED] ?: true
+	val notices by dashboardViewModel.notices.collectAsStateWithLifecycle()
+	LaunchedEffect(noticeEnabled) {
+		dashboardViewModel.loadRemoteNotices()
+	}
 	val clipboard = LocalClipboard.current
 	val visibleSections by spm.dashboardLiveData.observeAsState((0..5).map { "$it" }.toMutableSet())
 	val selectedSet = visibleSections?.mapNotNull { it?.toIntOrNull() }?.toSet().orEmpty()
@@ -309,6 +319,26 @@ internal fun DashboardScreen(
 			),
 			verticalArrangement = Arrangement.spacedBy(vMargin)
 	) {
+		if (noticeEnabled && notices.isNotEmpty()) {
+			item(key = "remote_notice", contentType = "remote_notice") {
+				NoticeBanner(
+					notices = notices,
+					onDismiss = { dashboardViewModel.dismissNotice(it) },
+					onAction = { notice, action, isEnglish ->
+						executeNoticeAction(
+							context = context,
+							backStack = backStack,
+							notice = notice,
+							action = action,
+							isEnglish = isEnglish,
+							coroutineScope = coroutineScope,
+							snackbarHostState = snackbarHostState,
+						)
+					},
+				)
+			}
+		}
+
 		if (0 in selectedSet) item(key = "shortcuts", contentType = "shortcuts") {
 			ShortcutSection(
 					backStack, dashboardViewModel, homeViewModel
@@ -1274,7 +1304,7 @@ private fun CourseSection(
 							modifier = (if (index == nextClassIndex) Modifier.bringIntoViewRequester(
 							bringIntoViewRequester
 					) else Modifier).then(
-							if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+							if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
 						with(sharedTransitionScope) {
 							Modifier.sharedBounds(
 									sharedContentState = rememberSharedContentState(
@@ -1611,7 +1641,7 @@ fun CardTitle(
 						onClick = onClick, indication = null, interactionSource = null
 				)
 				.then(
-						if (sharedTransitionScope != null && animatedVisibilityScope != null && key != null) {
+						if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null && key != null) {
 					with(sharedTransitionScope) {
 						Modifier.sharedBounds(
 								sharedContentState = rememberSharedContentState(

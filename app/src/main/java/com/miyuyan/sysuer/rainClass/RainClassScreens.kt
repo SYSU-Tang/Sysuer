@@ -75,6 +75,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import coil.compose.AsyncImage
 import com.alibaba.fastjson2.JSONObject
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.TargetHost
 import com.miyuyan.sysuer.browser.BrowserActivity
@@ -133,7 +134,7 @@ fun CourseScreen(
 						modifier = Modifier
 							.fillMaxWidth()
 							.then(
-									if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+									if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
 								with(sharedTransitionScope) {
 									Modifier.sharedBounds(
 											sharedContentState = rememberSharedContentState(

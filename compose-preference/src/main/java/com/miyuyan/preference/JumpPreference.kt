@@ -84,8 +84,9 @@ fun JumpPreference(
 			context.startActivity(Intent(context, activity))
 		}
 	}
+	val sharedTransitionEnabled = LocalSharedTransitionEnabled.current
 	val sharedMod = modifier.then(
-		if (route != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
+		if (sharedTransitionEnabled && route != null && sharedTransitionScope != null && animatedVisibilityScope != null) {
 			with(sharedTransitionScope) {
 				Modifier.sharedBounds(
 					sharedContentState = rememberSharedContentState(

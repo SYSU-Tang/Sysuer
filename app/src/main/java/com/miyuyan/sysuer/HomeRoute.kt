@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -119,9 +120,11 @@ fun HomeRoute(
 	}
 
 	val pagerState = rememberPagerState(pageCount = { 3 })
+	val snackbarHostState = remember { SnackbarHostState() }
 	ActivityPager(
 			title = stringResource(R.string.app_name),
 			pagerState = pagerState,
+			snackbar = snackbarHostState,
 			beyondViewportPageCount = 0,
 			navs = listOf(
 					MenuItem(
@@ -171,7 +174,8 @@ fun HomeRoute(
 							settingManager,
 							sharedTransitionScope,
 							activeVisibilityScope,
-							backStack
+							backStack,
+							snackbarHostState,
 					)
 
 					1 -> ServiceScreen(

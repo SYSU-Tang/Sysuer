@@ -4,7 +4,9 @@ import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ShortcutInfo
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
@@ -13,13 +15,20 @@ import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.ClassIsland
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
+import com.miyuyan.sysuer.api.HttpManager
 import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.api.ShortcutReader
 import com.miyuyan.sysuer.api.SysuerJson
 import com.miyuyan.sysuer.home.data.CollectionDatabase
 import com.miyuyan.sysuer.home.data.DashboardShortcutEntity
+import com.miyuyan.sysuer.home.data.REMOTE_NOTICE_URL
+import com.miyuyan.sysuer.home.data.RemoteNotice
 import com.miyuyan.sysuer.home.data.ServiceCollectionEntity
+import com.miyuyan.sysuer.home.data.filterActiveNotices
+import com.miyuyan.sysuer.home.data.parseRemoteNotices
+import com.miyuyan.sysuer.home.data.shouldFetchNotices
 import com.miyuyan.sysuer.model.JwxtModel
+import com.miyuyan.sysuer.preference.NoticePreference
 import com.miyuyan.sysuer.preference.SettingPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,6 +39,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -80,10 +90,77 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	private val examsGuard = LoadGuard<Pair<String, String>>()
 	private val shortcutsGuard = LoadGuard<Unit>()
 	private val widgetUpdateGuard = LoadGuard<Pair<String, LocalDate>>()
+	private val noticeGuard = LoadGuard<Unit>()
+	private val noticePreference by lazy { NoticePreference(application) }
+	private val noticeHttpManager by lazy { HttpManager() }
+	private val _notices = MutableStateFlow<List<RemoteNotice>>(emptyList())
+	val notices: StateFlow<List<RemoteNotice>> = _notices.asStateFlow()
+	val noticePrefs: StateFlow<Preferences> get() = noticePreference.data
 	private var pendingWeekTerm: String? = null
 	private var pendingTodayKey: Pair<String, LocalDate>? = null
 	private var pendingExamWeekTerm: String? = null
 	private var pendingExamsKey: Pair<String, String>? = null
+
+	private fun currentAppVersionCode(): Long = runCatching {
+		PackageInfoCompat.getLongVersionCode(
+			application.packageManager.getPackageInfo(application.packageName, 0)
+		)
+	}.getOrDefault(0L)
+
+	private fun applyCachedNotices(rawJson: String = noticePreference.cachedJson) {
+		if (!noticePreference.enabled || rawJson.isBlank()) {
+			_notices.value = emptyList()
+			return
+		}
+		_notices.value = filterActiveNotices(
+			notices = parseRemoteNotices(rawJson),
+			dismissedIds = noticePreference.dismissedIds,
+			currentVersionCode = currentAppVersionCode(),
+			nowMillis = System.currentTimeMillis(),
+		)
+	}
+
+	fun loadRemoteNotices(force: Boolean = false) {
+		if (!noticePreference.enabled) {
+			_notices.value = emptyList()
+			return
+		}
+		val cached = noticePreference.cachedJson
+		if (cached.isNotBlank() && _notices.value.isEmpty()) {
+			applyCachedNotices(cached)
+		}
+		val now = System.currentTimeMillis()
+		if (!shouldFetchNotices(now, noticePreference.lastFetchMillis, cached, force = force)) {
+			return
+		}
+		if (!noticeGuard.tryStart(Unit, force)) return
+		viewModelScope.launch(Dispatchers.IO) {
+			try {
+				noticeHttpManager.client.newCall(
+					noticeHttpManager.generateRequest(REMOTE_NOTICE_URL, null, null).build()
+				).execute().use { response ->
+					if (!response.isSuccessful) throw IOException("Unexpected code $response")
+					val body = response.body.string()
+					noticePreference.cachedJson = body
+					noticePreference.lastFetchMillis = System.currentTimeMillis()
+					if (noticePreference.enabled) {
+						applyCachedNotices(body)
+					} else {
+						_notices.value = emptyList()
+					}
+					noticeGuard.markLoaded(Unit)
+				}
+			} catch (_: Exception) {
+				noticeGuard.markFailed(Unit)
+			}
+		}
+	}
+
+	fun dismissNotice(id: String) {
+		if (id.isBlank()) return
+		noticePreference.dismissedIds = noticePreference.dismissedIds + id
+		applyCachedNotices()
+	}
 
 	private val _dashboardShortcuts = MutableStateFlow<List<DashboardShortcutEntity>>(emptyList())
 	val dashboardShortcuts: StateFlow<List<DashboardShortcutEntity>> =

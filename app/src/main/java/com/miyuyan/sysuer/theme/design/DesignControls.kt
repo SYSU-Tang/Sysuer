@@ -45,13 +45,20 @@ import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.progressbar.ProgressBar as CouiProgressBar
 import com.itos.coui.theme.CouiTheme
+import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
+import androidx.compose.ui.text.style.TextOverflow
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator as MiuixLinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
+import top.yukonga.miuix.kmp.glass.GlassCard as MiuixGlassCard
+import top.yukonga.miuix.kmp.glass.GlassCardDefaults as MiuixGlassCardDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialog as MiuixGlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton as MiuixGlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.window.WindowDialog
@@ -76,25 +83,37 @@ fun DesignCard(
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> {
 			val defaultM3 = CardDefaults.cardColors().containerColor
-			val resolvedColor = if (colors.containerColor != defaultM3 && colors.containerColor != Color.Unspecified) {
-				colors.containerColor
-			} else MiuixTheme.colorScheme.surfaceContainer
+			val hasCustomColor = colors.containerColor != defaultM3 && colors.containerColor != Color.Unspecified
 			val isSharp = shape == RoundedCornerShape(0.dp)
-			val cornerRadius = if (isSharp) 0.dp else MiuixCardDefaults.CornerRadius
-			MiuixCard(
-				modifier = modifier.then(
-					if (border != null) Modifier.border(border, RoundedCornerShape(cornerRadius))
-					else Modifier
-				),
-				cornerRadius = cornerRadius,
-				insideMargin = PaddingValues(0.dp),
-				colors = MiuixCardDefaults.defaultColors(color = resolvedColor),
-				content = {
-					CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
-						content()
-					}
-				},
+			val insideGlass = LocalInsideMiuixGlassSurface.current
+			val cornerRadius = if (isSharp) 0.dp else if (insideGlass) MiuixGlassCardDefaults.CornerRadius else MiuixCardDefaults.CornerRadius
+			val cardModifier = modifier.then(
+				if (border != null) Modifier.border(border, RoundedCornerShape(cornerRadius))
+				else Modifier
 			)
+			val cardContent: @Composable ColumnScope.() -> Unit = {
+				CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+					content()
+				}
+			}
+			if (insideGlass) {
+				MiuixGlassCard(
+					modifier = cardModifier,
+					cornerRadius = cornerRadius,
+					insideMargin = PaddingValues(0.dp),
+					colors = if (hasCustomColor) MiuixGlassCardDefaults.colors(color = colors.containerColor) else MiuixGlassCardDefaults.colors(),
+					content = cardContent,
+				)
+			} else {
+				val resolvedColor = if (hasCustomColor) colors.containerColor else MiuixTheme.colorScheme.surfaceContainer
+				MiuixCard(
+					modifier = cardModifier,
+					cornerRadius = cornerRadius,
+					insideMargin = PaddingValues(0.dp),
+					colors = MiuixCardDefaults.defaultColors(color = resolvedColor),
+					content = cardContent,
+				)
+			}
 		}
 
 		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -412,44 +431,111 @@ fun DesignAlertDialog(
 ) {
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> {
-			WindowDialog(
-				show = true,
-				title = title,
-				onDismissRequest = onDismissRequest,
-			) {
-				Column(modifier = Modifier.fillMaxWidth()) {
-					Box(modifier = Modifier.weight(1f, fill = false)) {
-						CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
-							content()
+			val miuixBackdrop = LocalMiuixBackdrop.current
+			if (LocalMiuixGlassEnabled.current && miuixBackdrop != null) {
+				MiuixGlassDialog(
+					show = true,
+					title = title,
+					backdrop = miuixBackdrop,
+					onDismissRequest = onDismissRequest,
+				) {
+					Column(modifier = Modifier.fillMaxWidth()) {
+						Box(modifier = Modifier.weight(1f, fill = false)) {
+							CompositionLocalProvider(
+								LocalInsideMiuixGlassSurface provides true,
+								LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+							) {
+								content()
+							}
+						}
+						Spacer(modifier = Modifier.height(16.dp))
+						Row(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.spacedBy(12.dp),
+						) {
+							if (dismissText != null && onDismiss != null) {
+								MiuixGlassDialogButton(
+									onClick = onDismiss,
+									enabled = dismissEnabled,
+									modifier = Modifier.weight(1f),
+								) {
+									Text(
+										text = dismissText,
+										style = MiuixTheme.textStyles.button,
+										maxLines = 1,
+										overflow = TextOverflow.Ellipsis,
+									)
+								}
+							}
+							if (neutralText != null && onNeutral != null) {
+								MiuixGlassDialogButton(
+									onClick = onNeutral,
+									modifier = Modifier.weight(1f),
+								) {
+									Text(
+										text = neutralText,
+										style = MiuixTheme.textStyles.button,
+										maxLines = 1,
+										overflow = TextOverflow.Ellipsis,
+									)
+								}
+							}
+							MiuixGlassDialogButton(
+								onClick = onConfirm,
+								enabled = confirmEnabled,
+								role = GlassDialogButtonRole.Primary,
+								modifier = Modifier.weight(1f),
+							) {
+								Text(
+									text = confirmText,
+									style = MiuixTheme.textStyles.button,
+									maxLines = 1,
+									overflow = TextOverflow.Ellipsis,
+								)
+							}
 						}
 					}
-					Spacer(modifier = Modifier.height(16.dp))
-					Row(
-						modifier = Modifier.fillMaxWidth(),
-						horizontalArrangement = Arrangement.spacedBy(12.dp),
-					) {
-						if (dismissText != null && onDismiss != null) {
+				}
+			} else {
+				WindowDialog(
+					show = true,
+					title = title,
+					onDismissRequest = onDismissRequest,
+				) {
+					Column(modifier = Modifier.fillMaxWidth()) {
+						Box(modifier = Modifier.weight(1f, fill = false)) {
+							CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+								content()
+							}
+						}
+						Spacer(modifier = Modifier.height(16.dp))
+						Row(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.spacedBy(12.dp),
+						) {
+							if (dismissText != null && onDismiss != null) {
+								MiuixTextButton(
+									text = dismissText,
+									onClick = onDismiss,
+									enabled = dismissEnabled,
+									modifier = Modifier.weight(1f),
+								)
+							}
+							if (neutralText != null && onNeutral != null) {
+								MiuixTextButton(
+									text = neutralText,
+									onClick = onNeutral,
+									modifier = Modifier.weight(1f),
+								)
+							}
 							MiuixTextButton(
-								text = dismissText,
-								onClick = onDismiss,
-								enabled = dismissEnabled,
+								text = confirmText,
+								onClick = onConfirm,
+								enabled = confirmEnabled,
 								modifier = Modifier.weight(1f),
+								colors = MiuixButtonDefaults.textButtonColorsPrimary(),
 							)
 						}
-						if (neutralText != null && onNeutral != null) {
-							MiuixTextButton(
-								text = neutralText,
-								onClick = onNeutral,
-								modifier = Modifier.weight(1f),
-							)
-						}
-						MiuixTextButton(
-							text = confirmText,
-							onClick = onConfirm,
-							enabled = confirmEnabled,
-							modifier = Modifier.weight(1f),
-							colors = MiuixButtonDefaults.textButtonColorsPrimary(),
-						)
 					}
 				}
 			}
@@ -519,22 +605,49 @@ fun DesignCustomDialog(
 ) {
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> {
-			WindowDialog(
-				show = true,
-				title = title,
-				onDismissRequest = onDismissRequest,
-			) {
-				Column(modifier = Modifier.fillMaxWidth()) {
-					CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
-						content()
+			val miuixBackdrop = LocalMiuixBackdrop.current
+			if (LocalMiuixGlassEnabled.current && miuixBackdrop != null) {
+				MiuixGlassDialog(
+					show = true,
+					title = title,
+					backdrop = miuixBackdrop,
+					onDismissRequest = onDismissRequest,
+				) {
+					Column(modifier = Modifier.fillMaxWidth()) {
+						CompositionLocalProvider(
+							LocalInsideMiuixGlassSurface provides true,
+							LocalContentColor provides MiuixTheme.colorScheme.onSurface,
+						) {
+							content()
+						}
+						Spacer(modifier = Modifier.height(12.dp))
+						Row(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.End,
+						) {
+							dismissButton?.invoke()
+							confirmButton()
+						}
 					}
-					Spacer(modifier = Modifier.height(12.dp))
-					Row(
-						modifier = Modifier.fillMaxWidth(),
-						horizontalArrangement = Arrangement.End,
-					) {
-						dismissButton?.invoke()
-						confirmButton()
+				}
+			} else {
+				WindowDialog(
+					show = true,
+					title = title,
+					onDismissRequest = onDismissRequest,
+				) {
+					Column(modifier = Modifier.fillMaxWidth()) {
+						CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
+							content()
+						}
+						Spacer(modifier = Modifier.height(12.dp))
+						Row(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.End,
+						) {
+							dismissButton?.invoke()
+							confirmButton()
+						}
 					}
 				}
 			}

@@ -114,6 +114,13 @@ class SettingManager(private val context: Context) {
 			settingPreference.navBarStyle = value.value
 		}
 
+	/** 是否开启共享元素动画（双栏模式下自动关闭） */
+	var sharedAnimation: Boolean
+		get() = settingPreference.sharedAnimation
+		set(value) {
+			settingPreference.sharedAnimation = value
+		}
+
 	/** 供 Compose 实时订阅设置变化，驱动无缝运行时切换 */
 	val settingData: StateFlow<Preferences>
 		get() = settingPreference.data

@@ -88,6 +88,7 @@ import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.MainActivity
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil
@@ -313,7 +314,7 @@ private fun ServiceBox(
 					val key = item.route?.takeIf { it.isNotBlank() }
 					// key 全局唯一才参与共享过渡；同 key 的多个 chip 会使过渡错乱
 					val sharedModifier =
-						if (sharedTransitionScope != null && animatedVisibilityScope != null && key != null && key in uniqueKeys) {
+						if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null && key != null && key in uniqueKeys) {
 							with(sharedTransitionScope) {
 								Modifier.sharedBounds(
 										sharedContentState = rememberSharedContentState(

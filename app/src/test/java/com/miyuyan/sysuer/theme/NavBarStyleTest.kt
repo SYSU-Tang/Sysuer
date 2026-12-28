@@ -13,6 +13,7 @@ class NavBarStyleTest {
 		assertEquals(NavBarStyle.LIQUID_GLASS, NavBarStyle.fromValue("2"))
 		assertEquals(NavBarStyle.MIUIX, NavBarStyle.fromValue("3"))
 		assertEquals(NavBarStyle.COUI, NavBarStyle.fromValue("4"))
+		assertEquals(NavBarStyle.MIUIX_GLASS, NavBarStyle.fromValue("5"))
 		assertEquals(NavBarStyle.FOLLOW_THEME, NavBarStyle.fromValue(null))
 		assertEquals(NavBarStyle.FOLLOW_THEME, NavBarStyle.fromValue("bad"))
 	}
@@ -26,6 +27,14 @@ class NavBarStyleTest {
 		assertEquals(
 			NavBarStyle.MIUIX,
 			NavBarStyle.resolveEffectiveStyle(NavBarStyle.FOLLOW_THEME, UiStyle.MIUIX, sdkInt = 28),
+		)
+		assertEquals(
+			NavBarStyle.MIUIX_GLASS,
+			NavBarStyle.resolveEffectiveStyle(NavBarStyle.FOLLOW_THEME, UiStyle.MIUIX_GLASS, sdkInt = 33),
+		)
+		assertEquals(
+			NavBarStyle.MATERIAL3,
+			NavBarStyle.resolveEffectiveStyle(NavBarStyle.FOLLOW_THEME, UiStyle.MIUIX_GLASS, sdkInt = 32),
 		)
 		assertEquals(
 			NavBarStyle.COUI,

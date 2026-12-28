@@ -7,6 +7,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -24,6 +27,7 @@ import com.itos.coui.theme.CouiColorScheme
 import com.itos.coui.theme.CouiPresets
 import com.itos.coui.theme.CouiTheme
 import com.miyuyan.preference.LocalPreferenceStyleRenderer
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.api.SettingManager
 import com.miyuyan.sysuer.preference.SettingPreference
 import com.miyuyan.sysuer.theme.design.preferenceRendererFor
@@ -84,9 +88,17 @@ fun SysuerTheme(
 	val preferenceRenderer = remember(effectiveStyle) {
 		preferenceRendererFor(effectiveStyle)
 	}
+	val sharedAnimationPref = prefs?.get(SettingPreference.SHARED_ANIMATION)
+		?: resolvedManager?.sharedAnimation ?: true
+	val isDualPane = isDualPaneLayout()
+	val effectiveSharedAnimation = isSharedAnimationAllowed(
+		enabledByUser = sharedAnimationPref,
+		isDualPane = isDualPane,
+	)
 
 	when (effectiveStyle) {
-		UiStyle.MIUIX -> {
+		UiStyle.MIUIX, UiStyle.MIUIX_GLASS -> {
+			val useGlass = effectiveStyle == UiStyle.MIUIX_GLASS
 			val mode = if (effectiveDark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight
 			val seedColor = if (effectiveDynamic) null else selectedThemeColor.seedColor(effectiveDark)
 			val controller = remember(mode, effectiveDark, seedColor) {
@@ -105,8 +117,10 @@ fun SysuerTheme(
 				) {
 					CompositionLocalProvider(
 						LocalUiStyle provides UiStyle.MIUIX,
+						LocalMiuixGlassEnabled provides useGlass,
 						LocalContentColor provides syncedM3.onSurface,
 						LocalPreferenceStyleRenderer provides preferenceRenderer,
+						LocalSharedTransitionEnabled provides effectiveSharedAnimation,
 						content = content,
 					)
 				}
@@ -121,6 +135,7 @@ fun SysuerTheme(
 					themeColor = selectedThemeColor,
 					baseM3Scheme = baseM3Scheme,
 					preferenceRenderer = preferenceRenderer,
+					sharedTransitionEnabled = effectiveSharedAnimation,
 					content = content,
 				)
 			} else {
@@ -133,6 +148,7 @@ fun SysuerTheme(
 						LocalUiStyle provides UiStyle.MATERIAL3,
 						LocalContentColor provides baseM3Scheme.onSurface,
 						LocalPreferenceStyleRenderer provides preferenceRendererFor(UiStyle.MATERIAL3),
+						LocalSharedTransitionEnabled provides effectiveSharedAnimation,
 						content = content,
 					)
 				}
@@ -149,11 +165,22 @@ fun SysuerTheme(
 					LocalUiStyle provides UiStyle.MATERIAL3,
 					LocalContentColor provides baseM3Scheme.onSurface,
 					LocalPreferenceStyleRenderer provides preferenceRenderer,
+					LocalSharedTransitionEnabled provides effectiveSharedAnimation,
 					content = content,
 				)
 			}
 		}
 	}
+}
+
+/**
+ * 与 `ListDetailSceneStrategy` 保持一致，判断当前窗口是否处于双栏/多栏模式。
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun isDualPaneLayout(): Boolean {
+	if (LocalInspectionMode.current) return false
+	return calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()).maxHorizontalPartitions > 1
 }
 
 @RequiresApi(Build.VERSION_CODES.S)
@@ -164,6 +191,7 @@ private fun CouiThemeHost(
 	themeColor: AppThemeColor,
 	baseM3Scheme: ColorScheme,
 	preferenceRenderer: com.miyuyan.preference.PreferenceStyleRenderer,
+	sharedTransitionEnabled: Boolean,
 	content: @Composable () -> Unit,
 ) {
 	val preset = if (darkTheme) CouiPresets.Dark else CouiPresets.Light
@@ -213,6 +241,7 @@ private fun CouiThemeHost(
 					LocalUiStyle provides UiStyle.COUI,
 					LocalContentColor provides syncedM3.onSurface,
 					LocalPreferenceStyleRenderer provides preferenceRenderer,
+					LocalSharedTransitionEnabled provides sharedTransitionEnabled,
 					content = content,
 				)
 			}

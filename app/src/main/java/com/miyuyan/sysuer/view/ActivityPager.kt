@@ -96,6 +96,7 @@ import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.navigation3.runtime.NavKey
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DataStoreManager
 import com.miyuyan.sysuer.api.SettingManager
@@ -104,6 +105,7 @@ import com.miyuyan.sysuer.nav.RichText
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.miyuyan.sysuer.preference.SettingPreference
+import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.NavBarStyle
 import com.miyuyan.sysuer.theme.UiStyle
@@ -114,6 +116,7 @@ import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import com.miyuyan.sysuer.theme.design.shouldUseNavigationRail
 import com.miyuyan.sysuer.theme.design.MiuixActivityShell
 import com.miyuyan.sysuer.theme.design.OptionalCouiBackdropHost
+import com.miyuyan.sysuer.theme.design.OptionalMiuixBackdropHost
 import com.miyuyan.sysuer.view.liquidglass.LiquidBottomTab
 import com.miyuyan.sysuer.view.liquidglass.LiquidBottomTabs
 import kotlinx.coroutines.launch
@@ -159,7 +162,7 @@ fun ActivityPager(
 		1 -> true
 		else -> systemDark
 	}
-	val uiStyle = LocalUiStyle.current
+	val uiStyle = if (LocalMiuixGlassEnabled.current) UiStyle.MIUIX_GLASS else LocalUiStyle.current
 	val selectedNavBarStyle = NavBarStyle.fromValue(prefs[SettingPreference.NAV_BAR_STYLE])
 	val effectiveNavBarStyle = remember(selectedNavBarStyle, uiStyle) {
 		NavBarStyle.resolveEffectiveStyle(selectedNavBarStyle, uiStyle)
@@ -187,7 +190,7 @@ fun ActivityPager(
 
 	val hasFab = floatingActionButton !== EmptyFab
 	when (uiStyle) {
-		UiStyle.MIUIX -> {
+		UiStyle.MIUIX, UiStyle.MIUIX_GLASS -> {
 			MiuixActivityShell(
 				modifier = modifier,
 				title = title,
@@ -260,8 +263,10 @@ fun ActivityPager(
 	}
 
 	val needCouiBackdrop = effectiveNavBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
+	val needMiuixGlassBackdrop = effectiveNavBarStyle == NavBarStyle.MIUIX_GLASS && navs.isNotEmpty()
 	OptionalCouiBackdropHost(enabled = needCouiBackdrop) { couiBackdrop, couiModifier ->
-		val behavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
+		OptionalMiuixBackdropHost(enabled = needMiuixGlassBackdrop) { miuixBackdrop, miuixModifier ->
+			val behavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
 		Scaffold(
 				modifier = modifier
 					.fillMaxSize()
@@ -278,7 +283,7 @@ fun ActivityPager(
 					Surface(color = backgroundColor) {
 						Column {
 							val modifier =
-								if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+								if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
 									with(sharedTransitionScope) {
 										Modifier.sharedBounds(
 												sharedContentState = rememberSharedContentState(
@@ -432,7 +437,8 @@ fun ActivityPager(
 					}
 				},
 				bottomBar = {
-					if (effectiveNavBarStyle != NavBarStyle.COUI && !shouldUseNavigationRail()) {
+					val isFloatingBar = effectiveNavBarStyle == NavBarStyle.COUI || effectiveNavBarStyle == NavBarStyle.MIUIX_GLASS
+					if (!isFloatingBar && !shouldUseNavigationRail()) {
 						DesignBottomBar(
 							navBarStyle = effectiveNavBarStyle,
 							navs = navs,
@@ -440,6 +446,7 @@ fun ActivityPager(
 							coroutineScope = coroutineScope,
 							isDarkTheme = isDarkTheme,
 							couiBackdrop = couiBackdrop,
+							miuixBackdrop = miuixBackdrop,
 						)
 					}
 				},
@@ -447,8 +454,9 @@ fun ActivityPager(
 		) { innerPadding ->
 			val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
 			val isFloatingCoui = !useRail && effectiveNavBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
+			val isFloatingMiuixGlass = !useRail && effectiveNavBarStyle == NavBarStyle.MIUIX_GLASS && navs.isNotEmpty()
 			val layoutDirection = LocalLayoutDirection.current
-			val isFloatingBottomBar = isFloatingCoui || (!useRail && useLiquidGlass && navs.isNotEmpty())
+			val isFloatingBottomBar = isFloatingCoui || isFloatingMiuixGlass || (!useRail && useLiquidGlass && navs.isNotEmpty())
 			val pagerPadding = if (isFloatingBottomBar) {
 				PaddingValues(
 					start = innerPadding.calculateLeftPadding(layoutDirection),
@@ -482,6 +490,7 @@ fun ActivityPager(
 									beyondViewportPageCount = beyondViewportPageCount,
 									modifier = contentModifier
 										.then(couiModifier)
+										.then(miuixModifier)
 										.layerBackdrop(backdrop),
 								) { page ->
 									pageContent(page)
@@ -495,14 +504,20 @@ fun ActivityPager(
 									modifier = Modifier
 										.fillMaxSize()
 										.then(couiModifier)
+										.then(miuixModifier)
 										.padding(pagerPadding)
 										.layerBackdrop(backdrop),
 							) { page ->
 								pageContent(page)
 							}
 						}
-						if (isFloatingCoui) {
-							Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+						if (isFloatingCoui || isFloatingMiuixGlass) {
+							Box(
+								modifier = Modifier
+									.fillMaxWidth()
+									.align(Alignment.BottomCenter),
+								contentAlignment = Alignment.Center,
+							) {
 								DesignBottomBar(
 									navBarStyle = effectiveNavBarStyle,
 									navs = navs,
@@ -510,6 +525,7 @@ fun ActivityPager(
 									coroutineScope = coroutineScope,
 									isDarkTheme = isDarkTheme,
 									couiBackdrop = couiBackdrop,
+									miuixBackdrop = miuixBackdrop,
 								)
 							}
 						}
@@ -589,6 +605,7 @@ fun ActivityPager(
 				}
 			}
 		}
+	}
 //		}
 	}
 }

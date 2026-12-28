@@ -28,6 +28,7 @@ import androidx.core.net.toUri
 import androidx.navigation3.runtime.NavKey
 import com.miyuyan.preference.ItemPreference
 import com.miyuyan.preference.JumpPreference
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.sysuer.R
@@ -54,7 +55,7 @@ fun AboutRoute(
 		name: String, url: String, icon: Int = R.drawable.version, summary: String? = null
 	) {
 		ItemPreference(
-				title = name, icon = icon, modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+				title = name, icon = icon, modifier = if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
 			with(sharedTransitionScope) {
 				Modifier.sharedBounds(
 						sharedContentState = rememberSharedContentState(

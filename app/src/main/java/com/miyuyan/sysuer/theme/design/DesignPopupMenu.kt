@@ -1,9 +1,13 @@
 package com.miyuyan.sysuer.theme.design
 
 import android.os.Build
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
@@ -11,8 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -23,10 +29,14 @@ import androidx.compose.ui.unit.dp
 import com.itos.coui.menu.CouiMenuItem
 import com.itos.coui.menu.Menu as CouiMenu
 import com.miyuyan.preference.simplemenu.SimpleMenuPopup
+import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.basic.DropdownImpl
+import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
 import top.yukonga.miuix.kmp.window.WindowListPopup
 
 /**
@@ -93,23 +103,62 @@ fun DesignPopupMenu(
 
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> {
-			WindowListPopup(
-				show = true,
-				onDismissRequest = onDismissRequest,
-			) {
-				Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-					items.forEachIndexed { index, item ->
-						DropdownImpl(
-							text = item.text,
-							optionSize = items.size,
-							isSelected = item.selected,
-							index = index,
-							enabled = item.enabled,
-							onSelectedIndexChange = {
-								onDismissRequest()
-								item.onClick()
-							},
-						)
+			val backdrop = LocalMiuixBackdrop.current
+			if (LocalMiuixGlassEnabled.current && backdrop != null) {
+				val mounted = remember { mutableStateOf(true) }
+				val anchorRect = Rect(
+					left = effectiveAnchor.left.toFloat(),
+					top = effectiveAnchor.top.toFloat(),
+					right = effectiveAnchor.right.toFloat(),
+					bottom = effectiveAnchor.bottom.toFloat(),
+				)
+				PopupLayout(
+					visible = mounted,
+					enableWindowDim = false,
+					enableBackHandler = false,
+					enterTransition = EnterTransition.None,
+					exitTransition = ExitTransition.None,
+				) {
+					Box(modifier = Modifier.fillMaxSize()) {
+						GlassDropdownPopup(
+							show = true,
+							onDismissRequest = onDismissRequest,
+							anchorBounds = anchorRect,
+							backdrop = backdrop,
+						) {
+							items.forEach { item ->
+								GlassPopupItem(
+									text = item.text,
+									selected = item.selected,
+									enabled = item.enabled,
+									onClick = {
+										onDismissRequest()
+										item.onClick()
+									},
+								)
+							}
+						}
+					}
+				}
+			} else {
+				WindowListPopup(
+					show = true,
+					onDismissRequest = onDismissRequest,
+				) {
+					Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+						items.forEachIndexed { index, item ->
+							DropdownImpl(
+								text = item.text,
+								optionSize = items.size,
+								isSelected = item.selected,
+								index = index,
+								enabled = item.enabled,
+								onSelectedIndexChange = {
+									onDismissRequest()
+									item.onClick()
+								},
+							)
+						}
 					}
 				}
 			}

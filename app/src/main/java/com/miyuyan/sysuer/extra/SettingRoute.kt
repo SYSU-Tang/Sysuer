@@ -43,6 +43,7 @@ import com.miyuyan.preference.EditPreference
 import com.miyuyan.preference.FilterPreference
 import com.miyuyan.preference.ItemPreference
 import com.miyuyan.preference.JumpPreference
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.Preference
 import com.miyuyan.preference.PreferenceCategory
@@ -57,10 +58,12 @@ import com.miyuyan.sysuer.nav.JsList
 import com.miyuyan.sysuer.nav.Setting
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.preference.BrowserPreference
+import com.miyuyan.sysuer.preference.NoticePreference
 import com.miyuyan.sysuer.preference.SettingPreference
 import com.miyuyan.sysuer.theme.AppThemeColor
 import com.miyuyan.sysuer.theme.NavBarStyle
 import com.miyuyan.sysuer.theme.UiStyle
+import com.miyuyan.sysuer.theme.isDualPaneLayout
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.view.ActivityPager
@@ -89,9 +92,11 @@ fun SettingRoute(
 	val activity = LocalActivity.current
 	val sp = remember { SettingPreference(context) }
 	val browserPreference = remember { BrowserPreference(context) }
+	val noticePreference = remember { NoticePreference(context) }
 
 	// DataStore 变化流：写入即时更新快照并发出新值，驱动本页重组
 	val prefs by sp.data.collectAsStateWithLifecycle()
+	val noticePrefs by noticePreference.data.collectAsStateWithLifecycle()
 
 	ActivityPager(
 			title = stringResource(R.string.setting),
@@ -107,7 +112,7 @@ fun SettingRoute(
 				item {
 					val rawStyle = prefs[SettingPreference.UI_STYLE] ?: UiStyle.AUTO.value
 					val allEntries = stringArrayResource(R.array.ui_style).toList()
-					val allValues = stringArrayResource(R.array.values_4).toList()
+					val allValues = stringArrayResource(R.array.values_5).toList()
 					val entryEnabled = allValues.map { UiStyle.fromValue(it).isSupported() }
 					val currentStyle = UiStyle.fromValue(rawStyle)
 					val effectiveStyle = UiStyle.resolveEffectiveStyle(currentStyle)
@@ -115,6 +120,7 @@ fun SettingRoute(
 						UiStyle.AUTO -> {
 							val label = when (effectiveStyle) {
 								UiStyle.MIUIX -> stringResource(R.string.ui_style_miuix)
+								UiStyle.MIUIX_GLASS -> stringResource(R.string.ui_style_miuix_glass)
 								UiStyle.COUI -> stringResource(R.string.ui_style_coui)
 								else -> stringResource(R.string.ui_style_material3)
 							}
@@ -123,7 +129,7 @@ fun SettingRoute(
 
 						else -> allEntries.getOrElse(allValues.indexOf(rawStyle)) { "" }
 					}
-					val styleReqNote = stringResource(R.string.ui_style_coui_requires_s)
+					val styleReqNote = "${stringResource(R.string.ui_style_coui_requires_s)}；${stringResource(R.string.ui_style_miuix_glass_requires_t)}"
 					val styleSummary =
 						if (styleBaseSummary.isNotEmpty()) "$styleBaseSummary\n$styleReqNote" else styleReqNote
 					MenuPreference(
@@ -281,7 +287,7 @@ fun SettingRoute(
 					val rawNavStyle =
 						prefs[SettingPreference.NAV_BAR_STYLE] ?: NavBarStyle.FOLLOW_THEME.value
 					val allNavEntries = stringArrayResource(R.array.nav_bar_style).toList()
-					val allNavValues = stringArrayResource(R.array.values_5).toList()
+					val allNavValues = stringArrayResource(R.array.values_6).toList()
 					val navEntryEnabled =
 						allNavValues.map { NavBarStyle.fromValue(it).isSupported() }
 					val currentNavStyle = NavBarStyle.fromValue(rawNavStyle)
@@ -294,6 +300,7 @@ fun SettingRoute(
 						NavBarStyle.FOLLOW_THEME -> {
 							val label = when (effectiveNavStyle) {
 								NavBarStyle.MIUIX -> stringResource(R.string.nav_bar_style_miuix)
+								NavBarStyle.MIUIX_GLASS -> stringResource(R.string.nav_bar_style_miuix_glass)
 								NavBarStyle.COUI -> stringResource(R.string.nav_bar_style_coui)
 								NavBarStyle.LIQUID_GLASS -> stringResource(R.string.nav_bar_style_liquid_glass)
 								else -> stringResource(R.string.nav_bar_style_material3)
@@ -318,6 +325,21 @@ fun SettingRoute(
 							onChange = { _, _, value ->
 								value?.let { sp.navBarStyle = it }
 							},
+					)
+				}
+				item {
+					val isDualPane = isDualPaneLayout()
+					val summary = if (isDualPane) {
+						"${stringResource(R.string.shared_animation_summary)}\n${stringResource(R.string.shared_animation_disabled_in_dual_pane)}"
+					} else {
+						stringResource(R.string.shared_animation_summary)
+					}
+					SwitchPreference(
+							title = stringResource(R.string.shared_animation),
+							summary = summary,
+							checked = prefs[SettingPreference.SHARED_ANIMATION] ?: true,
+							onCheckedChange = { sp.sharedAnimation = it },
+							icon = { PreferenceIcon(R.drawable.window) },
 					)
 				}
 				item {
@@ -468,6 +490,15 @@ fun SettingRoute(
 							},
 					)
 				}
+				item {
+					SwitchPreference(
+							title = stringResource(R.string.remote_notice),
+							summary = stringResource(R.string.remote_notice_summary),
+							checked = noticePrefs[NoticePreference.ENABLED] ?: true,
+							onCheckedChange = { noticePreference.enabled = it },
+							icon = { PreferenceIcon(R.drawable.notice) },
+					)
+				}
 			}
 			PreferenceCategory(title = stringResource(R.string.browser)) {
 				item {
@@ -604,7 +635,7 @@ fun SettingRoute(
 					ItemPreference(
 							title = stringResource(R.string.help),
 							icon = R.drawable.help,
-							modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+							modifier = if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
 								with(sharedTransitionScope) {
 									Modifier.sharedBounds(
 											sharedContentState = rememberSharedContentState(
