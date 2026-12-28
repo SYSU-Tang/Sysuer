@@ -51,9 +51,7 @@ class HttpManager {
 	 *
 	 * @return OkHttpClient 客户端
 	 */
-	var client: OkHttpClient = OkHttpClient.Builder()
-		.connectTimeout(30, TimeUnit.SECONDS)
-		.readTimeout(30, TimeUnit.SECONDS).writeTimeout(30, TimeUnit.SECONDS).build()
+	var client: OkHttpClient = sharedBaseClient.newBuilder().build()
 
 	/**
 	 * 设置请求参数
@@ -312,4 +310,15 @@ class HttpManager {
 //	enum class Status {
 //		UNSTARTED, LOADING, UNAUTHORIZED, SUCCESS, ERROR,
 //	}
+
+	companion object {
+		/** 全局共享底层 OkHttpClient，复用同一套 ConnectionPool 与 Dispatcher 线程池 */
+		private val sharedBaseClient: OkHttpClient by lazy {
+			OkHttpClient.Builder()
+				.connectTimeout(30, TimeUnit.SECONDS)
+				.readTimeout(30, TimeUnit.SECONDS)
+				.writeTimeout(30, TimeUnit.SECONDS)
+				.build()
+		}
+	}
 }

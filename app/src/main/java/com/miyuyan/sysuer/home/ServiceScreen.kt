@@ -55,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -68,7 +69,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
@@ -110,7 +110,10 @@ internal fun ServiceScreen(
 	animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
 	val context = LocalContext.current
-	val config = remember { ContextUtil(context) }
+	val config = remember(context) { ContextUtil(context) }
+	DisposableEffect(config) {
+		onDispose { config.dispose() }
+	}
 	var showActionItem by remember { mutableStateOf<ServiceConfig?>(null) }
 	var showOrderDialog by rememberSaveable { mutableStateOf(false) }
 	val collection = serviceViewModel.collection
@@ -137,10 +140,8 @@ internal fun ServiceScreen(
 		}
 	}
 
-	val locales = LocalConfiguration.current.locales.toLanguageTags()
-	LaunchedEffect(locales) {
-		// 与 HomeRoute 保持相同的 Locale 标签格式，避免缓存键不一致导致重复解析
-		serviceViewModel.loadServiceData(locales)
+	LaunchedEffect(Unit) {
+		serviceViewModel.loadServiceData()
 		serviceViewModel.loadCollection()
 	}
 	LaunchedEffect(Unit) {

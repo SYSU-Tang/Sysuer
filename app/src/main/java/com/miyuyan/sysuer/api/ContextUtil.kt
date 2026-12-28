@@ -49,7 +49,8 @@ class ContextUtil(val context: Context) {
 		}
 
 	private val privacyPreference = PrivacyPreference(context.applicationContext)
-	private val loginManager: LoginManager = LoginManager(context.applicationContext)
+	// 惰性初始化：避免随 ContextUtil 构造而提前创建 OkHttpClient / CookieStore（及触发 WebView 初始化）
+	private val loginManager: LoginManager by lazy { LoginManager(context.applicationContext) }
 	// 惰性初始化：Tink AndroidKeysetManager 需访问 AndroidKeyStore（数百 ms），
 	// 避免在冷启动关键路径上随 ContextUtil 构造而同步执行
 	val accountManager: AccountManager by lazy { AccountManager.getInstance(context.applicationContext) }

@@ -2,6 +2,7 @@ package com.miyuyan.sysuer.home
 
 import android.app.Application
 import android.content.res.Configuration
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.core.os.LocaleListCompat
@@ -27,32 +28,52 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 	val allItems: SnapshotStateList<ServiceConfig> = mutableStateListOf()
 	val serviceData: SnapshotStateList<Pair<String, List<ServiceConfig>>> = mutableStateListOf()
 	private var loadedLocales: String? = null
+	private var loadingLocales: String? = null
+	private var loadServiceDataJob: Job? = null
 	private val collectionGuard = LoadGuard<Unit>()
 
 	/**
-	 * 加载服务数据。数据源为带语言限定符的 raw 资源（raw / raw-en），
-	 * 语言切换后 Activity 虽会重建但 ViewModel 保留，
-	 * 因此仅在传入的 locales 变化时清空并按新语言重新加载
-	 * @param locales 调用方（Activity）当前的Locale标签，如 "zh-CN"、"en-US"
+	 * 获取当前生效的应用语言：优先取 AppCompat 应用内语言（兼容 API ≤ 32），
+	 * 未指定（跟随系统）时回落到 Application 资源配置语言
 	 * */
-	fun loadServiceData(locales: String) {
-		val normalized = LocaleListCompat.forLanguageTags(locales).toLanguageTags().ifEmpty { locales }
+	private fun resolveCurrentLocales(): LocaleListCompat {
+		val appLocales = AppCompatDelegate.getApplicationLocales()
+		return if (!appLocales.isEmpty) appLocales
+		else LocaleListCompat.wrap(application.resources.configuration.locales)
+	}
+
+	/**
+	 * 异步加载服务数据。数据源为带语言限定符的 raw 资源（raw / raw-en），
+	 * 语言切换后 Activity 会重建但 ViewModel 保留，
+	 * 因此仅在当前生效的语言变化时清空并按新语言重新加载
+	 * */
+	fun loadServiceData() {
+		val targetLocales = resolveCurrentLocales()
+		val normalized = targetLocales.toLanguageTags()
 		if (allItems.isNotEmpty() && normalized == loadedLocales) return
-		serviceData.clear()
-		allItems.clear()
-		val baseConfig = Configuration(application.resources.configuration)
-		(LocaleListCompat.forLanguageTags(normalized).unwrap() as? android.os.LocaleList)
-			?.takeIf { !it.isEmpty }?.let(baseConfig::setLocales)
-		val resources = application.createConfigurationContext(baseConfig).resources
-		val text = resources.openRawResource(R.raw.service).bufferedReader().use { it.readText() }
-		val groups = runCatching {
-			SysuerJson.decodeFromString<List<ServiceGroup>>(text)
-		}.getOrDefault(emptyList())
-		groups.forEach { group ->
-			serviceData.add(Pair(group.name, group.items))
-			allItems.addAll(group.items)
+		if (normalized == loadingLocales && loadServiceDataJob?.isActive == true) return
+		loadServiceDataJob?.cancel()
+		loadingLocales = normalized
+		loadServiceDataJob = viewModelScope.launch(Dispatchers.IO) {
+			val baseConfig = Configuration(application.resources.configuration)
+			(targetLocales.unwrap() as? android.os.LocaleList)
+				?.takeIf { !it.isEmpty }?.let(baseConfig::setLocales)
+			val resources = application.createConfigurationContext(baseConfig).resources
+			val text = resources.openRawResource(R.raw.service).bufferedReader().use { it.readText() }
+			val groups = runCatching {
+				SysuerJson.decodeFromString<List<ServiceGroup>>(text)
+			}.getOrDefault(emptyList())
+			val newServiceData = groups.map { Pair(it.name, it.items) }
+			val newAllItems = groups.flatMap { it.items }
+			withContext(Dispatchers.Main) {
+				serviceData.clear()
+				serviceData.addAll(newServiceData)
+				allItems.clear()
+				allItems.addAll(newAllItems)
+				loadedLocales = normalized
+				loadingLocales = null
+			}
 		}
-		loadedLocales = normalized
 	}
 
 	private val _orderCollection = mutableStateListOf<ServiceConfig>()
@@ -62,9 +83,11 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 	 * 收藏项展示名跟随当前语言：优先用 [allItems] 中当前语言的配置，
 	 * 找不到（如数据尚未加载或服务已下架）时回落到收藏时存储的 JSON 快照
 	 * */
-	private fun List<ServiceCollectionEntity>.resolveConfigs(): List<ServiceConfig> =
+	private fun List<ServiceCollectionEntity>.resolveConfigs(
+		items: List<ServiceConfig> = allItems
+	): List<ServiceConfig> =
 		mapNotNull { entity ->
-			allItems.firstOrNull { it.id == entity.serviceId } ?: entity.serviceJson?.let {
+			items.firstOrNull { it.id == entity.serviceId } ?: entity.serviceJson?.let {
 				runCatching { SysuerJson.decodeFromString<ServiceConfig>(it) }.getOrNull()
 			}
 		}
@@ -73,7 +96,9 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 		if (!collectionGuard.tryStart(Unit, force)) return
 		viewModelScope.launch(Dispatchers.IO) {
 			try {
-				val refreshed = db.collectionDao().getCollectedServices().resolveConfigs()
+				loadServiceDataJob?.join()
+				val itemsSnapshot = withContext(Dispatchers.Main) { allItems.toList() }
+				val refreshed = db.collectionDao().getCollectedServices().resolveConfigs(itemsSnapshot)
 				withContext(Dispatchers.Main) {
 					_collection.clear()
 					_collection.addAll(refreshed)

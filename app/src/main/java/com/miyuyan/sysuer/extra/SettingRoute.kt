@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Icon
@@ -52,6 +50,7 @@ import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.preference.SwitchPreference
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.SettingManager
+import com.miyuyan.sysuer.api.TelemetryManager
 import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.nav.Developer
 import com.miyuyan.sysuer.nav.JsList
@@ -552,6 +551,18 @@ fun SettingRoute(
 							checked = prefs[SettingPreference.UPDATE] ?: true,
 							onCheckedChange = { sp.update = it },
 							icon = { PreferenceIcon(R.drawable.refresh) },
+					)
+				}
+				item {
+					SwitchPreference(
+							title = stringResource(R.string.telemetry),
+							summary = stringResource(R.string.telemetry_summary),
+							checked = prefs[SettingPreference.TELEMETRY] ?: true,
+							onCheckedChange = { enabled ->
+								sp.telemetry = enabled
+								TelemetryManager.apply(context, enabled)
+							},
+							icon = { PreferenceIcon(R.drawable.privacy) },
 					)
 				}
 				if (prefs[SettingPreference.DEVELOPER_MODE] == true) {

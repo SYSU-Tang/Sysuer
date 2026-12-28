@@ -359,7 +359,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 		viewModelScope.launch {
 			try {
 				val response = fetchLeafInfo(classId, leafId)
-				val contentInfo = response?.getJSONObject("data")?.getJSONObject("content_info")
+				val contentInfo = response.getJSONObject("data")?.getJSONObject("content_info")
 				val fileUrl = contentInfo?.let { findFileUrl(it) }
 				if (fileUrl == null) {
 					_downloadingLeafIds.update { it - leafId }

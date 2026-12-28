@@ -117,6 +117,8 @@
     <string name="qq_group">QQ Group</string>
     <string name="feedback">Feedback</string>
     <string name="check_update">Update Check</string>
+    <string name="telemetry">Telemetry</string>
+    <string name="telemetry_summary">Allow anonymous usage analytics and crash reports to help improve app stability</string>
     <string name="permission">Permission</string>
     <string name="scan">Scan</string>
     <string name="qrcode">SYSU Code</string>

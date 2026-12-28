@@ -30,11 +30,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Shortcut
 import androidx.compose.material.icons.rounded.AccountCircle
@@ -70,6 +70,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -183,7 +184,10 @@ internal fun DashboardScreen(
 	backStack: MutableList<NavKey>,
 ) {
 	val context = LocalContext.current
-	val config = remember { ContextUtil(context) }
+	val config = remember(context) { ContextUtil(context) }
+	DisposableEffect(config) {
+		onDispose { config.dispose() }
+	}
 	val coroutineScope = rememberCoroutineScope()
 	LaunchedEffect(Unit) {
 		dashboardViewModel.getTerm()
@@ -243,33 +247,84 @@ internal fun DashboardScreen(
 
 	val hPad = dimensionResource(R.dimen.horizontal_padding)
 	val vPad = dimensionResource(R.dimen.vertical_padding)
+	val vMargin = dimensionResource(R.dimen.vertical_margin)
 	val bottomOverlay = LocalBottomOverlayPadding.current
-	FlowRow(
+
+	// 将副作用与数据订阅置于 LazyColumn 外部，避免卡片滑出视口时停止加载或丢弃刷新监听
+	LaunchedEffect(term) {
+		if (term.isNotEmpty() && dashboardViewModel.shouldEnqueueWidgetUpdate(term)) {
+			getInstance(context).enqueue(
+					OneTimeWorkRequest.Builder(WidgetUpdateWorker::class.java).setInputData(
+							Data.Builder().putStringArray(
+									"components", arrayOf(
+									"TodayClassWidget", "RecentClassWidget", "NextClassWidget"
+							)
+							).build()
+					).build()
+			)
+		}
+	}
+	LaunchedEffect(term) {
+		if (term.isNotEmpty()) {
+			dashboardViewModel.getTodayCourses(term)
+		}
+	}
+	if (4 in selectedSet) {
+		LaunchedEffect(term) {
+			if (term.isNotEmpty()) {
+				dashboardViewModel.getExamWeekName(term)
+			}
+		}
+		LaunchedEffect(finalExamWeek) {
+			if (term.isNotEmpty() && finalExamWeek.isNotEmpty()) {
+				dashboardViewModel.getExams(term, finalExamWeek)
+			}
+		}
+	}
+	val todoList: List<TodoEntity> = if (5 in selectedSet) {
+		val state by todoManager.todoModel.todoList.observeAsState(emptyList())
+		val todoRefreshKey = remember { Channel<Unit>(Channel.BUFFERED) }
+		LaunchedEffect(Unit) {
+			if (todoManager.todoModel.todoList.value == null) {
+				todoManager.init()
+				todoManager.refresh("status = ?", arrayOf("0"))
+			}
+			todoRefreshKey.receiveAsFlow().collect {
+				todoManager.refresh("status = ?", arrayOf("0"))
+			}
+		}
+		todoManager.refreshListener = { todoRefreshKey.trySend(Unit) }
+		state
+	} else emptyList()
+
+	LazyColumn(
 			modifier = Modifier
 				.fillMaxSize()
-				.nestedScroll(rememberNestedScrollInteropConnection())
-				.verticalScroll(rememberScrollState())
-				.padding(
-					start = hPad,
-					top = vPad,
-					end = hPad,
-					bottom = vPad + bottomOverlay,
-				),
-			maxItemsInEachRow = 2,
-			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin))
+				.nestedScroll(rememberNestedScrollInteropConnection()),
+			contentPadding = PaddingValues(
+				start = hPad,
+				top = vPad,
+				end = hPad,
+				bottom = vPad + bottomOverlay,
+			),
+			verticalArrangement = Arrangement.spacedBy(vMargin)
 	) {
-		if (0 in selectedSet) ShortcutSection(
-				backStack, dashboardViewModel, homeViewModel
-		) { showActionItem = it }
+		if (0 in selectedSet) item(key = "shortcuts", contentType = "shortcuts") {
+			ShortcutSection(
+					backStack, dashboardViewModel, homeViewModel
+			) { showActionItem = it }
+		}
 
-		TodayCoursesSection(
-				todayCourses = todayCourses,
-				courseProgressState = courseProgressState,
-				todoManager = todoManager,
-				backStack = backStack,
-		)
+		if (todayCourses.isNotEmpty()) item(key = "today_courses", contentType = "today_courses") {
+			TodayCoursesSection(
+					todayCourses = todayCourses,
+					courseProgressState = courseProgressState,
+					todoManager = todoManager,
+					backStack = backStack,
+			)
+		}
 
-		if (1 in selectedSet || 2 in selectedSet) {
+		if (1 in selectedSet || 2 in selectedSet) item(key = "schedule", contentType = "schedule") {
 			ScheduleSection(
 					nextClassInfo = nextClassInfo,
 					term = term,
@@ -278,110 +333,76 @@ internal fun DashboardScreen(
 					onNextClassClick = { backStack.add(CourseSchedule) },
 					onTimeCardClick = { backStack.add(Agenda) })
 		}
-		LaunchedEffect(term) {
-			if (term.isNotEmpty() && dashboardViewModel.shouldEnqueueWidgetUpdate(term)) {
-				getInstance(context).enqueue(
-						OneTimeWorkRequest.Builder(WidgetUpdateWorker::class.java).setInputData(
-								Data.Builder().putStringArray(
-										"components", arrayOf(
-										"TodayClassWidget", "RecentClassWidget", "NextClassWidget"
+
+		if (3 in selectedSet) item(key = "courses", contentType = "courses") {
+			// CourseSection 输出标题与卡片两个同级节点，用 Column 保持与原 FlowRow 一致的垂直间距
+			Column(verticalArrangement = Arrangement.spacedBy(vMargin)) {
+				CourseSection(
+						todayCourses = todayCourses,
+						recentCourses = recentCourses,
+						showDate = settingManager.courseDate,
+						nextClassIndex = nextClassIndex,
+						onCourseClick = {
+							backStack.add(it)
+						},
+						onCourseLongClick = { text ->
+							coroutineScope.launch {
+								clipboard.setClipEntry(
+										ClipData.newPlainText("text", text).toClipEntry()
 								)
-								).build()
-						).build()
+							}
+							config.toast(R.string.copy_successfully)
+						},
+						onTitleClick = {
+							backStack.add(CourseSchedule)
+						},
+						sharedTransitionScope = sharedTransitionScope,
+						animatedVisibilityScope = animatedVisibilityScope
 				)
 			}
 		}
-		LaunchedEffect(term) {
-			if (term.isNotEmpty()) {
-				dashboardViewModel.getTodayCourses(term)
+
+		if (4 in selectedSet) item(key = "exams", contentType = "exams") {
+			Column(verticalArrangement = Arrangement.spacedBy(vMargin)) {
+				ExamSection(
+						week18Exams = week18Exams,
+						week19Exams = week19Exams,
+						showWeek18 = showWeek18,
+						todayExamIndex = todayExamIndex,
+						onToggle = { dashboardViewModel.setShowWeek18(it) },
+						onExamClick = { json ->
+							dashboardViewModel.getSelectedCourses(json.getString("examSubjectName"))
+						},
+						onExamLongClick = { text ->
+							coroutineScope.launch {
+								clipboard.setClipEntry(
+										ClipData.newPlainText("text", text).toClipEntry()
+								)
+							}
+							config.toast(R.string.copy_successfully)
+						},
+						onTitleClick = {
+							backStack.add(Exam)
+						},
+						coroutineScope = coroutineScope,
+						sharedTransitionScope = sharedTransitionScope,
+						animatedVisibilityScope = animatedVisibilityScope,
+				)
 			}
 		}
-		if (3 in selectedSet) {
-			CourseSection(
-					todayCourses = todayCourses,
-					recentCourses = recentCourses,
-					showDate = settingManager.courseDate,
-					nextClassIndex = nextClassIndex,
-					onCourseClick = {
-						backStack.add(it)
-					},
-					onCourseLongClick = { text ->
-						coroutineScope.launch {
-							clipboard.setClipEntry(
-									ClipData.newPlainText("text", text).toClipEntry()
-							)
-						}
-						config.toast(R.string.copy_successfully)
-					},
-					onTitleClick = {
-						backStack.add(CourseSchedule)
-					},
-					sharedTransitionScope = sharedTransitionScope,
-					animatedVisibilityScope = animatedVisibilityScope
-			)
-		}
 
-		if (4 in selectedSet) {
-			LaunchedEffect(term) {
-				if (term.isNotEmpty()) {
-					dashboardViewModel.getExamWeekName(term)
-				}
+		if (5 in selectedSet) item(key = "todos", contentType = "todos") {
+			Column(verticalArrangement = Arrangement.spacedBy(vMargin)) {
+				TodoSection(
+						todoList = todoList,
+						onViewAllClick = {
+							backStack.add(Todo)
+						},
+						todoManager = todoManager,
+						animatedVisibilityScope = animatedVisibilityScope,
+						sharedTransitionScope = sharedTransitionScope
+				)
 			}
-
-			LaunchedEffect(finalExamWeek) {
-				if (term.isNotEmpty() && finalExamWeek.isNotEmpty()) {
-					dashboardViewModel.getExams(term, finalExamWeek)
-				}
-			}
-
-			ExamSection(
-					week18Exams = week18Exams,
-					week19Exams = week19Exams,
-					showWeek18 = showWeek18,
-					todayExamIndex = todayExamIndex,
-					onToggle = { dashboardViewModel.setShowWeek18(it) },
-					onExamClick = { json ->
-						dashboardViewModel.getSelectedCourses(json.getString("examSubjectName"))
-					},
-					onExamLongClick = { text ->
-						coroutineScope.launch {
-							clipboard.setClipEntry(
-									ClipData.newPlainText("text", text).toClipEntry()
-							)
-						}
-						config.toast(R.string.copy_successfully)
-					},
-					onTitleClick = {
-						backStack.add(Exam)
-					},
-					coroutineScope = coroutineScope,
-					sharedTransitionScope = sharedTransitionScope,
-					animatedVisibilityScope = animatedVisibilityScope,
-			)
-		}
-
-		if (5 in selectedSet) {
-			val todoList by todoManager.todoModel.todoList.observeAsState(emptyList())
-			val todoRefreshKey = remember { Channel<Unit>(Channel.BUFFERED) }
-			LaunchedEffect(Unit) {
-				if (todoManager.todoModel.todoList.value == null) {
-					todoManager.init()
-					todoManager.refresh("status = ?", arrayOf("0"))
-				}
-				todoRefreshKey.receiveAsFlow().collect {
-					todoManager.refresh("status = ?", arrayOf("0"))
-				}
-			}
-			todoManager.refreshListener = { todoRefreshKey.trySend(Unit) }
-			TodoSection(
-					todoList = todoList,
-					onViewAllClick = {
-						backStack.add(Todo)
-					},
-					todoManager = todoManager,
-					animatedVisibilityScope = animatedVisibilityScope,
-					sharedTransitionScope = sharedTransitionScope
-			)
 		}
 	}
 }

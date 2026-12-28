@@ -146,6 +146,13 @@ class SettingPreference(context: Context) {
 			store.set(UPDATE, value)
 		}
 
+	/** 是否开启遥测功能（Firebase Analytics 与 Crashlytics） @default true */
+	var telemetry: Boolean
+		get() = store.get(TELEMETRY, true)
+		set(value) {
+			store.set(TELEMETRY, value)
+		}
+
 	/** 是否首次启动 @default false */
 	var isFirstLaunch: Boolean
 		get() = store.get(IS_FIRST_LAUNCH, false)
@@ -185,6 +192,7 @@ class SettingPreference(context: Context) {
 		internal val DASHBOARD = stringSetPreferencesKey("dashboard")
 		internal val HOME = stringPreferencesKey("home")
 		internal val UPDATE = booleanPreferencesKey("update")
+		internal val TELEMETRY = booleanPreferencesKey("telemetry")
 		internal val IS_FIRST_LAUNCH = booleanPreferencesKey("launch")
 		internal val IS_AGREE = booleanPreferencesKey("agree")
 	}

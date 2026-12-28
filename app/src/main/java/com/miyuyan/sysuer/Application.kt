@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.fragment.app.FragmentActivity
 import com.miyuyan.sysuer.api.SettingManager
 import com.miyuyan.sysuer.api.ShizukuHelper
+import com.miyuyan.sysuer.api.TelemetryManager
 import com.miyuyan.sysuer.preference.PreferenceStore
 import com.miyuyan.sysuer.preference.sharedPreferencesMigration
 import com.miyuyan.sysuer.theme.CouiBootstrap
@@ -26,6 +27,7 @@ class Application : Application() {
 			CouiBootstrap.init()
 		}
 		SettingManager.getInstance(this).setTheme()
+		TelemetryManager.scheduleInit(this)
 
 		val appContext = this
 		CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {

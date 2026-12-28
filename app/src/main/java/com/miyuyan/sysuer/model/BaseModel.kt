@@ -52,10 +52,12 @@ abstract class BaseModel(context: Context) {
 	/** 抽象鉴权管理器，由具体子类配置相应的 WebVPN / Host 与登录地址 */
 	abstract val authorizationManager: AuthorizationManager
 
-	/** HTTP 请求管理器，配置主线程 Handler、Cookie 管理器与缓存 */
-	open val http: HttpManager = HttpManager().apply {
-		cookieManager = CookieManager(context)
-		setCache(context.cacheDir)
+	/** HTTP 请求管理器，惰性初始化以避免子类 override 时父类白建一份无用的 OkHttpClient 与 Cache */
+	open val http: HttpManager by lazy {
+		HttpManager().apply {
+			cookieManager = CookieManager(context)
+			setCache(context.cacheDir)
+		}
 	}
 
 	// ============================================================================================

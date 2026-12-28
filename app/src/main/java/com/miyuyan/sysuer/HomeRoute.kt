@@ -11,8 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Person
-import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
-import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,9 +20,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -44,6 +42,8 @@ import com.miyuyan.sysuer.home.ServiceConfig
 import com.miyuyan.sysuer.home.ServiceScreen
 import com.miyuyan.sysuer.home.ServiceViewModel
 import com.miyuyan.sysuer.nav.Browser
+import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import com.miyuyan.sysuer.todo.TodoModel
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
@@ -65,15 +65,22 @@ fun HomeRoute(
 	}
 	val homeViewModel: HomeViewModel = viewModel()
 	val serviceViewModel: ServiceViewModel = viewModel()
-	val spm: PreferenceViewModel = viewModel()
+	val spm: PreferenceViewModel = if (activityOwner != null) {
+		viewModel(viewModelStoreOwner = activityOwner)
+	} else {
+		viewModel()
+	}
 	val settingManager = SettingManager.getInstance(context)
 	val todoModel: TodoModel = viewModel()
-	val todoManager = TodoManager(context, LocalLifecycleOwner.current.lifecycleScope, todoModel)
+	val lifecycleScope = LocalLifecycleOwner.current.lifecycleScope
+	val todoManager = remember(context, lifecycleScope, todoModel) {
+		TodoManager(context, lifecycleScope, todoModel)
+	}
 	val progressMax by dashboardViewModel.progressMax.collectAsStateWithLifecycle()
 	val progressCurrent by dashboardViewModel.progressCurrent.collectAsStateWithLifecycle()
 	var searchQuery by rememberSaveable { mutableStateOf("") }
 	LaunchedEffect(Unit) {
-		serviceViewModel.loadServiceData(context.resources.configuration.locales.toLanguageTags())
+		serviceViewModel.loadServiceData()
 	}
 	val allItems = serviceViewModel.allItems
 	val searchResults = remember(searchQuery, allItems) {
@@ -110,15 +117,15 @@ fun HomeRoute(
 			backStack.add(Browser(item.url, item.name ?: ""))
 		} else ContextUtil.getInstance(context).toast(R.string.activity_not_found)
 	}
+
 	val pagerState = rememberPagerState(pageCount = { 3 })
 	ActivityPager(
 			title = stringResource(R.string.app_name),
 			pagerState = pagerState,
-			beyondViewportPageCount = 2,
+			beyondViewportPageCount = 0,
 			navs = listOf(
 					MenuItem(
-							stringResource(R.string.dashboard),
-							iconVector = Icons.Rounded.Dashboard
+							stringResource(R.string.dashboard), iconVector = Icons.Rounded.Dashboard
 					),
 					MenuItem(stringResource(R.string.service), iconVector = Icons.Rounded.GridView),
 					MenuItem(stringResource(R.string.account), iconVector = Icons.Rounded.Person),
@@ -127,26 +134,26 @@ fun HomeRoute(
 				when (page) {
 					0 -> {
 						DesignLinearProgressIndicator(
-							progress = if (progressMax > 0) progressCurrent.toFloat() / progressMax else 1f,
-							modifier = Modifier.fillMaxWidth(),
+								progress = if (progressMax > 0) progressCurrent.toFloat() / progressMax else 1f,
+								modifier = Modifier.fillMaxWidth(),
 						)
 					}
 
 					1 -> {
 						DesignSearchBar(
-							query = searchQuery,
-							onQueryChange = { searchQuery = it },
-							placeholder = stringResource(R.string.search),
-							modifier = Modifier.padding(bottom = 8.dp),
-							expandedContent = { onCollapse ->
-								ServiceSearchResults(
-									results = searchResults,
-									onResultClick = { item ->
-										onCollapse()
-										navigateToServiceItem(item)
-									},
-								)
-							},
+								query = searchQuery,
+								onQueryChange = { searchQuery = it },
+								placeholder = stringResource(R.string.search),
+								modifier = Modifier.padding(bottom = 8.dp),
+								expandedContent = { onCollapse ->
+									ServiceSearchResults(
+											results = searchResults,
+											onResultClick = { item ->
+												onCollapse()
+												navigateToServiceItem(item)
+											},
+									)
+								},
 						)
 					}
 				}

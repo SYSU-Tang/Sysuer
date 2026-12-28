@@ -1,6 +1,6 @@
-<div align="center">
+<div style="text-align: center;">
   <a href="https://github.com/sysu-tang/sysuer">
-    <img src="app/src/main/res/mipmap-xxxhdpi/icon.png" alt="Logo" width="72" height="72">
+    <img src="app/src/main/res/mipmap-xxxhdpi/icon.png" alt="Logo" width="192" height="192">
   </a>
   <h1 >Sysuer - 中大人的专属百宝箱</h1>
   <p>

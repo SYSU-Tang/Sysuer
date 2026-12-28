@@ -46,9 +46,7 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) :
 	}
 
 	private suspend fun fetch(model: JwxtModel): JSONArray? = coroutineScope {
-		val termResponse =
-			model.executeAndWait("jwxt/base-info/acadyearterm/showNewAcadlist", code = 0)
-				?: return@coroutineScope null
+		val termResponse = model.executeAndWait("jwxt/base-info/acadyearterm/showNewAcadlist", code = 0)
 		val term = termResponse.getJSONObject("data")?.getString("acadYearSemester")
 		val week = async {
 			model.executeAndWait(
@@ -62,8 +60,8 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) :
 					code = 2
 			)
 		}
-		val weekResponse = week.await() ?: return@coroutineScope null
-		val coursesResponse = courses.await() ?: return@coroutineScope null
+		val weekResponse = week.await()
+		val coursesResponse = courses.await()
 		JSONArray.of(termResponse, weekResponse, coursesResponse)
 	}
 

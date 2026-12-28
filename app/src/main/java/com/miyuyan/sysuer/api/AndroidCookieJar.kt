@@ -5,8 +5,11 @@ import okhttp3.CookieJar
 import okhttp3.HttpUrl
 
 open class AndroidCookieJar : CookieJar {
-	private val webCookieManager = android.webkit.CookieManager.getInstance().apply {
-		setAcceptCookie(true)
+	// 惰性初始化：避免在构造 OkHttpClient/LoginManager 时提前触发 Chromium WebView 加载
+	private val webCookieManager: android.webkit.CookieManager by lazy {
+		android.webkit.CookieManager.getInstance().apply {
+			setAcceptCookie(true)
+		}
 	}
 	
 	override fun loadForRequest(url: HttpUrl): List<Cookie> {

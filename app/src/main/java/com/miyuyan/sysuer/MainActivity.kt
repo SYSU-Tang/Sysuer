@@ -813,6 +813,7 @@ class MainActivity : BaseActivity() {
 			receiver = null
 			receiverRegistered = false
 		}
+		Shizuku.removeBinderReceivedListener(binderReceivedListener)
 		Shizuku.removeRequestPermissionResultListener(requestPermissionResultListener)
 	}
 }
