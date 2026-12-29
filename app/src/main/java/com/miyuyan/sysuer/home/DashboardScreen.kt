@@ -67,6 +67,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -113,7 +114,6 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
-import com.miyuyan.preference.LocalSharedTransitionEnabled
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import androidx.work.Data
@@ -123,6 +123,7 @@ import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
+import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.ClassIsland
 import com.miyuyan.sysuer.MainActivity
 import com.miyuyan.sysuer.R
@@ -132,24 +133,25 @@ import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.api.PreferenceViewModel
 import com.miyuyan.sysuer.api.SettingManager
 import com.miyuyan.sysuer.api.TodoManager
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getString
 import com.miyuyan.sysuer.browser.BrowserActivity
 import com.miyuyan.sysuer.home.CourseState.AFTER
 import com.miyuyan.sysuer.home.CourseState.BEFORE
 import com.miyuyan.sysuer.home.CourseState.IN
 import com.miyuyan.sysuer.home.CourseState.TOMORROW
-import com.miyuyan.sysuer.preference.NoticePreference
-import androidx.compose.material3.SnackbarHostState
 import com.miyuyan.sysuer.nav.Agenda
 import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.nav.CourseDetail
 import com.miyuyan.sysuer.nav.CourseSchedule
 import com.miyuyan.sysuer.nav.Exam
 import com.miyuyan.sysuer.nav.Todo
+import com.miyuyan.sysuer.preference.NoticePreference
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.DesignCard
 import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
 import com.miyuyan.sysuer.theme.design.DesignElevatedCard
-import com.miyuyan.sysuer.theme.design.DesignOutlinedCard
 import com.miyuyan.sysuer.theme.design.DesignSegmentAction
 import com.miyuyan.sysuer.theme.design.DesignSegmentedActionRow
 import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
@@ -164,6 +166,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -173,10 +176,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import kotlin.math.sqrt
-import kotlinx.serialization.json.JsonObject
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getInteger
-import com.miyuyan.sysuer.api.getIntValue
 
 @Composable
 internal fun DashboardScreen(
@@ -1068,7 +1067,7 @@ private fun ScheduleSection(
 			modifier = Modifier.fillMaxWidth(),
 			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap))
 	) {
-		DesignOutlinedCard(
+		DesignCard(
 				modifier = Modifier.weight(1.25f), onClick = onNextClassClick
 		) {
 			AnimatedContent(nextClassInfo) { info ->
@@ -1159,7 +1158,7 @@ private fun DateCard(
 	val currentWeek = week.toIntOrNull()
 	val safeTotalWeek = totalWeek.coerceAtLeast(1)
 
-	DesignOutlinedCard(modifier = modifier, onClick = onClick) {
+	DesignCard(modifier = modifier, onClick = onClick) {
 		Column(
 				modifier = Modifier
 					.fillMaxWidth()

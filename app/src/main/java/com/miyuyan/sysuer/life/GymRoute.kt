@@ -4,14 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,18 +20,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignBreadcrumb
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 /**
  * 体育场馆预订：场地 / 预约 / 订单 / 我的 四个页签。
@@ -167,7 +163,7 @@ private fun GymSubmitBar(viewModel: GymViewModel) {
 	}
 }
 
-/** 场地页顶部面包屑：场地 / 校区 / 场馆，点击可回退到对应层级 */
+/** 场地页顶部面包屑：场地 > 校区 > 场馆，适配三套设计风格，点击可回退到对应层级 */
 @Composable
 private fun GymFieldBreadcrumb(
 	level: Int,
@@ -176,49 +172,17 @@ private fun GymFieldBreadcrumb(
 	onNavigate: (Int) -> Unit,
 ) {
 	val root = stringResource(R.string.field)
-	Row(
-			verticalAlignment = Alignment.CenterVertically,
-			modifier = Modifier
-				.fillMaxWidth()
-				.horizontalScroll(rememberScrollState())
-				.padding(
-						horizontal = dimensionResource(R.dimen.horizontal_margin),
-						vertical = dimensionResource(R.dimen.vertical_margin),
-				),
-	) {
-		GymCrumb(root, selected = level == 0) { onNavigate(0) }
-		if (level >= 1) {
-			GymCrumbSeparator()
-			GymCrumb(campusName, selected = level == 1) { onNavigate(1) }
-		}
-		if (level >= 2) {
-			GymCrumbSeparator()
-			GymCrumb(venueName, selected = true) {}
-		}
+	val items = buildList {
+		add(root)
+		if (level >= 1) add(campusName)
+		if (level >= 2) add(venueName)
 	}
-}
-
-@Composable
-private fun GymCrumbSeparator() {
-	Text(
-			text = "/",
-			style = MaterialTheme.typography.titleSmall,
-			color = MaterialTheme.colorScheme.onSurfaceVariant,
-			modifier = Modifier.padding(horizontal = 4.dp),
-	)
-}
-
-/** 面包屑单级：非当前级可点击回退，当前级高亮且不可点 */
-@Composable
-private fun GymCrumb(text: String, selected: Boolean, onClick: () -> Unit) {
-	Text(
-			text = text,
-			style = MaterialTheme.typography.titleSmall,
-			color = if (selected) MaterialTheme.colorScheme.primary
-			else MaterialTheme.colorScheme.onSurfaceVariant,
-			modifier = Modifier
-				.clip(CircleShape)
-				.clickable(enabled = !selected, onClick = onClick)
-				.padding(horizontal = 4.dp),
+	DesignBreadcrumb(
+		items = items,
+		onItemClick = onNavigate,
+		contentPadding = PaddingValues(
+			horizontal = dimensionResource(R.dimen.horizontal_margin),
+			vertical = dimensionResource(R.dimen.vertical_margin),
+		),
 	)
 }

@@ -3,7 +3,6 @@ package com.miyuyan.sysuer.academic
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,15 +22,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonDefaults
-import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
-import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
-import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,11 +52,16 @@ import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
+import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import kotlinx.serialization.json.JsonObject
-import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun CourseSelectionPreviewScreen(
@@ -283,7 +283,10 @@ internal fun CourseSelectionPreviewFilterPanel(
     val filterValue by viewModel.previewFilterValue.collectAsStateWithLifecycle()
     val hiddenSelectedStatus by viewModel.hiddenSelectedStatus.collectAsStateWithLifecycle()
     val previewType by viewModel.previewType.collectAsStateWithLifecycle()
-    Column {
+    Column(
+            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_gap)),
+            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.horizontal_margin), vertical = dimensionResource(R.dimen.vertical_margin)),
+    ) {
         val previewTypes = intArrayOf(1, 4, 2)
         val previewLabels = listOf(
             stringResource(R.string.my_major),
@@ -296,10 +299,6 @@ internal fun CourseSelectionPreviewFilterPanel(
             onSelected = { viewModel.setPreviewType(previewTypes[it]) },
             small = false,
             fillMaxWidth = true,
-            modifier = Modifier.padding(
-                dimensionResource(R.dimen.horizontal_margin),
-                dimensionResource(R.dimen.vertical_margin),
-            ),
         )
         val activeFilters = listOf(
             filterName.courseName,
@@ -313,8 +312,7 @@ internal fun CourseSelectionPreviewFilterPanel(
         ).filter { !it.isNullOrEmpty() }
         DesignChipGroup(
             modifier = Modifier
-				.fillMaxWidth()
-				.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
+				.fillMaxWidth(),
             horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
         ) {
             DesignElevatedFilterChip(

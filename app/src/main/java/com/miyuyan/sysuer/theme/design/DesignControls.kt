@@ -2,10 +2,7 @@ package com.miyuyan.sysuer.theme.design
 
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,10 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
@@ -53,12 +48,18 @@ import com.itos.coui.theme.CouiTheme
 import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.window.WindowDialog
 import com.itos.coui.dialog.Dialog as CouiDialog
 import com.itos.coui.progressbar.ProgressBar as CouiProgressBar
+import io.github.suqi8.coui.kmp.basic.Card as SuqiCard
+import io.github.suqi8.coui.kmp.basic.CardDefaults as SuqiCardDefaults
+import io.github.suqi8.coui.kmp.basic.LinearProgressIndicator as SuqiLinearProgressIndicator
+import io.github.suqi8.coui.kmp.utils.PressFeedbackType as SuqiPressFeedbackType
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
@@ -68,7 +69,6 @@ import top.yukonga.miuix.kmp.glass.GlassCard as MiuixGlassCard
 import top.yukonga.miuix.kmp.glass.GlassCardDefaults as MiuixGlassCardDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialog as MiuixGlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton as MiuixGlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 
 /**
  * 三风格统一的卡片原语：
@@ -396,26 +396,42 @@ private fun CouiCardSurface(
 	content: @Composable ColumnScope.() -> Unit,
 ) {
 	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
-	val shape = shapeOverride ?: CouiPageDefaults.shape
-	val bg = containerColor.takeOrElse { CouiTheme.colorScheme.card }
-	val clickModifier = if (onClick != null) {
-		val interaction = remember { MutableInteractionSource() }
-		Modifier
-			.couiButtonFeedback(CouiTheme.isDark, interaction, enabled, list = true)
-			.clickable(interaction, null, enabled, onClick = onClick)
-	} else Modifier
-	Column(
-		modifier = modifier
-			.clip(shape)
-			.background(bg)
-			.then(if (border != null) Modifier.border(border, shape) else Modifier)
-			.then(clickModifier),
-		content = {
-			CompositionLocalProvider(LocalContentColor provides CouiTheme.colorScheme.onSurface) {
-				content()
-			}
-		},
+	val cornerRadius = if (shapeOverride == RoundedCornerShape(0.dp)) 0.dp else SuqiCardDefaults.CornerRadius
+	val borderShape = shapeOverride ?: RoundedCornerShape(cornerRadius)
+	val bg = containerColor.takeOrElse { COUITheme.colorScheme.cardBackground }
+	val cardModifier = modifier.then(
+		if (border != null) Modifier.border(border, borderShape) else Modifier
 	)
+	val cardContent: @Composable ColumnScope.() -> Unit = {
+		CompositionLocalProvider(LocalContentColor provides CouiTheme.colorScheme.onSurface) {
+			content()
+		}
+	}
+	if (onClick != null) {
+		SuqiCard(
+			modifier = cardModifier,
+			cornerRadius = cornerRadius,
+			insideMargin = PaddingValues(0.dp),
+			colors = SuqiCardDefaults.defaultColors(
+				color = bg,
+				contentColor = COUITheme.colorScheme.labelPrimary,
+			),
+			pressFeedbackType = if (enabled) SuqiPressFeedbackType.Sink else SuqiPressFeedbackType.None,
+			onClick = if (enabled) onClick else null,
+			content = cardContent,
+		)
+	} else {
+		SuqiCard(
+			modifier = cardModifier,
+			cornerRadius = cornerRadius,
+			insideMargin = PaddingValues(0.dp),
+			colors = SuqiCardDefaults.defaultColors(
+				color = bg,
+				contentColor = COUITheme.colorScheme.labelPrimary,
+			),
+			content = cardContent,
+		)
+	}
 }
 
 /**
@@ -882,6 +898,11 @@ fun DesignLinearProgressIndicator(
 					progress = safeProgress,
 					playing = false,
 					modifier = modifier,
+				)
+			} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+				SuqiLinearProgressIndicator(
+					modifier = modifier,
+					progress = safeProgress,
 				)
 			} else if (safeProgress == null) {
 				LinearProgressIndicator(modifier = modifier)

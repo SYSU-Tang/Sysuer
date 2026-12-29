@@ -6,7 +6,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,10 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.ButtonDefaults
-import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
-import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
-import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -61,20 +57,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.trim
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.theme.design.DesignAssistChip
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
+import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
-import com.miyuyan.sysuer.theme.design.DesignBottomSheet
-import com.miyuyan.sysuer.theme.design.DesignSheetAction
-import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
-import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
-import com.miyuyan.sysuer.theme.design.DesignAssistChip
 import kotlinx.serialization.json.JsonObject
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getInteger
 
 /**
  * 主选课页：选课轮次/课程类别/筛选 chips + 瀑布流课程卡片，
@@ -215,7 +215,9 @@ internal fun CourseSelectionFilterPanel(
 	val showPeSort by viewModel.showPeSort.collectAsStateWithLifecycle()
 	val filterName by viewModel.mainFilterName.collectAsStateWithLifecycle()
 	val filterValue by viewModel.mainFilterValue.collectAsStateWithLifecycle()
-	Column {
+	Column(
+			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_gap)),
+	) {
 		// 选课轮次单选
 		DesignChipGroup(
 				modifier = Modifier

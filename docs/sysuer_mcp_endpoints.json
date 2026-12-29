@@ -1,0 +1,4540 @@
+{
+  "schemaVersion": "2.0.0",
+  "format": "agent-tools",
+  "project": "Sysuer",
+  "description": "中山大学（Sysuer）全量校园系统接口清单（面向 AI Agent 工具发现与调用）。调用前先检索确认 readOnly 与 requiresConfirmation；写操作必须先取得用户明确确认。",
+  "responseEnvelope": {
+    "ok": "boolean - 请求且业务成功时为 true",
+    "status": "NORMAL | NEEDS_LOGIN | NEEDS_CAMPUS_NETWORK | NETWORK_ERROR | HTTP_ERROR",
+    "httpCode": "integer - HTTP 状态码（网络异常为 0）",
+    "code": "integer | null - 业务状态码",
+    "message": "string - 提示或错误信息",
+    "data": "json - 规范化后的响应数据体",
+    "system": "string - 所属系统 ID",
+    "requestCode": "integer - 调用方请求关联码"
+  },
+  "systems": {
+    "jwxt": {
+      "name": "教务系统",
+      "host": "jwxt.sysu.edu.cn",
+      "webVpnHost": "jwxt-443.webvpn.sysu.edu.cn",
+      "description": "本科教务：课表、成绩、排名、考试安排、选课/退课、培养方案、学籍、空教室、请假条、助教信息、院系通知等。"
+    },
+    "xgxt": {
+      "name": "学工系统",
+      "host": "xgxt.sysu.edu.cn",
+      "webVpnHost": "xgxt-443.webvpn.sysu.edu.cn",
+      "description": "学生工作：个人信息、宿舍住宿与缴费记录、节假日去向登记与返校报到、勤工助学。"
+    },
+    "zhny": {
+      "name": "智慧能源（水电费）",
+      "host": "zhny.sysu.edu.cn",
+      "webVpnHost": "zhny.sysu.edu.cn",
+      "description": "宿舍水电费：绑定房间、用水/用电用量统计、账单查询、余额明细、缴水电费与房间钱包充值。"
+    },
+    "pay": {
+      "name": "缴费大厅",
+      "host": "pay.sysu.edu.cn",
+      "webVpnHost": "pay.sysu.edu.cn",
+      "description": "统一缴费：必缴/选缴项目、缴费记录与票据 PDF 导出、退费记录、提交/取消订单。"
+    },
+    "netpay": {
+      "name": "校园网费",
+      "host": "netpay.sysu.edu.cn",
+      "webVpnHost": "netpay.sysu.edu.cn",
+      "description": "校园网服务：待缴账单、订单记录、报停/复通列表、下单/继续支付/取消订单与停复机操作。"
+    },
+    "gym": {
+      "name": "体育场馆",
+      "host": "gym.sysu.edu.cn",
+      "webVpnHost": "gym-443.webvpn.sysu.edu.cn",
+      "description": "体育场馆预约：校区与场馆类型、可预约时段、费用模板、预约记录、交易订单、体育积分与游泳凭证。"
+    },
+    "iportal": {
+      "name": "逸讯资讯",
+      "host": "iportal.sysu.edu.cn",
+      "webVpnHost": "iportal-443.webvpn.sysu.edu.cn",
+      "description": "校园资讯：推荐资讯、分类内容列表分页与关键词搜索建议。"
+    },
+    "pjxt": {
+      "name": "评教系统",
+      "host": "pjxt.sysu.edu.cn",
+      "webVpnHost": "pjxt-443.webvpn.sysu.edu.cn",
+      "description": "学生评教：评教任务列表、待评课程列表及评教问卷提交。"
+    },
+    "portal": {
+      "name": "统一门户",
+      "host": "portal.sysu.edu.cn",
+      "webVpnHost": "portal.sysu.edu.cn",
+      "description": "门户服务：个人日程查询与校车路线及发车时刻表。"
+    },
+    "tice": {
+      "name": "体测与体育积分",
+      "host": "tice.sysu.edu.cn",
+      "webVpnHost": "tice-443.webvpn.sysu.edu.cn",
+      "description": "体质测试、课外体育积分与游泳达标状态（HTML 页面）。"
+    },
+    "lms": {
+      "name": "在线教学平台（LMS）",
+      "host": "lms.sysu.edu.cn",
+      "webVpnHost": "lms.sysu.edu.cn",
+      "description": "Moodle 在线教学平台：近期作业与截止日程查询。"
+    },
+    "yuketang": {
+      "name": "雨课堂",
+      "host": "www.yuketang.cn",
+      "webVpnHost": "www.yuketang.cn",
+      "description": "雨课堂：课程列表、班级、章节与课件、习题/考试详情、学习日志及二维码登录 WebSocket。"
+    },
+    "xinfang": {
+      "name": "投诉反馈",
+      "host": "xinfang.sysu.edu.cn",
+      "webVpnHost": "xinfang-443.webvpn.sysu.edu.cn",
+      "description": "接诉即办/信访反馈：历史记录、附件上传、短信验证码发送与问题反馈提交。"
+    },
+    "external": {
+      "name": "外部公开资源",
+      "host": "",
+      "webVpnHost": "",
+      "description": "校历网页、CAS 验证码图片、应用版本更新与远程通知等外部公开只读接口。"
+    }
+  },
+  "endpointCount": 170,
+  "endpoints": [
+    {
+      "id": "external.get_esc_sso_api_v1_image_getrandcode",
+      "name": "获取 CAS 验证码图片",
+      "description": "获取统一身份认证（CAS）登录验证码图片（二进制）。需要人工识别验证码时展示给用户。",
+      "system": "external",
+      "method": "GET",
+      "path": "https://cas.sysu.edu.cn/esc-sso/api/v1/image/getRandcode",
+      "isFullUrl": true,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "api/ContextUtil.kt:215"
+      ]
+    },
+    {
+      "id": "external.get_school_calendar",
+      "name": "获取校历页面",
+      "description": "抓取教务部校历 HTML 页面（用于解析学年、放假与教学周安排）。",
+      "system": "external",
+      "method": "GET",
+      "path": "https://jwb.sysu.edu.cn/school-calendar",
+      "isFullUrl": true,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/SchoolCalendarViewModel.kt:90"
+      ]
+    },
+    {
+      "id": "external.get_latest_json",
+      "name": "检查应用最新版本",
+      "description": "读取 GitHub Pages 上的 latest.json，获取最新版本号、下载地址与更新说明。",
+      "system": "external",
+      "method": "GET",
+      "path": "https://sysu-tang.github.io/latest.json",
+      "isFullUrl": true,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "extra/UpdateModel.kt:22",
+        "MainViewModel.kt:25"
+      ]
+    },
+    {
+      "id": "external.get_sysuer_website_notice_json",
+      "name": "获取应用远程通知",
+      "description": "读取 sysuer-website 发布的 notice.json 远程通知列表。",
+      "system": "external",
+      "method": "GET",
+      "path": "https://sysu-tang.github.io/sysuer-website/notice.json",
+      "isFullUrl": true,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "home/DashboardViewModel.kt:156"
+      ]
+    },
+    {
+      "id": "gym.post_api_bookingrequestvenue",
+      "name": "提交场馆预约",
+      "description": "提交体育场馆场地预约请求。属于写操作，会占用名额/费用，调用前必须向用户确认场馆、日期与时段。",
+      "system": "gym",
+      "method": "POST",
+      "path": "api/BookingRequestVenue",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "payload.toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/GymViewModel.kt:259"
+      ]
+    },
+    {
+      "id": "gym.get_api_bookingrequestvenue",
+      "name": "查询场馆预约记录",
+      "description": "按起止日期查询当前用户的体育场馆预约记录（不含候补列表）。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/BookingRequestVenue?all=false&startDate={startDate}&endDate={endDate}&waitingList=false",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "description": "参数 startDate（原始占位符：DateTimeManager.toDateString(from)）"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "参数 endDate（原始占位符：DateTimeManager.toDateString(to)）"
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate"
+        ]
+      },
+      "sources": [
+        "life/GymViewModel.kt:287"
+      ]
+    },
+    {
+      "id": "gym.get_api_campus_active",
+      "name": "获取可用体育校区",
+      "description": "获取当前开放预约的体育场馆校区列表。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/Campus/active",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/GymViewModel.kt:91"
+      ]
+    },
+    {
+      "id": "gym.get_api_credit_me",
+      "name": "查询体育积分与账户",
+      "description": "获取当前用户在体育场馆系统的积分与账户信息。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/Credit/Me",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/GymViewModel.kt:378"
+      ]
+    },
+    {
+      "id": "gym.get_api_swimmer_me",
+      "name": "查询游泳凭证信息",
+      "description": "获取当前用户的游泳达标凭证与身份信息（用于预约泳池）。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/swimmer/me",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/GymViewModel.kt:195",
+        "life/GymViewModel.kt:452"
+      ]
+    },
+    {
+      "id": "gym.get_api_transaction_me",
+      "name": "查询场馆交易订单",
+      "description": "按起止日期分页查询体育场馆预约/消费交易记录。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/transaction/Me?StartDate={startDate}&EndDate={endDate}&Page={page}&PageSize=10",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "description": "参数 startDate（原始占位符：DateTimeManager.toDateString(from)）"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "参数 endDate（原始占位符：DateTimeManager.toDateString(to)）"
+          },
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          }
+        },
+        "required": [
+          "startDate",
+          "endDate",
+          "page"
+        ]
+      },
+      "sources": [
+        "life/GymViewModel.kt:348",
+        "life/GymViewModel.kt:357"
+      ]
+    },
+    {
+      "id": "gym.get_api_venue_available_slots_range",
+      "name": "查询场馆可预约时段",
+      "description": "按场馆类型 ID 和日期查询各场地可预约时段及剩余名额。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/venue/available-slots/range?venueTypeId=$id&start=$date&end=$date",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "参数 id"
+          },
+          "date": {
+            "type": "string",
+            "description": "参数 date"
+          }
+        },
+        "required": [
+          "id",
+          "date"
+        ]
+      },
+      "sources": [
+        "life/GymViewModel.kt:171"
+      ]
+    },
+    {
+      "id": "gym.get_api_venue_type_param",
+      "name": "查询场馆类型详情",
+      "description": "根据 venueTypeId 获取对应场馆类型的配置与说明。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/venue/type/$venueTypeId",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "venueTypeId": {
+            "type": "string",
+            "description": "参数 venueTypeId"
+          }
+        },
+        "required": [
+          "venueTypeId"
+        ]
+      },
+      "sources": [
+        "life/GymViewModel.kt:199"
+      ]
+    },
+    {
+      "id": "gym.get_api_venuetype_param_feetemplates",
+      "name": "查询场馆收费模板",
+      "description": "根据场馆类型 ID 获取不同角色（如学生/教工）的收费标准模板。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/venuetype/$id/feetemplates",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "参数 id"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "sources": [
+        "life/GymViewModel.kt:191"
+      ]
+    },
+    {
+      "id": "gym.get_api_venuetype_all",
+      "name": "获取全部场馆类型",
+      "description": "获取所有可预约的体育场馆类型列表。",
+      "system": "gym",
+      "method": "GET",
+      "path": "api/venuetype/all",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/GymViewModel.kt:96"
+      ]
+    },
+    {
+      "id": "iportal.get_ai_service_content_portal_recommend_query_recommend",
+      "name": "获取逸讯推荐资讯",
+      "description": "获取逸讯资讯门户的个性化推荐新闻与活动列表。",
+      "system": "iportal",
+      "method": "GET",
+      "path": "ai_service/content-portal/recommend/query-recommend",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/NewsViewModel.kt:113"
+      ]
+    },
+    {
+      "id": "iportal.post_ai_service_content_portal_user_content_page",
+      "name": "分页获取逸讯资讯列表",
+      "description": "按栏目 apiCode 和页码分页获取校园新闻、通知与活动内容。",
+      "system": "iportal",
+      "method": "POST",
+      "path": "ai_service/content-portal/user/content/page",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "tab",
+      "bodyTemplate": "{\"pageSize\":20,\"currentPage\":${pages[tab]++},\"apiCode\":\"${API_CODES[tab]}\",\"notice\":false}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：pages[tab]++）"
+          },
+          "apiCode": {
+            "type": "string",
+            "description": "参数 apiCode（原始占位符：API_CODES[tab]）"
+          }
+        },
+        "required": [
+          "page",
+          "apiCode"
+        ]
+      },
+      "sources": [
+        "life/NewsViewModel.kt:117",
+        "life/NewsViewModel.kt:135"
+      ]
+    },
+    {
+      "id": "iportal.post_ai_service_search_server_needle_suggest",
+      "name": "搜索逸讯资讯建议",
+      "description": "按关键词搜索逸讯资讯门户的文章/活动联想结果。",
+      "system": "iportal",
+      "method": "POST",
+      "path": "ai_service/search-server/needle/suggest",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"aliasName\" to \"collection_data\", \"keyWord\" to keyword).toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/NewsViewModel.kt:144"
+      ]
+    },
+    {
+      "id": "jwxt.get_string_format_locale_getdefault_jwxt_base_info_school_calender",
+      "name": "查询指定周教务校历",
+      "description": "按学年和教学周次查询该周每一天的日期对应信息。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/school-calender?academicYear={academicYear}&weekly={weekly}",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/CourseScheduleViewModel.kt:203"
+      ]
+    },
+    {
+      "id": "jwxt.post_base_info_codedata_findcodedatanames",
+      "name": "获取选课筛选字典项",
+      "description": "批量查询选课筛选所需的校区、课程属性、辅修名称等下拉字典（5 个固定字典接口）。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/base-info/campus/findCampusNamesBox",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "FILTER_BASE + i",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:502"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_training_programe_courseoutline_outlineupdateworddownload",
+      "name": "下载课程大纲 Word",
+      "description": "根据 outlineUpdateId 下载课程教学大纲 Word 文档。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "https://jwxt.sysu.edu.cn/jwxt/training-programe/courseoutline/outlineupdateworddownload?outlineUpdateId=$outlineId",
+      "isFullUrl": true,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "outlineId": {
+            "type": "string",
+            "description": "参数 outlineId"
+          }
+        },
+        "required": [
+          "outlineId"
+        ]
+      },
+      "sources": [
+        "academic/CourseDetailViewModel.kt:156"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_reports_register_askleaveagg_importfile",
+      "name": "上传/导入请假附件",
+      "description": "教务请假附件上传/导入接口（multipart 表单）。属于写操作，调用前需确认文件。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/reports-register/askLeaveAgg/importFile",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/LeaveSlipViewModel.kt:295"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_achievement_manage_achievement_selfpagelist",
+      "name": "分页查询课程考核/等级成绩",
+      "description": "分页查询本人课程考核与等级类成绩列表。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/achievement-manage/achievement/selfPageList",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${page++},\"pageSize\":10,\"total\":true,\"param\":$args}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：page++）"
+          },
+          "args": {
+            "type": "string",
+            "description": "参数 args"
+          }
+        },
+        "required": [
+          "page",
+          "args"
+        ]
+      },
+      "sources": [
+        "academic/GradeForLevelViewModel.kt:125"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_achievement_manage_englishgradeachievement_stupagelist",
+      "name": "分页查询英语四六级成绩",
+      "description": "分页查询本人 CET-4/6 等英语等级考试成绩记录。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/achievement-manage/englishGradeAchievement/stuPageList",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":{}}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          }
+        },
+        "required": [
+          "page"
+        ]
+      },
+      "sources": [
+        "academic/CETViewModel.kt:52"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_achievement_manage_score_check_getpull",
+      "name": "获取成绩查询筛选选项",
+      "description": "获取成绩查询页面所需的培养类型与学年列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/achievement-manage/score-check/getPull",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/GradeViewModel.kt:226"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_achievement_manage_score_check_getsortbyyear",
+      "name": "查询指定学期成绩排名",
+      "description": "按学年、学期与培养类型查询本人的成绩排名统计。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/achievement-manage/score-check/getSortByYear?scoSchoolYear=${year ?: \"\"}&trainTypeCode=$trainType&addScoreFlag=true&scoSemester=$termValue",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "string",
+            "description": "参数 year（原始占位符：year ?: \"\"）"
+          },
+          "trainType": {
+            "type": "string",
+            "description": "参数 trainType"
+          },
+          "termValue": {
+            "type": "string",
+            "description": "参数 termValue"
+          }
+        },
+        "required": [
+          "trainType",
+          "termValue"
+        ]
+      },
+      "sources": [
+        "academic/GradeViewModel.kt:240"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_achievement_manage_score_check_getsortbyyear_2",
+      "name": "查询全学年成绩排名",
+      "description": "按培养类型查询全部学年的累计成绩排名统计。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/achievement-manage/score-check/getSortByYear?trainTypeCode=$trainType&addScoreFlag=true",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trainType": {
+            "type": "string",
+            "description": "参数 trainType"
+          }
+        },
+        "required": [
+          "trainType"
+        ]
+      },
+      "sources": [
+        "academic/GradeViewModel.kt:253"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_achievement_manage_score_check_list",
+      "name": "查询指定学期成绩列表",
+      "description": "按学年、学期与培养类型查询本人课程成绩明细。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/achievement-manage/score-check/list?scoSchoolYear=$year&trainTypeCode=$trainType&addScoreFlag=true&scoSemester=$termValue",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "string",
+            "description": "参数 year"
+          },
+          "trainType": {
+            "type": "string",
+            "description": "参数 trainType"
+          },
+          "termValue": {
+            "type": "string",
+            "description": "参数 termValue"
+          }
+        },
+        "required": [
+          "year",
+          "trainType",
+          "termValue"
+        ]
+      },
+      "sources": [
+        "academic/GradeViewModel.kt:236"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_achievement_manage_score_check_list_2",
+      "name": "查询全学年成绩列表",
+      "description": "按培养类型查询全部学年的课程成绩明细。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/achievement-manage/score-check/list?trainTypeCode=$trainType&addScoreFlag=true",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trainType": {
+            "type": "string",
+            "description": "参数 trainType"
+          }
+        },
+        "required": [
+          "trainType"
+        ]
+      },
+      "sources": [
+        "academic/GradeViewModel.kt:249"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_alarm_alarm_archives_student_archives",
+      "name": "查询学业预警记录",
+      "description": "分页查询本人的学业预警档案及警告程度。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/alarm/alarm-archives/student/archives",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "param",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/SchoolWorkWarningViewModel.kt:56"
+      ]
+    },
+    {
+      "id": "jwxt.post_assistant_manage_assistantevaluation_evaluationresultpagelist",
+      "name": "分页查询助教评价结果",
+      "description": "按学期、开课单位、课程名或教师名分页查询助教评价结果。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/assistant-manage/assistantEvaluation/evaluationResultPageList?code=jwxsd_zjpjck",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":$params}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          },
+          "params": {
+            "type": "string",
+            "description": "参数 params"
+          }
+        },
+        "required": [
+          "page",
+          "params"
+        ]
+      },
+      "sources": [
+        "academic/AssistantEvaluationViewModel.kt:168"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_assistant_manage_assistantinfoquery_pagelist",
+      "name": "分页查询助教信息",
+      "description": "按学期、校区、课程号/名或教师名分页查询课程助教信息。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/assistant-manage/assistantInfoQuery/pageList?code=jwxsd_zjxxck",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":$params}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          },
+          "params": {
+            "type": "string",
+            "description": "参数 params"
+          }
+        },
+        "required": [
+          "page",
+          "params"
+        ]
+      },
+      "sources": [
+        "academic/AssistantInfoViewModel.kt:159"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_acadyearterm_findacadyeartermnamesbox",
+      "name": "获取全部学年学期列表",
+      "description": "获取教务系统可选的学年学期下拉列表（如 2026-1）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/acadyearterm/findAcadyeartermNamesBox",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/AssistantEvaluationViewModel.kt:139",
+        "academic/AssistantInfoViewModel.kt:132",
+        "academic/CourseQueryViewModel.kt:210",
+        "academic/CourseScheduleViewModel.kt:198",
+        "academic/ExamViewModel.kt:121",
+        "academic/GradeForLevelViewModel.kt:119",
+        "academic/RoomQueryViewModel.kt:227"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_acadyearterm_shownewacadlist",
+      "name": "获取当前最新学年学期",
+      "description": "获取教务系统当前默认学年学期（acadYearSemester）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/acadyearterm/showNewAcadlist",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/CourseScheduleViewModel.kt:188",
+        "academic/ExamViewModel.kt:126",
+        "academic/GradeViewModel.kt:230",
+        "academic/LeaveSlipViewModel.kt:290",
+        "home/DashboardViewModel.kt:496",
+        "widget/WidgetUpdateWorker.kt:52"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_base_category_sfqybox",
+      "name": "获取课程类别筛选列表",
+      "description": "获取等级成绩/课程查询使用的课程类别字典。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/base-category/SfqyBox",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/GradeForLevelViewModel.kt:120"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_campus_findcampusnamesbox",
+      "name": "获取校区下拉列表",
+      "description": "获取教务系统全部校区名称与 ID。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/campus/findCampusNamesBox",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/AssistantInfoViewModel.kt:136",
+        "academic/ClassroomQueryViewModel.kt:113",
+        "academic/CourseQueryViewModel.kt:214",
+        "academic/RoomQueryViewModel.kt:211"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_classroom_queryclassroombymulticondition",
+      "name": "获取全部教室字典",
+      "description": "不带筛选条件获取教务教室下拉列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/classroom/queryclassroombymulticondition",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/RoomQueryViewModel.kt:231"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_classroom_queryclassroombymulticondition_2",
+      "name": "按条件筛选教室列表",
+      "description": "按校区、教学楼与教室编号关键词查询教室下拉列表（用于教室课表查询）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/classroom/queryclassroombymulticondition?campusId=${campusValue ?: \"\"}&buildingId=${buildingValue ?: \"\"}&classroomCode=${query ?: \"\"}",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "campusValue": {
+            "type": "string",
+            "description": "参数 campusValue（原始占位符：campusValue ?: \"\"）"
+          },
+          "buildingValue": {
+            "type": "string",
+            "description": "参数 buildingValue（原始占位符：buildingValue ?: \"\"）"
+          },
+          "query": {
+            "type": "string",
+            "description": "参数 query（原始占位符：query ?: \"\"）"
+          }
+        }
+      },
+      "sources": [
+        "academic/RoomQueryViewModel.kt:236"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_classroom_queryclassroombymulticondition_3",
+      "name": "按条件筛选开课教室",
+      "description": "按校区、教学楼与教室编号关键词查询教室下拉列表（用于全校开课查询）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/classroom/queryclassroombymulticondition?campusId=${campusValue ?: \"\"}&buildingId=${buildingValue ?: \"\"}&classroomCode=${query}",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "campusValue": {
+            "type": "string",
+            "description": "参数 campusValue（原始占位符：campusValue ?: \"\"）"
+          },
+          "buildingValue": {
+            "type": "string",
+            "description": "参数 buildingValue（原始占位符：buildingValue ?: \"\"）"
+          },
+          "query": {
+            "type": "string",
+            "description": "参数 query"
+          }
+        },
+        "required": [
+          "query"
+        ]
+      },
+      "sources": [
+        "academic/CourseQueryViewModel.kt:244"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_codedata_findcodedatanames",
+      "name": "获取培养方案字典(127)",
+      "description": "查询编码表 127 对应的培养类别/层次选项。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/codedata/findcodedataNames?datableNumber=127",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/TrainingProgramViewModel.kt:213"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_codedata_findcodedatanames_2",
+      "name": "获取专业分类字典(135)",
+      "description": "查询编码表 135 对应的专业门类/分类列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/codedata/findcodedataNames?datableNumber=135",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/MajorInfoViewModel.kt:76"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_codedata_findcodedatanames_3",
+      "name": "获取课程字典(216)",
+      "description": "查询编码表 216 对应的全校课程查询筛选选项。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/codedata/findcodedataNames?datableNumber=216",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/CourseQueryViewModel.kt:218"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_codedata_findcodedatanames_4",
+      "name": "获取课程字典(350)",
+      "description": "查询编码表 350 对应的全校课程查询筛选选项。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/codedata/findcodedataNames?datableNumber=350",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/CourseQueryViewModel.kt:224"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_codedata_findcodedatanames_5",
+      "name": "获取请假原因字典(436)",
+      "description": "查询编码表 436 对应的学生请假原因列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/codedata/findcodedataNames?datableNumber=436",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/LeaveSlipViewModel.kt:243"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_codedata_findcodedatanames_6",
+      "name": "获取培养类型字典(97)",
+      "description": "查询编码表 97 对应的培养类型（如本科主修/辅修）选项。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/codedata/findcodedataNames?datableNumber=97",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/GradeForLevelViewModel.kt:118",
+        "academic/TrainingProgramViewModel.kt:217"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_courselibrary_findbyid",
+      "name": "查询课程库详情",
+      "description": "根据课程 id 获取课程库基础详情与简介。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/courseLibrary/findById?id=$id",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "参数 id"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "sources": [
+        "academic/CourseDetailViewModel.kt:141"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_department_findcommondepartmentpull",
+      "name": "搜索开课院系列表",
+      "description": "按名称关键词模糊搜索教务院系下拉选项。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/department/findCommonDepartmentPull?nameParm=$nameParam",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "nameParam": {
+            "type": "string",
+            "description": "参数 nameParam"
+          }
+        },
+        "required": [
+          "nameParam"
+        ]
+      },
+      "sources": [
+        "academic/AssistantEvaluationViewModel.kt:143",
+        "academic/CourseQueryViewModel.kt:237"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_base_info_department_recruitunitpull",
+      "name": "搜索招生院系下拉列表",
+      "description": "按名称关键词搜索培养方案对应的院系下拉列表。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/base-info/department/recruitUnitPull",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"departmentName\":\"$keyword\",\"subordinateDepartmentNumber\":null,\"id\":null}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "参数 keyword"
+          }
+        },
+        "required": [
+          "keyword"
+        ]
+      },
+      "sources": [
+        "academic/TrainingProgramViewModel.kt:205"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_base_info_profession_direction_list",
+      "name": "分页查询专业方向信息",
+      "description": "按专业类别分页查询全校专业方向设置与学制信息。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/base-info/profession-direction/list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "tabIndex + 1",
+      "bodyTemplate": "{\"pageNo\":$page,\"pageSize\":10,\"total\":true,\"param\":{\"majorProfessionDircetion\":\"0\",\"disciplineCateCode\":\"$categoryCode\"}}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page"
+          },
+          "categoryCode": {
+            "type": "string",
+            "description": "参数 categoryCode"
+          }
+        },
+        "required": [
+          "page",
+          "categoryCode"
+        ]
+      },
+      "sources": [
+        "academic/MajorInfoViewModel.kt:88"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_profession_direction_pull",
+      "name": "搜索专业方向下拉列表",
+      "description": "按关键词搜索培养方案查询所用的专业方向名称与编号。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/profession-direction/pull?majorProfessionDircetion=1&nameCode=$keyword",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "参数 keyword"
+          }
+        },
+        "required": [
+          "keyword"
+        ]
+      },
+      "sources": [
+        "academic/TrainingProgramViewModel.kt:221"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_school_calender_weekly",
+      "name": "获取学年教学周列表",
+      "description": "根据学年获取教学周次列表及对应日期范围（课表页面）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/school-calender/weekly?academicYear=$academicYear",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "academicYear": {
+            "type": "string",
+            "description": "参数 academicYear"
+          }
+        },
+        "required": [
+          "academicYear"
+        ]
+      },
+      "sources": [
+        "academic/CourseScheduleViewModel.kt:193"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_school_calender_weekly_2",
+      "name": "获取当前学年周次列表",
+      "description": "根据学年获取教学周次列表（首页卡片用）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/school-calender/weekly?academicYear=$term",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "参数 term"
+          }
+        },
+        "required": [
+          "term"
+        ]
+      },
+      "sources": [
+        "home/DashboardViewModel.kt:503"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_teaching_building_pull",
+      "name": "获取全部教学楼列表",
+      "description": "不限校区获取教务系统教学楼下拉列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/teaching-building/pull",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/RoomQueryViewModel.kt:215"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_teaching_building_pull_2",
+      "name": "按校区获取教学楼(教室查询)",
+      "description": "根据校区 ID 获取该校区下的教学楼列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/teaching-building/pull?campusId=${campus ?: \"\"}",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "campus": {
+            "type": "string",
+            "description": "参数 campus（原始占位符：campus ?: \"\"）"
+          }
+        }
+      },
+      "sources": [
+        "academic/RoomQueryViewModel.kt:220"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_base_info_teaching_building_pull_3",
+      "name": "按校区获取教学楼(开课查询)",
+      "description": "根据校区 ID 获取该校区下的教学楼列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/base-info/teaching-building/pull?campusId=${campusValue ?: \"\"}",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "campusValue": {
+            "type": "string",
+            "description": "参数 campusValue（原始占位符：campusValue ?: \"\"）"
+          }
+        }
+      },
+      "sources": [
+        "academic/CourseQueryViewModel.kt:230"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_choose_course_front_server_classcourseinfo_course_back",
+      "name": "退选课程",
+      "description": "从当前选课结果中退选指定教学班课程。属于高风险写操作，执行前必须向用户确认课程名称与教学班信息。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/classCourseInfo/course/back",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/json",
+      "bodyTemplate": "String.format( Locale.getDefault(), \"{\\\"courseId\\\":\\\"%s\\\",\\\"clazzId\\\":\\\"%s\\\",\\\"selectedType\\\":\\\"%d\\\"}\", classId, code, selectionType.value )",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:328",
+        "academic/CourseSelectionViewModel.kt:470"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_choose_course_front_server_classcourseinfo_course_choose",
+      "name": "选课/提交选课",
+      "description": "选择指定教学班课程。属于高风险写操作，执行前必须向用户确认课程名称、学分、上课时间与类别。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/classCourseInfo/course/choose",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/json",
+      "bodyTemplate": "String.format( Locale.getDefault(), \"{\\\"clazzId\\\":\\\"%s\\\",\\\"selectedType\\\":\\\"%d\\\",\\\"selectedCate\\\":\\\"%d\\\",\\\"check\\\":true}\", code, selectionType.value, selectionCategory.value )",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:316",
+        "academic/CourseSelectionViewModel.kt:479"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_choose_course_front_server_classcourseinfo_course_list",
+      "name": "分页查询可选课程列表",
+      "description": "按选课筛选条件分页查询当前选课阶段的可选教学班。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/classCourseInfo/course/list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "body",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:296"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_choose_course_front_server_classcourseinfo_selectcourseinfo",
+      "name": "查询当前选课阶段信息",
+      "description": "获取当前选课轮次名称、起止时间等状态信息。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/choose-course-front-server/classCourseInfo/selectCourseInfo",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:301"
+      ]
+    },
+    {
+      "id": "jwxt.post_front_server_electivecourseresult_queryhistory",
+      "name": "查询已选课程历史",
+      "description": "按学年学期查询本人选课结果列表（最多 100 条）。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/electiveCourseResult/queryHistory",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":1,\"pageSize\":100,\"total\":true,\"param\":{\"yearTerm\":\"${currentTerm.value}\",\"successStatus\":\"1\",\"failureStatus\":\"0\",\"retiredClass\":\"0\",\"waitingScreen\":\"0\"}}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "academicYear": {
+            "type": "string",
+            "description": "参数 academicYear（原始占位符：currentTerm.value）"
+          }
+        },
+        "required": [
+          "academicYear"
+        ]
+      },
+      "sources": [
+        "academic/CourseScheduleViewModel.kt:239",
+        "home/DashboardViewModel.kt:540"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_choose_course_front_server_schoolcourse_pagelist",
+      "name": "分页查询选课预览课程",
+      "description": "在选课预览阶段按筛选条件分页查询全校开课课程。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/schoolCourse/pageList",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "body",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:412"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_choose_course_front_server_selectedcourse_list",
+      "name": "分页查询已选课程列表",
+      "description": "分页查询本人已选课程（支持按课程名过滤，含教学班与时间地点）。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/selectedCourse/list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":{\"courseName\":\"$courseName\",\"successStatus\":\"1\",\"failureStatus\":\"0\",\"retiredClass\":\"0\",\"waitingScreen\":\"0\"}}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          },
+          "courseName": {
+            "type": "string",
+            "description": "参数 courseName"
+          }
+        },
+        "required": [
+          "page",
+          "courseName"
+        ]
+      },
+      "sources": [
+        "academic/CourseSelectedViewModel.kt:111",
+        "academic/CourseSelectionViewModel.kt:465"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_choose_course_front_server_selectedcourse_settwotier",
+      "name": "设置/取消 PNP 课程",
+      "description": "为已选课程设置或取消两级制（PNP/通过不通过）标记。属于写操作，调用前必须向用户确认。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/selectedCourse/setTwoTier?type=$type",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"clazzId\":\"$clazzId\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "参数 type"
+          },
+          "clazzId": {
+            "type": "string",
+            "description": "参数 clazzId"
+          }
+        },
+        "required": [
+          "type",
+          "clazzId"
+        ]
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:488"
+      ]
+    },
+    {
+      "id": "jwxt.get_front_server_selectedcourse_sportsselectedlist",
+      "name": "查询体育志愿已选列表",
+      "description": "获取体育课当前已选志愿列表及志愿顺序。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/choose-course-front-server/selectedCourse/sportsSelectedlist",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:306"
+      ]
+    },
+    {
+      "id": "jwxt.post_front_server_selectedcourse_updatesportsselectedlist",
+      "name": "更新体育志愿顺序",
+      "description": "提交调整后的体育课志愿优先级顺序。属于写操作，调用前必须向用户确认。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/selectedCourse/updateSportsSelectedlist",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "data",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:340"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_choose_course_front_server_stucollectedcourse_create",
+      "name": "收藏/关注课程",
+      "description": "在选课系统中收藏指定教学班。属于写操作，调用前向用户确认。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/choose-course-front-server/stuCollectedCourse/create",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"classesID\":\"$code\",\"selectedType\":\"1\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "参数 code"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "sources": [
+        "academic/CourseSelectionViewModel.kt:311",
+        "academic/CourseSelectionViewModel.kt:417"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_examination_manage_classroomresource_querystueaxminfo",
+      "name": "查询个人考试安排",
+      "description": "按学年学期和考试周 ID 查询本人的考试科目、日期、时段与考场地点。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/examination-manage/classroomResource/queryStuEaxmInfo",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "$data",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "string",
+            "description": "参数 data"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "sources": [
+        "academic/ExamViewModel.kt:148"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_examination_manage_classroomresource_querystueaxminfo_2",
+      "name": "查询期末考试安排(首页)",
+      "description": "按学年与考试周 ID 查询 18-19 周期末考安排（用于首页考试周卡片）。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/examination-manage/classroomResource/queryStuEaxmInfo?code=jwxsd_ksxxck",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"acadYear\":\"$term\",\"examWeekId\":\"$weekId\",\"examWeekName\":\"18-19周期末考\",\"examDate\":\"\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "参数 term"
+          },
+          "weekId": {
+            "type": "string",
+            "description": "参数 weekId"
+          }
+        },
+        "required": [
+          "term",
+          "weekId"
+        ]
+      },
+      "sources": [
+        "home/DashboardViewModel.kt:522"
+      ]
+    },
+    {
+      "id": "jwxt.get_degree_graduatemsg_studentsgraduationexamination_credithoursstu",
+      "name": "查询修读完成度学分汇总",
+      "description": "获取本人毕业审核/课程完成度各类别学分统计。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/gradua-degree/graduatemsg/studentsGraduationExamination/creditHoursStu?cultureTypeCode=01",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/CourseCompletionViewModel.kt:162"
+      ]
+    },
+    {
+      "id": "jwxt.post_degree_graduatemsg_studentsgraduationexamination_studentcourse",
+      "name": "分页查询修读课程完成情况",
+      "description": "分页查询本人修读课程完成状态与是否通过（支持按课程名过滤）。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/gradua-degree/graduatemsg/studentsGraduationExamination/studentCourse",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":{\"cultureTypeCode\":\"01\",\"courseName\":\"$courseName\"}}\"\"",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          },
+          "courseName": {
+            "type": "string",
+            "description": "参数 courseName"
+          }
+        },
+        "required": [
+          "page",
+          "courseName"
+        ]
+      },
+      "sources": [
+        "academic/CourseCompletionViewModel.kt:174",
+        "academic/CourseCompletionViewModel.kt:188",
+        "academic/GradeViewModel.kt:55"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_reports_register_askleaveagg_applyleave",
+      "name": "提交请假条申请",
+      "description": "提交学生请假申请表单。属于写操作，执行前必须向用户确认时间、原因与附件。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/reports-register/askLeaveAgg/applyLeave",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "payload.toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/LeaveSlipViewModel.kt:284"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_reports_register_askleaveagg_selfaskleaveinfolist",
+      "name": "分页查询本人请假条记录",
+      "description": "分页查询已提交的请假条及其审批状态。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/reports-register/askLeaveAgg/selfAskLeaveInfoList",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"param\":{},\"pageNo\":${++page},\"pageSize\":10,\"total\":true}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          }
+        },
+        "required": [
+          "page"
+        ]
+      },
+      "sources": [
+        "academic/LeaveSlipViewModel.kt:228"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_reports_register_sturegistration_getselfpayinfodetail",
+      "name": "查询学年注册缴费明细",
+      "description": "按学年查询本人报到注册相关的缴费记录明细。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/reports-register/stuRegistration/getSelfPayInfoDetail?acadYear=$year",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "string",
+            "description": "参数 year"
+          }
+        },
+        "required": [
+          "year"
+        ]
+      },
+      "sources": [
+        "academic/RegistrationViewModel.kt:59"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_reports_register_sturegistration_getselfregisterinfo",
+      "name": "查询当前注册报到状态",
+      "description": "获取本人当前学期的报到注册信息与待缴状态。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/reports-register/stuRegistration/getSelfRegisterInfo",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/RegistrationViewModel.kt:54"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_reports_register_sturegistration_getselfregisterlist",
+      "name": "分页查询历年注册报到记录",
+      "description": "分页查询本人历年学期的报到注册历史记录。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/reports-register/stuRegistration/getSelfRegisterList",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++historyPage},\"pageSize\":10,\"total\":true,\"param\":{}}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "historyPage": {
+            "type": "integer",
+            "description": "参数 historyPage（原始占位符：++historyPage）"
+          }
+        },
+        "required": [
+          "historyPage"
+        ]
+      },
+      "sources": [
+        "academic/RegistrationViewModel.kt:63"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_schedule_agg_classroomoccupy_pagechecklist",
+      "name": "分页查询教室课表",
+      "description": "按校区、教学楼、教室编号等条件分页查询教室占用课表。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/schedule/agg/classroomOccupy/pageCheckList",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":${buildParams()}}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          },
+          "filterParams": {
+            "type": "string",
+            "description": "参数 filterParams（原始占位符：buildParams()）"
+          }
+        },
+        "required": [
+          "page",
+          "filterParams"
+        ]
+      },
+      "sources": [
+        "academic/RoomQueryViewModel.kt:255"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_schedule_agg_commonscheduleexamtime_queryexamweekname",
+      "name": "获取指定学期考试周列表",
+      "description": "根据学年学期查询可选考试周名称及 ID。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/schedule/agg/commonScheduleExamTime/queryExamWeekName?yearTerm=$term",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "参数 term"
+          }
+        },
+        "required": [
+          "term"
+        ]
+      },
+      "sources": [
+        "academic/ExamViewModel.kt:133",
+        "home/DashboardViewModel.kt:533"
+      ]
+    },
+    {
+      "id": "jwxt.post_schedule_agg_schoolopeningcoursesschedule_queryschoolopeningcourses",
+      "name": "分页查询全校开课课程",
+      "description": "按条件分页查询全校开课计划、任课教师、时间地点与学分。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/schedule/agg/schoolOpeningCoursesSchedule/querySchoolOpeningCourses",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":${buildParams()}}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page（原始占位符：++page）"
+          },
+          "filterParams": {
+            "type": "string",
+            "description": "参数 filterParams（原始占位符：buildParams()）"
+          }
+        },
+        "required": [
+          "page",
+          "filterParams"
+        ]
+      },
+      "sources": [
+        "academic/CourseQueryViewModel.kt:263"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_schedule_agg_selfstudyclassroom_buildingconditionpull",
+      "name": "查询自习室可选教学楼",
+      "description": "根据所选校区 ID 列表获取支持自习室查询的教学楼。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/schedule/agg/selfStudyClassRoom/buildingConditionPull",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"campusIdList\" to campusSelection.toJsonArray()).toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/ClassroomQueryViewModel.kt:124"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_schedule_agg_selfstudyclassroom_pageliststudyclassroom",
+      "name": "分页查询空闲自习室",
+      "description": "按日期、教学楼、起止节次与教室类型分页查询空闲自习教室。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/schedule/agg/selfStudyClassRoom/pageListStudyClassroom",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"pageNo\" to ++page, \"pageSize\" to PAGE_SIZE, \"param\" to param) .toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/ClassroomQueryViewModel.kt:163"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_student_status_countrystu_studentrollview",
+      "name": "查询个人学籍档案",
+      "description": "获取本人基础学籍信息、家庭成员、学习经历、异动与注册信息等。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/student-status/countrystu/studentRollView",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/SchoolEnrollmentViewModel.kt:74"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_system_manage_info_delivery_noticeid",
+      "name": "查询教务通知详情",
+      "description": "根据通知 id 获取教务系统公告/院系通知正文。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/system-manage/info-delivery/noticeId?id=$id",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "参数 id"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "sources": [
+        "academic/AcademyNotificationViewModel.kt:140"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_system_manage_info_delivery",
+      "name": "查询教务通知列表(栏目01)",
+      "description": "按标题关键词查询教务系统栏目 01 通知公告列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/system-manage/info-delivery?column=01&deliveryObject=02&status=1&resourceCode=jwgld&title=$keyword",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "参数 keyword"
+          }
+        },
+        "required": [
+          "keyword"
+        ]
+      },
+      "sources": [
+        "academic/AcademyNotificationViewModel.kt:123"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_system_manage_info_delivery_2",
+      "name": "查询教务通知列表(栏目02)",
+      "description": "按标题关键词查询教务系统栏目 02 院系通知列表。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/system-manage/info-delivery?column=02&deliveryObject=02&status=1&resourceCode=jwgld&title=$keyword",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "参数 keyword"
+          }
+        },
+        "required": [
+          "keyword"
+        ]
+      },
+      "sources": [
+        "academic/AcademyNotificationViewModel.kt:133"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_timetable_search_classtableinfo_getdateweekly",
+      "name": "获取当前周次",
+      "description": "根据学年学期获取当前所在教学周次（小组件用）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/timetable-search/classTableInfo/getDateWeekly?academicYear=$term",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "参数 term"
+          }
+        },
+        "required": [
+          "term"
+        ]
+      },
+      "sources": [
+        "widget/WidgetUpdateWorker.kt:55"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_timetable_search_classtableinfo_querystudentclasstable",
+      "name": "查询指定周个人课表",
+      "description": "按学年学期和教学周次查询本人该周全部课程安排。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/timetable-search/classTableInfo/queryStudentClassTable?academicYear=$academicYear&weekly=$week",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "academicYear": {
+            "type": "string",
+            "description": "参数 academicYear"
+          },
+          "week": {
+            "type": "string",
+            "description": "参数 week"
+          }
+        },
+        "required": [
+          "academicYear",
+          "week"
+        ]
+      },
+      "sources": [
+        "academic/CourseScheduleViewModel.kt:217"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_timetable_search_classtableinfo_querytodaystudentclasstable",
+      "name": "查询今日/明日课表",
+      "description": "按学年学期查询今天及明天课程表（首页与小组件用）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/timetable-search/classTableInfo/queryTodayStudentClassTable?academicYear=$term",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "参数 term"
+          }
+        },
+        "required": [
+          "term"
+        ]
+      },
+      "sources": [
+        "home/DashboardViewModel.kt:511",
+        "widget/WidgetUpdateWorker.kt:61"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_timetable_search_stutimetabprint_output",
+      "name": "导出个人课表 PDF",
+      "description": "按学年学期导出当前学期个人课表打印文件。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/timetable-search/stuTimeTabPrint/output",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "acadYear=${currentTerm.value}&submitFlag=1&containKey=1%2C2%2C3%2C4%2C5",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "academicYear": {
+            "type": "string",
+            "description": "参数 academicYear（原始占位符：currentTerm.value）"
+          }
+        },
+        "required": [
+          "academicYear"
+        ]
+      },
+      "sources": [
+        "academic/CourseScheduleViewModel.kt:287"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_training_programe_courseoutline_getalloutlineinfo",
+      "name": "查询课程大纲信息",
+      "description": "根据课程编号查询已审核通过的课程教学大纲信息。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/training-programe/courseoutline/getalloutlineinfo?courseNum=$code&auditStatus=99",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "参数 code"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "sources": [
+        "academic/CourseDetailViewModel.kt:131"
+      ]
+    },
+    {
+      "id": "jwxt.post_jwxt_training_programe_courseoutline_showoutlineupdatacourse",
+      "name": "查询课程大纲修订记录",
+      "description": "按大纲课程 ID 查询大纲修订记录与 outlineUpdateId（供下载 Word）。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/training-programe/courseoutline/showOutlineUpdataCourse",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":1,\"pageSize\":10,\"total\":true,\"param\":{\"outlineCourseInfoId\":\"$infoId\"}}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "infoId": {
+            "type": "string",
+            "description": "参数 infoId"
+          }
+        },
+        "required": [
+          "infoId"
+        ]
+      },
+      "sources": [
+        "academic/CourseDetailViewModel.kt:146"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_training_programe_schemesubmitagg_gettablebyprogramid",
+      "name": "查询培养方案课程表",
+      "description": "根据培养方案 programId 获取各模块课程列表与实践环节。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/training-programe/schemeSubmitAgg/getTableByProgramId?programId=$programId",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "string",
+            "description": "参数 programId"
+          }
+        },
+        "required": [
+          "programId"
+        ]
+      },
+      "sources": [
+        "academic/PersonalTrainingProgramViewModel.kt:63"
+      ]
+    },
+    {
+      "id": "jwxt.post_programe_undergradute_profession_info",
+      "name": "分页查询全校培养方案",
+      "description": "按院系、年级、培养类型与专业关键词分页查询培养方案。",
+      "system": "jwxt",
+      "method": "POST",
+      "path": "jwxt/training-programe/training-programe/undergradute/profession-info",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"pageNo\":${++resultPage},\"pageSize\":10,\"total\":true,\"param\":$params}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "resultPage": {
+            "type": "integer",
+            "description": "参数 resultPage（原始占位符：++resultPage）"
+          },
+          "params": {
+            "type": "string",
+            "description": "参数 params"
+          }
+        },
+        "required": [
+          "resultPage",
+          "params"
+        ]
+      },
+      "sources": [
+        "academic/TrainingProgramViewModel.kt:282"
+      ]
+    },
+    {
+      "id": "jwxt.get_programe_undergradute_student_personalmainprogram",
+      "name": "获取本人主修培养方案 ID",
+      "description": "获取当前登录学生的主修培养方案编号（TEACHPLANNUMBER）。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/training-programe/training-programe/undergradute/student/personalMainProgram",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/PersonalTrainingProgramViewModel.kt:55"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_training_programe_trainingbasicinfo_getbasicinformation",
+      "name": "查询培养方案基本信息",
+      "description": "根据培养方案 ID 获取培养目标、学制与学位等基本信息。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/training-programe/trainingBasicInfo/getBasicInformation?id=$programId",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "string",
+            "description": "参数 programId"
+          }
+        },
+        "required": [
+          "programId"
+        ]
+      },
+      "sources": [
+        "academic/PersonalTrainingProgramViewModel.kt:59"
+      ]
+    },
+    {
+      "id": "jwxt.get_jwxt_training_programe_trainingreqgraduate_showreqgraduatecreits",
+      "name": "查询培养方案毕业学分要求",
+      "description": "根据培养方案 ID 获取各类别毕业最低学分要求。",
+      "system": "jwxt",
+      "method": "GET",
+      "path": "jwxt/training-programe/trainingReqGraduate/showReqGraduateCreits?grade&cultivateId=$programId&cultivateCategoryId=01",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "programId": {
+            "type": "string",
+            "description": "参数 programId"
+          }
+        },
+        "required": [
+          "programId"
+        ]
+      },
+      "sources": [
+        "academic/PersonalTrainingProgramViewModel.kt:67"
+      ]
+    },
+    {
+      "id": "lms.post_lib_ajax_service_php",
+      "name": "查询 LMS 近期作业日程",
+      "description": "通过 Moodle WebService AJAX 接口获取近期作业与截止事件（需有效 sesskey）。",
+      "system": "lms",
+      "method": "POST",
+      "path": "https://lms.sysu.edu.cn/lib/ajax/service.php?sesskey=$token&info=core_calendar_get_calendar_upcoming_view",
+      "isFullUrl": true,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "[{\"index\":0,\"methodname\":\"core_calendar_get_calendar_upcoming_view\",\"args\":{\"courseid\":\"1\",\"categoryid\":\"0\"}}]",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "参数 token"
+          }
+        },
+        "required": [
+          "token"
+        ]
+      },
+      "sources": [
+        "model/LmsModel.kt:24"
+      ]
+    },
+    {
+      "id": "netpay.post_netpay_c_site_bills",
+      "name": "查询网费待缴账单",
+      "description": "获取本人当前校园网费待缴账单列表。",
+      "system": "netpay",
+      "method": "POST",
+      "path": "netpay/c/site/bills",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "personal=1",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:264"
+      ]
+    },
+    {
+      "id": "netpay.post_netpay_c_site_cancelorder",
+      "name": "取消网费订单",
+      "description": "取消指定的校园网费未支付订单。属于写操作，调用前必须向用户确认。",
+      "system": "netpay",
+      "method": "POST",
+      "path": "netpay/c/site/cancelOrder",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "orderId=$orderId&type=$type",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "参数 orderId"
+          },
+          "type": {
+            "type": "string",
+            "description": "参数 type"
+          }
+        },
+        "required": [
+          "orderId",
+          "type"
+        ]
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:299"
+      ]
+    },
+    {
+      "id": "netpay.post_netpay_c_site_continuetopay",
+      "name": "继续支付网费订单(渠道1)",
+      "description": "对未支付网费订单发起继续支付。涉及付款，调用前必须向用户确认金额与订单。",
+      "system": "netpay",
+      "method": "POST",
+      "path": "netpay/c/site/continueToPay",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "out_trade_no=$orderId",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "参数 orderId"
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:454"
+      ]
+    },
+    {
+      "id": "netpay.post_netpay_c_site_continuetopay2",
+      "name": "继续支付网费订单(渠道2)",
+      "description": "使用备用支付渠道继续支付未完成网费订单。涉及付款，调用前必须向用户确认。",
+      "system": "netpay",
+      "method": "POST",
+      "path": "netpay/c/site/continueToPay2",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "out_trade_no=$orderId",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "参数 orderId"
+          }
+        },
+        "required": [
+          "orderId"
+        ]
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:474"
+      ]
+    },
+    {
+      "id": "netpay.get_netpay_c_site_orders",
+      "name": "查询网费历史订单",
+      "description": "获取本人校园网费订单历史记录。",
+      "system": "netpay",
+      "method": "GET",
+      "path": "netpay/c/site/orders",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:251"
+      ]
+    },
+    {
+      "id": "netpay.post_netpay_c_site_prepareorder",
+      "name": "创建网费充值订单",
+      "description": "按月数、金额与服务 ID 创建校园网费预订单。涉及付款，调用前必须向用户确认。",
+      "system": "netpay",
+      "method": "POST",
+      "path": "netpay/c/site/prepareOrder",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "type=web&months=$timeStr&moneys=$fee&serviceIds=$serviceId",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "timeStr": {
+            "type": "string",
+            "description": "参数 timeStr"
+          },
+          "fee": {
+            "type": "string",
+            "description": "参数 fee"
+          },
+          "serviceId": {
+            "type": "string",
+            "description": "参数 serviceId"
+          }
+        },
+        "required": [
+          "timeStr",
+          "fee",
+          "serviceId"
+        ]
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:360"
+      ]
+    },
+    {
+      "id": "netpay.post_netpay_c_site_resume",
+      "name": "申请复通校园网",
+      "description": "对已报停的校园网服务发起复通。属于写操作，调用前必须向用户确认。",
+      "system": "netpay",
+      "method": "POST",
+      "path": "netpay/c/site/resume",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "serviceId=$serviceId",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "description": "参数 serviceId"
+          }
+        },
+        "required": [
+          "serviceId"
+        ]
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:290"
+      ]
+    },
+    {
+      "id": "netpay.post_netpay_c_site_stop",
+      "name": "申请报停校园网",
+      "description": "对指定校园网服务发起报停。属于写操作，调用前必须向用户确认影响。",
+      "system": "netpay",
+      "method": "POST",
+      "path": "netpay/c/site/stop",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "serviceId=$serviceId",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "description": "参数 serviceId"
+          }
+        },
+        "required": [
+          "serviceId"
+        ]
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:281"
+      ]
+    },
+    {
+      "id": "netpay.post_netpay_c_site_stopandresumelist",
+      "name": "查询网费报停复通列表",
+      "description": "获取当前可报停或复通的校园网服务列表。",
+      "system": "netpay",
+      "method": "POST",
+      "path": "netpay/c/site/stopAndResumeList",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/x-www-form-urlencoded",
+      "bodyTemplate": "personal=1",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/NetPayViewModel.kt:255"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_chooce_list",
+      "name": "查询可选缴费项目",
+      "description": "获取缴费大厅当前可选缴费（选缴）项目列表。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/chooce/list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{}",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/PayViewModel.kt:170"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_necessary_list",
+      "name": "查询必缴待缴项目",
+      "description": "获取缴费大厅当前必缴/待缴账单列表。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/necessary/list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{}",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/PayViewModel.kt:165"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_necessary_operate",
+      "name": "取消待支付缴费订单",
+      "description": "对指定 orderNo 执行 CANCEL_PAY 取消支付操作。属于写操作，调用前必须向用户确认。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/necessary/operate",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"operateCode\":\"CANCEL_PAY\",\"orderNo\":\"$payOrder\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "payOrder": {
+            "type": "string",
+            "description": "参数 payOrder"
+          }
+        },
+        "required": [
+          "payOrder"
+        ]
+      },
+      "sources": [
+        "life/PayViewModel.kt:222"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_necessary_pay_check",
+      "name": "校验缴费下单参数",
+      "description": "提交缴费订单前校验发票抬头、备注与所选账单。属于写操作前校验，确认付款时调用。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/necessary/pay/check",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "data.toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/PayViewModel.kt:214"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_necessary_submitorder",
+      "name": "提交缴费订单",
+      "description": "提交所选待缴项目并生成支付订单。涉及付款，调用前必须向用户确认项目与总金额。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/necessary/submitOrder",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "toPayItems.toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/PayViewModel.kt:218"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_person_get",
+      "name": "查询缴费大厅个人信息",
+      "description": "获取当前登录用户在缴费大厅中的基础身份信息。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/person/get",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{}",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "extra/PrivacyViewModel.kt:52"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_record_exportpdf",
+      "name": "导出缴费电子票据 PDF",
+      "description": "根据 downloadToken 下载对应订单的支付凭据 PDF。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/record/exportPdf",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"downloadToken\":\"${detail.getString(\"downloadToken\")}\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "downloadToken": {
+            "type": "string",
+            "description": "参数 downloadToken（原始占位符：detail.getString(\"downloadToken\")）"
+          }
+        },
+        "required": [
+          "downloadToken"
+        ]
+      },
+      "sources": [
+        "life/PayRoute.kt:249"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_record_feelist",
+      "name": "查询年度应缴费用清单",
+      "description": "按年份查询本人应缴、缓缴与实缴费用明细。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/record/feelist",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"year\":$year}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "year": {
+            "type": "string",
+            "description": "参数 year"
+          }
+        },
+        "required": [
+          "year"
+        ]
+      },
+      "sources": [
+        "life/PayViewModel.kt:176"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_record_paymentlist",
+      "name": "查询历史缴费订单",
+      "description": "按起止时间范围查询本人已完成或进行中的缴费订单列表。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/record/paymentlist",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"startTime\":\"$from\",\"overTime\":\"$to\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "description": "参数 from"
+          },
+          "to": {
+            "type": "string",
+            "description": "参数 to"
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ]
+      },
+      "sources": [
+        "life/PayViewModel.kt:183"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_record_paymentlist_detail",
+      "name": "查询缴费订单详情",
+      "description": "根据 orderNo 与 outPayNo 查询单笔缴费订单明细及下载凭据令牌。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/record/paymentlist/detail",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"orderNo\":\"$payOrder\",\"outPayNo\":\"${payNo}\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "payOrder": {
+            "type": "string",
+            "description": "参数 payOrder"
+          },
+          "payNo": {
+            "type": "string",
+            "description": "参数 payNo"
+          }
+        },
+        "required": [
+          "payOrder",
+          "payNo"
+        ]
+      },
+      "sources": [
+        "life/PayViewModel.kt:230"
+      ]
+    },
+    {
+      "id": "pay.post_client_api_client_refund_list",
+      "name": "查询退费记录",
+      "description": "获取本人缴费大厅全部退费记录。",
+      "system": "pay",
+      "method": "POST",
+      "path": "client/api/client/refund/list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{}",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/PayViewModel.kt:192"
+      ]
+    },
+    {
+      "id": "pay.post_gateway_unifiedorder_pagepay",
+      "name": "发起统一支付网关跳转",
+      "description": "提交统一支付网关表单以拉起支付页面。涉及实际付款，调用前必须向用户确认金额与收款项。",
+      "system": "pay",
+      "method": "POST",
+      "path": "https://fee.sysu.edu.cn/gateway/unifiedorder/pagepay",
+      "isFullUrl": true,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/PayViewModel.kt:239"
+      ]
+    },
+    {
+      "id": "pjxt.post_evaluationpattern_submitsaveevaluation",
+      "name": "提交课程评教问卷",
+      "description": "提交单门课程的评教问卷答案。不可撤回或修改，调用前必须向用户展示评分并获明确确认。",
+      "system": "pjxt",
+      "method": "POST",
+      "path": "evaluationPattern/submitSaveEvaluation",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "code",
+      "bodyTemplate": "payload.toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/EvaluationViewModel.kt:348"
+      ]
+    },
+    {
+      "id": "pjxt.get_personnelevaluation_listecaluationralationshipenriry",
+      "name": "分页查询待评教课程列表",
+      "description": "按评教任务 rwid 等参数分页查询待评/已评课程及教师列表。",
+      "system": "pjxt",
+      "method": "GET",
+      "path": "personnelEvaluation/listEcaluationRalationshipEnriry?pjrdm=$pjrdm&wjid=$firstwjid&rwid=$rwid&pageNum=$page&pageSize=$COURSE_PAGE_SIZE",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "pjrdm": {
+            "type": "string",
+            "description": "参数 pjrdm"
+          },
+          "firstwjid": {
+            "type": "string",
+            "description": "参数 firstwjid"
+          },
+          "rwid": {
+            "type": "string",
+            "description": "参数 rwid"
+          },
+          "page": {
+            "type": "integer",
+            "description": "参数 page"
+          },
+          "COURSE_PAGE_SIZE": {
+            "type": "integer",
+            "description": "参数 COURSE_PAGE_SIZE"
+          }
+        },
+        "required": [
+          "pjrdm",
+          "firstwjid",
+          "rwid",
+          "page",
+          "COURSE_PAGE_SIZE"
+        ]
+      },
+      "sources": [
+        "academic/EvaluationViewModel.kt:214"
+      ]
+    },
+    {
+      "id": "pjxt.get_personnelevaluation_listobtainpersonnelevaluationtasks",
+      "name": "分页查询评教任务列表",
+      "description": "分页获取本学期评教任务、总课程数与已评数。",
+      "system": "pjxt",
+      "method": "GET",
+      "path": "personnelEvaluation/listObtainPersonnelEvaluationTasks?pageNum=$page&pageSize=$TASK_PAGE_SIZE",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "description": "参数 page"
+          },
+          "TASK_PAGE_SIZE": {
+            "type": "integer",
+            "description": "参数 TASK_PAGE_SIZE"
+          }
+        },
+        "required": [
+          "page",
+          "TASK_PAGE_SIZE"
+        ]
+      },
+      "sources": [
+        "academic/EvaluationViewModel.kt:183"
+      ]
+    },
+    {
+      "id": "portal.get_newclient_api_extracard_schoolbusshuttleinfo_selectschoolbusmap",
+      "name": "查询校车路线与时刻表",
+      "description": "获取工作日/节假日校车路线、起终点、备注与各班次时刻表。",
+      "system": "portal",
+      "method": "GET",
+      "path": "newClient/api/extraCard/schoolBusShuttleInfo/selectSchoolBusMap",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/SchoolBusViewModel.kt:62"
+      ]
+    },
+    {
+      "id": "portal.post_newclient_api_schedule_newschedule_getschedulebytimezone",
+      "name": "查询门户个人日程",
+      "description": "按起止日期查询统一门户中的个人日程安排。",
+      "system": "portal",
+      "method": "POST",
+      "path": "newClient/api/schedule/newSchedule/getScheduleByTimeZone",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "$args",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "string",
+            "description": "参数 args"
+          }
+        },
+        "required": [
+          "args"
+        ]
+      },
+      "sources": [
+        "academic/AgendaViewModel.kt:67"
+      ]
+    },
+    {
+      "id": "tice.get_m_kwjflist",
+      "name": "查询课外体育积分页",
+      "description": "抓取体测系统课外体育积分明细 HTML 页面。",
+      "system": "tice",
+      "method": "GET",
+      "path": "m/kwjfList",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "text/html",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/PhysicalFitnessTestResultViewModel.kt:41"
+      ]
+    },
+    {
+      "id": "tice.get_m_tice",
+      "name": "查询体测总分页面",
+      "description": "抓取体测系统体质测试总分及各项指标 HTML 页面。",
+      "system": "tice",
+      "method": "GET",
+      "path": "m/tice",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "text/html",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/PhysicalFitnessTestResultViewModel.kt:41"
+      ]
+    },
+    {
+      "id": "tice.get_m_tice_studentswim",
+      "name": "查询游泳达标状态页",
+      "description": "抓取体测系统学生游泳达标状态 HTML 页面。",
+      "system": "tice",
+      "method": "GET",
+      "path": "m/tice/studentSwim",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "text/html",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/PhysicalFitnessTestResultViewModel.kt:41"
+      ]
+    },
+    {
+      "id": "xgxt.get_jjrlfx_api_sm_jjrlfx_student_param_info",
+      "name": "查询单条假期登记详情",
+      "description": "根据登记任务 id 获取本人假期去向登记与返校报到详情。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "jjrlfx/api/sm-jjrlfx/student/$id/info",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "参数 id"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationDetailViewModel.kt:164"
+      ]
+    },
+    {
+      "id": "xgxt.get_jjrlfx_api_sm_jjrlfx_student_city_drop",
+      "name": "获取城市下拉字典",
+      "description": "根据省份代码 fdm 获取对应的城市下拉选项。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "jjrlfx/api/sm-jjrlfx/student/city/drop?fdm=$province",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "province": {
+            "type": "string",
+            "description": "参数 province"
+          }
+        },
+        "required": [
+          "province"
+        ]
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationDetailViewModel.kt:175"
+      ]
+    },
+    {
+      "id": "xgxt.get_jjrlfx_api_sm_jjrlfx_student_country_drop",
+      "name": "获取国家下拉字典",
+      "description": "获取假期去向登记使用的国家/地区选项。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "jjrlfx/api/sm-jjrlfx/student/country/drop",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationDetailViewModel.kt:167"
+      ]
+    },
+    {
+      "id": "xgxt.get_jjrlfx_api_sm_jjrlfx_student_destination_type",
+      "name": "获取假期去向类型字典",
+      "description": "获取假期去向类型（如离校返乡、留校等）选项。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "jjrlfx/api/sm-jjrlfx/student/destination-type",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationDetailViewModel.kt:166"
+      ]
+    },
+    {
+      "id": "xgxt.get_jjrlfx_api_sm_jjrlfx_student_province_drop",
+      "name": "获取省份下拉字典",
+      "description": "获取中国省份下拉列表（假期去向登记用）。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "jjrlfx/api/sm-jjrlfx/student/province/drop?0=%E4%B8%AD&1=%E5%9B%BD",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationDetailViewModel.kt:171"
+      ]
+    },
+    {
+      "id": "xgxt.post_jjrlfx_api_sm_jjrlfx_student_register",
+      "name": "提交假期去向/报到登记",
+      "description": "提交假期去向登记或返校在校报到表单。属于写操作，调用前必须向用户确认去向、时间与联系人。",
+      "system": "xgxt",
+      "method": "POST",
+      "path": "jjrlfx/api/sm-jjrlfx/student/register",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "json.toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationDetailViewModel.kt:242",
+        "academic/LeaveReturnRegistrationDetailViewModel.kt:247"
+      ]
+    },
+    {
+      "id": "xgxt.get_jjrlfx_api_sm_jjrlfx_student_school_year",
+      "name": "获取假期登记学年列表",
+      "description": "获取学工节假日去向登记可选的学年列表。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "jjrlfx/api/sm-jjrlfx/student/school-year",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationViewModel.kt:69"
+      ]
+    },
+    {
+      "id": "xgxt.get_jjrlfx_api_sm_jjrlfx_student_transport",
+      "name": "获取交通方式下拉字典",
+      "description": "获取假期去向登记使用的返程/出行交通工具选项。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "jjrlfx/api/sm-jjrlfx/student/transport",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationDetailViewModel.kt:165"
+      ]
+    },
+    {
+      "id": "xgxt.get_jjrlfx_api_sm_jjrlfx_student_work_list",
+      "name": "查询假期登记任务列表",
+      "description": "按学年 blxn 查询所有假期去向登记及报到任务列表与完成状态。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "jjrlfx/api/sm-jjrlfx/student/work-list?blxn=$yearStr",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "yearStr": {
+            "type": "string",
+            "description": "参数 yearStr"
+          }
+        },
+        "required": [
+          "yearStr"
+        ]
+      },
+      "sources": [
+        "academic/LeaveReturnRegistrationViewModel.kt:65"
+      ]
+    },
+    {
+      "id": "xgxt.get_qgzx_api_sm_qgzx_gwsq_gwlxlist_get",
+      "name": "获取勤工助学岗位类型",
+      "description": "获取勤工助学岗位申请筛选所需的岗位类型列表。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "qgzx/api/sm-qgzx/gwsq/gwlxlist/get",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "studentAffair/StudentPartTimeViewModel.kt:168"
+      ]
+    },
+    {
+      "id": "xgxt.get_qgzx_api_sm_qgzx_gwsq_ndlist_get",
+      "name": "获取勤工助学年度列表",
+      "description": "获取勤工助学岗位查询可选年度列表。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "qgzx/api/sm-qgzx/gwsq/ndlist/get",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "studentAffair/StudentPartTimeViewModel.kt:160"
+      ]
+    },
+    {
+      "id": "xgxt.get_qgzx_api_sm_qgzx_gwsq_xylist_get",
+      "name": "获取勤工助学学院列表",
+      "description": "获取勤工助学岗位筛选所需的院系单位列表。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "qgzx/api/sm-qgzx/gwsq/xylist/get",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "studentAffair/StudentPartTimeViewModel.kt:164"
+      ]
+    },
+    {
+      "id": "xgxt.get_qgzx_api_sm_qgzx_xsjl_get",
+      "name": "查询本人勤工助学记录",
+      "description": "获取本人的勤工助学申请/在岗与获奖履历信息。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "qgzx/api/sm-qgzx/xsjl/get",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "studentAffair/StudentPartTimeViewModel.kt:133"
+      ]
+    },
+    {
+      "id": "xgxt.get_ssgl_api_sm_ssgl_stu_info",
+      "name": "查询宿舍与住宿费信息",
+      "description": "获取本人当前宿舍床位、历史住宿记录与住宿费缴纳记录。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "ssgl/api/sm-ssgl/stu-info",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/DormViewModel.kt:30"
+      ]
+    },
+    {
+      "id": "xgxt.get_xsxx_api_sm_xsxx_info_student_view",
+      "name": "查询学工个人信息",
+      "description": "获取学工系统中的本人基础档案与联系信息。",
+      "system": "xgxt",
+      "method": "GET",
+      "path": "xsxx/api/sm-xsxx/info/student/view",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "academic/PersonalInformationViewModel.kt:32"
+      ]
+    },
+    {
+      "id": "xinfang.post_jsp_api_fywt",
+      "name": "提交投诉/反馈问题",
+      "description": "向接诉即办平台提交新的问题反馈工单。属于写操作，调用前必须向用户确认内容与联系方式。",
+      "system": "xinfang",
+      "method": "POST",
+      "path": "jsp_api/fywt",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "jsonBody",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/ComplaintModel.kt:137"
+      ]
+    },
+    {
+      "id": "xinfang.get_jsp_api_hsgc",
+      "name": "获取反馈分类/单位字典",
+      "description": "获取投诉反馈页面所需的分类与受理单位列表。",
+      "system": "xinfang",
+      "method": "GET",
+      "path": "jsp_api/hsgc",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/ComplaintViewModel.kt:115"
+      ]
+    },
+    {
+      "id": "xinfang.post_jsp_api_jsjb_list",
+      "name": "查询历史反馈记录",
+      "description": "按手机号查询本人已提交的接诉即办反馈记录与处理进度。",
+      "system": "xinfang",
+      "method": "POST",
+      "path": "jsp_api/jsjb_list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"mobile\" to phone).toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/ComplaintViewModel.kt:120"
+      ]
+    },
+    {
+      "id": "xinfang.post_jsp_api_upload",
+      "name": "上传反馈附件",
+      "description": "向投诉反馈系统上传图片/文档附件。属于写操作，调用前确认附件内容。",
+      "system": "xinfang",
+      "method": "POST",
+      "path": "jsp_api/upload",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/ComplaintViewModel.kt:92"
+      ]
+    },
+    {
+      "id": "xinfang.get_servlet_executefun",
+      "name": "发送反馈短信验证码",
+      "description": "向指定手机号发送投诉反馈短信验证码。会产生外部短信发送，调用前须由用户确认。",
+      "system": "xinfang",
+      "method": "GET",
+      "path": "servlet/executeFun?className=MobileCode&ajaxType=get&function=sendMobileCode&type=mobile&subtype=jsjb&mobileNum={mobileNum}",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "mobileNum": {
+            "type": "string",
+            "description": "接收短信验证码的手机号（提交前需进行 URL 编码）"
+          }
+        },
+        "required": [
+          "mobileNum"
+        ]
+      },
+      "sources": [
+        "life/ComplaintModel.kt:89"
+      ]
+    },
+    {
+      "id": "yuketang.get_api_v3_classroom_on_lesson_upcoming_exam",
+      "name": "查询雨课堂即将进行的考试",
+      "description": "获取当前用户雨课堂课程中即将进行或正在进行的随堂考试/测验列表。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "api/v3/classroom/on-lesson-upcoming-exam",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:300"
+      ]
+    },
+    {
+      "id": "yuketang.get_exam_room_show_paper",
+      "name": "获取雨课堂试卷详情",
+      "description": "根据 exam_id 获取雨课堂/学堂在线考试系统中的试卷内容与题目详情。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "https://examination.xuetangx.com/exam_room/show_paper?exam_id=$examId",
+      "isFullUrl": true,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string",
+            "description": "参数 examId"
+          }
+        },
+        "required": [
+          "examId"
+        ]
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:314"
+      ]
+    },
+    {
+      "id": "yuketang.get_mooc_api_v1_lms_learn_course_chapter",
+      "name": "查询雨课堂课程章节",
+      "description": "根据 courseId 获取课程章节树与课件/作业节点。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "mooc-api/v1/lms/learn/course/chapter?cid=$courseId",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "description": "参数 courseId"
+          }
+        },
+        "required": [
+          "courseId"
+        ]
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:348"
+      ]
+    },
+    {
+      "id": "yuketang.post_mooc_api_v1_lms_learn_course_pub_new_pro",
+      "name": "查询雨课堂课堂活动",
+      "description": "根据 cid 与 new_id 获取雨课堂课堂习题/发布活动详情。",
+      "system": "yuketang",
+      "method": "POST",
+      "path": "mooc-api/v1/lms/learn/course/pub_new_pro",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf( \"cid\" to courseId, \"new_id\" to activityId ).toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:332"
+      ]
+    },
+    {
+      "id": "yuketang.get_mooc_api_v1_lms_learn_leaf_info_param_param",
+      "name": "查询雨课堂课件/节点详情",
+      "description": "根据 classId 与 leafId 获取单个课件、视频或作业详情与下载链接。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "mooc-api/v1/lms/learn/leaf_info/$classId/$leafId/?term=latest&classroom_id=$classId",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "classId": {
+            "type": "string",
+            "description": "参数 classId"
+          },
+          "leafId": {
+            "type": "string",
+            "description": "参数 leafId"
+          }
+        },
+        "required": [
+          "classId",
+          "leafId"
+        ]
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:429"
+      ]
+    },
+    {
+      "id": "yuketang.get_v_course_meta_user_info",
+      "name": "查询雨课堂用户信息",
+      "description": "获取当前登录用户在雨课堂平台的基础用户信息。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "v/course_meta/user_info",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:296"
+      ]
+    },
+    {
+      "id": "yuketang.get_v_exam_cover",
+      "name": "查询雨课堂测验封面信息",
+      "description": "根据 exam_id 与 classroom_id 获取测验标题、时间与状态封面信息。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "v/exam/cover?exam_id=$examId&classroom_id=$classroomId",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string",
+            "description": "参数 examId"
+          },
+          "classroomId": {
+            "type": "string",
+            "description": "参数 classroomId"
+          }
+        },
+        "required": [
+          "examId",
+          "classroomId"
+        ]
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:304"
+      ]
+    },
+    {
+      "id": "yuketang.get_v2_api_web_classrooms_param",
+      "name": "查询雨课堂课程班级",
+      "description": "根据 courseId 获取当前用户对应的班级信息。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "v2/api/web/classrooms/$courseId?role=5",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "description": "参数 courseId"
+          }
+        },
+        "required": [
+          "courseId"
+        ]
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:310"
+      ]
+    },
+    {
+      "id": "yuketang.get_v2_api_web_courses_list",
+      "name": "获取雨课堂课程列表",
+      "description": "获取当前用户已加入的雨课堂课程列表。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "v2/api/web/courses/list?identity=2",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:292"
+      ]
+    },
+    {
+      "id": "yuketang.get_v2_api_web_logs_learn_param",
+      "name": "分页查询雨课堂学习日志",
+      "description": "按 courseId、活动类型 actype 与页码查询课程动态/作业/课件日志。",
+      "system": "yuketang",
+      "method": "GET",
+      "path": "v2/api/web/logs/learn/$courseId?actype=$type&page=$page&offset=20&sort=-1",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "description": "参数 courseId"
+          },
+          "type": {
+            "type": "string",
+            "description": "参数 type"
+          },
+          "page": {
+            "type": "integer",
+            "description": "参数 page"
+          }
+        },
+        "required": [
+          "courseId",
+          "type",
+          "page"
+        ]
+      },
+      "sources": [
+        "rainClass/RainClassViewModel.kt:324"
+      ]
+    },
+    {
+      "id": "yuketang.ws_wss_www_yuketang_cn_wsapp",
+      "name": "雨课堂二维码登录 WebSocket",
+      "description": "连接雨课堂 WebSocket 服务获取扫码登录二维码及登录结果（非普通 HTTP 请求）。",
+      "system": "yuketang",
+      "method": "WS",
+      "path": "wss://www.yuketang.cn/wsapp/",
+      "isFullUrl": true,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "rainClass/QrCode.kt:37"
+      ]
+    },
+    {
+      "id": "zhny.post_gateway_unifiedorder_pagepay",
+      "name": "发起水电费统一支付跳转",
+      "description": "提交智慧能源统一支付网关表单以完成水电费支付。涉及付款，调用前必须向用户确认。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "https://fee.sysu.edu.cn/gateway/unifiedorder/pagepay",
+      "isFullUrl": true,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:700"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_admin_sys_personroom_list",
+      "name": "查询绑定宿舍房间列表",
+      "description": "根据学号 username 查询该学生名下绑定的水电缴费房间列表。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/admin/sys/personRoom/list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"username\" to username).toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:649"
+      ]
+    },
+    {
+      "id": "zhny.get_kbp_auth_userinfo",
+      "name": "查询智慧能源用户信息",
+      "description": "获取水电费系统的登录用户信息（含学号 username 与姓名）。",
+      "system": "zhny",
+      "method": "GET",
+      "path": "kbp/auth/userInfo",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:585"
+      ]
+    },
+    {
+      "id": "zhny.get_kbp_cwbs_mobile_room_bill_get_param",
+      "name": "查询水费账单详情",
+      "description": "根据 billId 获取单笔宿舍水费账单的抄表读数、金额与状态。",
+      "system": "zhny",
+      "method": "GET",
+      "path": "kbp/cwbs/mobile/room/bill/get/$billId",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "billId": {
+            "type": "string",
+            "description": "参数 billId"
+          }
+        },
+        "required": [
+          "billId"
+        ]
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:605"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_cwbs_mobile_room_bill_list",
+      "name": "查询宿舍水费账单列表",
+      "description": "根据 roomCode 获取该宿舍的历史与待缴水费账单列表。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/cwbs/mobile/room/bill/list",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"roomCode\" to room).toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:666"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_cwbs_mobile_room_bill_pay",
+      "name": "缴纳宿舍水费账单",
+      "description": "对指定房间水费账单发起缴费。涉及资金扣款，调用前必须向用户确认房间、账单与金额。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/cwbs/mobile/room/bill/pay",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"roomCode\":\"$room\",\"billAmount\":${bill.amount},\"idList\":[\"${bill.id}\"],\"isMobile\":true,\"rechargeChannel\":6,\"rechargeMethod\":16}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "参数 room"
+          },
+          "bill_amount": {
+            "type": "number",
+            "description": "参数 bill_amount（原始占位符：bill.amount）"
+          },
+          "bill_id": {
+            "type": "string",
+            "description": "参数 bill_id（原始占位符：bill.id）"
+          }
+        },
+        "required": [
+          "room",
+          "bill_amount",
+          "bill_id"
+        ]
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:610"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_cwbs_month_usage_stats",
+      "name": "查询宿舍月度用水统计",
+      "description": "按 roomCode 与月份 staticsMonth 查询每日用水量明细。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/cwbs/month/usage/stats",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"roomCode\" to room, \"staticsMonth\" to waterMonthText.value) .toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:657"
+      ]
+    },
+    {
+      "id": "zhny.get_kbp_cwbs_user_usage_stats",
+      "name": "查询用水总览统计",
+      "description": "获取当前用户近期的用水统计摘要。",
+      "system": "zhny",
+      "method": "GET",
+      "path": "kbp/cwbs/user/usage/stats",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:589"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_ele_mobile_billrecord",
+      "name": "查询电费账单列表/详情",
+      "description": "按 roomCode（及可选账单 id）查询宿舍电费账单列表或单笔详情。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/ele/mobile/billRecord",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"id\" to billId, \"roomCode\" to electricityRoomCode.value).toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:618",
+        "life/EnergyViewModel.kt:683"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_ele_mobile_pay_bill_recharge",
+      "name": "缴纳宿舍电费账单",
+      "description": "对指定房间电费账单发起缴费。涉及资金扣款，调用前必须向用户确认房间、账单与金额。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/ele/mobile/pay/bill/recharge",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "",
+      "bodyTemplate": "String.format( java.util.Locale.getDefault(), \"{\\\"roomCode\\\":\\\"%s\\\",\\\"actualBillAmount\\\":%.2f,\\\"useTypeEleAndMoneyList\\\":[{\\\"billAmount\\\":%.2f,\\\"useEleType\\\":1,\\\"idList\\\":[\\\"%s\\\"]}],\\\"rechargeType\\\":16}\", room, bill.amount, bill.amount, bill.id )",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:627"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_ele_wechat_eleconsume",
+      "name": "查询宿舍每日用电明细",
+      "description": "按 roomCode 与起止日期查询每日用电量。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/ele/wechat/eleConsume",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "jsonObjectOf(\"roomCode\" to roomCode, \"startDate\" to startDate, \"endDate\" to endDate) .toString()",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object",
+            "description": "请求体 JSON/表单参数，请参考源码字段构造"
+          }
+        }
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:674"
+      ]
+    },
+    {
+      "id": "zhny.get_kbp_ele_wechat_elesituation",
+      "name": "查询宿舍用电概况",
+      "description": "按学号 username 查询本月/上月用电量及同比变化。",
+      "system": "zhny",
+      "method": "GET",
+      "path": "kbp/ele/wechat/eleSituation?username=$username",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "description": "参数 username"
+          }
+        },
+        "required": [
+          "username"
+        ]
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:593"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_pay_recharge_zdpay",
+      "name": "宿舍房间钱包充值",
+      "description": "向绑定房间钱包充值（单位：分 payAmount）。涉及真实付款，调用前必须向用户确认金额与房间。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/pay/recharge/zdPay",
+      "isFullUrl": false,
+      "readOnly": false,
+      "requiresConfirmation": true,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"payAmount\":$amountFen,\"body\":\"房间钱包充值\",\"rechargeChannel\":6,\"accountType\":7,\"rechargeType\":7,\"params\":{\"roomCode\":\"${\n\t\t\t\t\trooms.firstOrNull()?.second\n\t\t\t\t}\"},\"remark\":\"$remark\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "amountFen": {
+            "type": "integer",
+            "description": "参数 amountFen"
+          },
+          "roomCode": {
+            "type": "string",
+            "description": "参数 roomCode（原始占位符：rooms.firstOrNull()?.second）"
+          },
+          "remark": {
+            "type": "string",
+            "description": "参数 remark"
+          }
+        },
+        "required": [
+          "amountFen",
+          "remark"
+        ]
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:639"
+      ]
+    },
+    {
+      "id": "zhny.get_kbp_pay_roombalance",
+      "name": "查询房间钱包余额",
+      "description": "根据 roomCode 获取对应宿舍房间水电钱包余额。",
+      "system": "zhny",
+      "method": "GET",
+      "path": "kbp/pay/roomBalance?roomCode=$room",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "",
+      "bodyTemplate": "",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "参数 room"
+          }
+        },
+        "required": [
+          "room"
+        ]
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:691"
+      ]
+    },
+    {
+      "id": "zhny.post_kbp_record_roombalance_detail",
+      "name": "查询房间余额变动明细",
+      "description": "按 roomCode 与月份 dateRange 查询房间钱包充值/扣费明细。",
+      "system": "zhny",
+      "method": "POST",
+      "path": "kbp/record/roomBalance/detail",
+      "isFullUrl": false,
+      "readOnly": true,
+      "requiresConfirmation": false,
+      "contentType": "application/json",
+      "bodyTemplate": "{\"dateType\":\"month\",\"roomCode\":\"$room\",\"dateRange\":\"$date\",\"id\":null,\"tradeTime\":\"\"}",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "room": {
+            "type": "string",
+            "description": "参数 room"
+          },
+          "date": {
+            "type": "string",
+            "description": "参数 date"
+          }
+        },
+        "required": [
+          "room",
+          "date"
+        ]
+      },
+      "sources": [
+        "life/EnergyViewModel.kt:597"
+      ]
+    }
+  ]
+}

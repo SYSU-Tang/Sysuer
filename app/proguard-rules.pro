@@ -31,3 +31,5 @@
 
 -keep class com.miyuyan.sysuer.home.ServiceConfig { *; }
 -keepclassmembers class com.miyuyan.sysuer.home.ServiceConfig { <init>(...); }
+
+-keep class com.miyuyan.sysuer.nav.* implements androidx.navigation3.runtime.NavKey { *; }

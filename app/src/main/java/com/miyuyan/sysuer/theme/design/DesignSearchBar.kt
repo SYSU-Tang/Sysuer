@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,7 +67,6 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.itos.coui.search.CouiSearchBarDefaults
-import com.itos.coui.search.SearchBar as CouiNativeSearchBar
 import com.itos.coui.search.rememberCouiSearchBarState
 import com.itos.coui.shape.CouiCapsuleShape
 import com.itos.coui.textfield.CouiTextFieldDefaults
@@ -78,16 +78,17 @@ import com.miyuyan.sysuer.theme.UiStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
-import top.yukonga.miuix.kmp.basic.InputField as MiuixInputField
-import top.yukonga.miuix.kmp.basic.SearchBar as MiuixSearchBar
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
-import top.yukonga.miuix.kmp.glass.GlassTextField as MiuixGlassTextField
 import top.yukonga.miuix.kmp.glass.glass
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.PopupLayout
+import kotlin.time.Duration.Companion.milliseconds
+import com.itos.coui.search.SearchBar as CouiNativeSearchBar
+import top.yukonga.miuix.kmp.basic.InputField as MiuixInputField
+import top.yukonga.miuix.kmp.basic.SearchBar as MiuixSearchBar
+import top.yukonga.miuix.kmp.glass.GlassTextField as MiuixGlassTextField
 
 /**
  * 三风格统一搜索框：
@@ -102,6 +103,7 @@ fun DesignSearchBar(
 	placeholder: String,
 	modifier: Modifier = Modifier,
 	onSearch: (String) -> Unit = {},
+	trailingActions: (@Composable RowScope.() -> Unit)? = null,
 	expandedContent: (@Composable ColumnScope.(onCollapse: () -> Unit) -> Unit)? = null,
 ) {
 	when (LocalUiStyle.current) {
@@ -111,6 +113,7 @@ fun DesignSearchBar(
 			placeholder = placeholder,
 			modifier = modifier,
 			onSearch = onSearch,
+			trailingActions = trailingActions,
 			expandedContent = expandedContent,
 		)
 
@@ -121,13 +124,14 @@ fun DesignSearchBar(
 				placeholder = placeholder,
 				modifier = modifier,
 				onSearch = onSearch,
+				trailingActions = trailingActions,
 				expandedContent = expandedContent,
 			)
 		} else {
-			MaterialDesignSearchBar(query, onQueryChange, placeholder, modifier, onSearch, expandedContent)
+			MaterialDesignSearchBar(query, onQueryChange, placeholder, modifier, onSearch, trailingActions, expandedContent)
 		}
 
-		else -> MaterialDesignSearchBar(query, onQueryChange, placeholder, modifier, onSearch, expandedContent)
+		else -> MaterialDesignSearchBar(query, onQueryChange, placeholder, modifier, onSearch, trailingActions, expandedContent)
 	}
 }
 
@@ -139,6 +143,7 @@ private fun MaterialDesignSearchBar(
 	placeholder: String,
 	modifier: Modifier,
 	onSearch: (String) -> Unit,
+	trailingActions: (@Composable RowScope.() -> Unit)?,
 	expandedContent: (@Composable ColumnScope.(onCollapse: () -> Unit) -> Unit)?,
 ) {
 	val searchBarState = rememberContainedSearchBarState()
@@ -193,16 +198,21 @@ private fun MaterialDesignSearchBar(
 						contentDescription = stringResource(R.string.search),
 					)
 				},
-				trailingIcon = if (expandedContent == null && query.isNotEmpty()) {
+				trailingIcon = if (trailingActions != null || (expandedContent == null && query.isNotEmpty())) {
 					{
-						IconButton(onClick = {
-							textFieldState.setTextAndPlaceCursorAtEnd("")
-							onQueryChange("")
-						}) {
-							Icon(
-								Icons.Rounded.Close,
-								contentDescription = stringResource(R.string.clear),
-							)
+						Row(verticalAlignment = Alignment.CenterVertically) {
+							if (expandedContent == null && query.isNotEmpty()) {
+								IconButton(onClick = {
+									textFieldState.setTextAndPlaceCursorAtEnd("")
+									onQueryChange("")
+								}) {
+									Icon(
+										Icons.Rounded.Close,
+										contentDescription = stringResource(R.string.clear),
+									)
+								}
+							}
+							trailingActions?.invoke(this)
 						}
 					}
 				} else null,
@@ -264,6 +274,7 @@ private fun MiuixDesignSearchBar(
 	placeholder: String,
 	modifier: Modifier,
 	onSearch: (String) -> Unit,
+	trailingActions: (@Composable RowScope.() -> Unit)?,
 	expandedContent: (@Composable ColumnScope.(onCollapse: () -> Unit) -> Unit)?,
 ) {
 	val miuixBackdrop = LocalMiuixBackdrop.current
@@ -274,6 +285,7 @@ private fun MiuixDesignSearchBar(
 			placeholder = placeholder,
 			modifier = modifier,
 			onSearch = onSearch,
+			trailingActions = trailingActions,
 			expandedContent = expandedContent,
 		)
 		return
@@ -310,22 +322,29 @@ private fun MiuixDesignSearchBar(
 							.size(20.dp),
 					)
 				},
-				trailingIcon = if (query.isNotEmpty()) {
+				trailingIcon = if (trailingActions != null || query.isNotEmpty()) {
 					{
-						Box(
-							modifier = Modifier
-								.padding(end = 8.dp)
-								.size(28.dp)
-								.clip(CircleShape)
-								.clickable { onQueryChange("") },
-							contentAlignment = Alignment.Center,
+						Row(
+							verticalAlignment = Alignment.CenterVertically,
+							modifier = Modifier.padding(end = 6.dp),
 						) {
-							Icon(
-								Icons.Rounded.Close,
-								contentDescription = stringResource(R.string.clear),
-								tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-								modifier = Modifier.size(16.dp),
-							)
+							if (query.isNotEmpty()) {
+								Box(
+									modifier = Modifier
+										.size(28.dp)
+										.clip(CircleShape)
+										.clickable { onQueryChange("") },
+									contentAlignment = Alignment.Center,
+								) {
+									Icon(
+										Icons.Rounded.Close,
+										contentDescription = stringResource(R.string.clear),
+										tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+										modifier = Modifier.size(16.dp),
+									)
+								}
+							}
+							trailingActions?.invoke(this)
 						}
 					}
 				} else null,
@@ -359,6 +378,7 @@ private fun MiuixGlassDesignSearchBar(
 	placeholder: String,
 	modifier: Modifier,
 	onSearch: (String) -> Unit,
+	trailingActions: (@Composable RowScope.() -> Unit)?,
 	expandedContent: (@Composable ColumnScope.(onCollapse: () -> Unit) -> Unit)?,
 ) {
 	val backdrop = LocalMiuixBackdrop.current
@@ -404,25 +424,32 @@ private fun MiuixGlassDesignSearchBar(
 						.size(20.dp),
 				)
 			},
-			trailingIcon = if (query.isNotEmpty()) {
+			trailingIcon = if (trailingActions != null || query.isNotEmpty()) {
 				{
-					Box(
-						modifier = Modifier
-							.padding(end = 8.dp)
-							.size(28.dp)
-							.clip(CircleShape)
-							.clickable {
-								textFieldState.setTextAndPlaceCursorAtEnd("")
-								onQueryChange("")
-							},
-						contentAlignment = Alignment.Center,
+					Row(
+						verticalAlignment = Alignment.CenterVertically,
+						modifier = Modifier.padding(end = 6.dp),
 					) {
-						Icon(
-							Icons.Rounded.Close,
-							contentDescription = stringResource(R.string.clear),
-							tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-							modifier = Modifier.size(16.dp),
-						)
+						if (query.isNotEmpty()) {
+							Box(
+								modifier = Modifier
+									.size(28.dp)
+									.clip(CircleShape)
+									.clickable {
+										textFieldState.setTextAndPlaceCursorAtEnd("")
+										onQueryChange("")
+									},
+								contentAlignment = Alignment.Center,
+							) {
+								Icon(
+									Icons.Rounded.Close,
+									contentDescription = stringResource(R.string.clear),
+									tint = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+									modifier = Modifier.size(16.dp),
+								)
+							}
+						}
+						trailingActions?.invoke(this)
 					}
 				}
 			} else null,
@@ -502,6 +529,7 @@ private fun MiuixGlassDesignSearchBar(
 				)
 			}
 		}
+		trailingActions?.invoke(this)
 	}
 
 	if (mounted.value) {
@@ -534,6 +562,7 @@ private fun CouiDesignSearchBar(
 	placeholder: String,
 	modifier: Modifier,
 	onSearch: (String) -> Unit,
+	trailingActions: (@Composable RowScope.() -> Unit)?,
 	expandedContent: (@Composable ColumnScope.(onCollapse: () -> Unit) -> Unit)?,
 ) {
 	val backdrop = LocalDesignCouiBackdrop.current
@@ -547,23 +576,39 @@ private fun CouiDesignSearchBar(
 	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && backdrop != null) {
 		val searchState = rememberCouiSearchBarState(expanded = expanded)
 		Column(modifier = modifier.fillMaxWidth()) {
-			CouiNativeSearchBar(
-				state = searchState,
-				query = query,
-				onQueryChange = onQueryChange,
-				onExpandedChange = { next ->
-					expanded = next
-					if (!next) focusManager.clearFocus()
-				},
-				placeholder = placeholder,
-				cancelText = stringResource(R.string.cancel),
-				clearDescription = stringResource(R.string.clear),
-				backdrop = backdrop,
-				onSearch = {
-					onSearch(query)
-					collapse()
-				},
-			)
+			Box(modifier = Modifier.fillMaxWidth()) {
+				CouiNativeSearchBar(
+					state = searchState,
+					query = query,
+					onQueryChange = onQueryChange,
+					onExpandedChange = { next ->
+						expanded = next
+						if (!next) focusManager.clearFocus()
+					},
+					placeholder = placeholder,
+					cancelText = stringResource(R.string.cancel),
+					clearDescription = stringResource(R.string.clear),
+					backdrop = backdrop,
+					onSearch = {
+						onSearch(query)
+						collapse()
+					},
+				)
+				if (trailingActions != null) {
+					androidx.compose.animation.AnimatedVisibility(
+						visible = !expanded,
+						enter = fadeIn(),
+						exit = fadeOut(),
+						modifier = Modifier
+							.align(Alignment.CenterEnd)
+							.padding(end = CouiSearchBarDefaults.horizontalMargin + 6.dp),
+					) {
+						Row(verticalAlignment = Alignment.CenterVertically) {
+							trailingActions()
+						}
+					}
+				}
+			}
 			AnimatedVisibility(visible = expanded && expandedContent != null) {
 				Column(modifier = Modifier.fillMaxWidth()) {
 					expandedContent?.invoke(this, collapse)
@@ -649,6 +694,7 @@ private fun CouiDesignSearchBar(
 						)
 					}
 				}
+				trailingActions?.invoke(this)
 			}
 
 			AnimatedVisibility(

@@ -9,7 +9,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,9 +22,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
-import com.miyuyan.sysuer.theme.design.DesignCard
 import androidx.compose.material3.CardDefaults
-import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -54,15 +51,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.trim
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.theme.design.DesignAssistChip
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
-import com.miyuyan.sysuer.theme.design.DesignAssistChip
 import kotlinx.serialization.json.JsonObject
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getInteger
 
 /**
  * 已选课程页：类别/状态筛选 chips + 瀑布流课程卡片，
@@ -74,7 +74,6 @@ fun CourseSelectionSelectedScreen(
 	onNavigateToDetail: (id: String, code: String, className: String) -> Unit = { _, _, _ -> },
 ) {
 	val snackbarHostState = remember { SnackbarHostState() }
-//	val clipboard = LocalClipboard.current
 	val scope = rememberCoroutineScope()
 	val courses = viewModel.selectedCourses
 	val isLoading by viewModel.selectedIsLoading.collectAsStateWithLifecycle()
@@ -372,12 +371,14 @@ internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewMo
 	val retired by viewModel.selectedRetired.collectAsStateWithLifecycle()
 	val waiting by viewModel.selectedWaiting.collectAsStateWithLifecycle()
 	val category by viewModel.selectedCategory.collectAsStateWithLifecycle()
-	Column {
+	Column(
+			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_gap)),
+			modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.horizontal_margin), vertical = dimensionResource(R.dimen.vertical_margin)),
+	) {
 			// 课程类别单选筛选
 			DesignChipGroup(
 					modifier = Modifier
-						.fillMaxWidth()
-						.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
+						.fillMaxWidth(),
 					horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 			) {
 				DesignAssistChip(
@@ -403,8 +404,7 @@ internal fun CourseSelectionSelectedFilterPanel(viewModel: CourseSelectionViewMo
 			// 选课状态多选筛选
 			DesignChipGroup(
 					modifier = Modifier
-						.fillMaxWidth()
-						.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
+						.fillMaxWidth(),
 					horizontalSpacing = dimensionResource(R.dimen.horizontal_gap),
 			) {
 				DesignAssistChip(

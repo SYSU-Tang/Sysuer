@@ -46,11 +46,18 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.mikepenz.markdown.annotator.DefaultAnnotatorSettings
+import com.mikepenz.markdown.annotator.buildMarkdownAnnotatedString
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
+import com.mikepenz.markdown.model.markdownAnnotator
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.home.data.NoticeAction
 import com.miyuyan.sysuer.home.data.NoticeActionType
@@ -183,14 +190,39 @@ internal fun NoticeBanner(
 								text = title,
 								style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
 								color = contentColor,
-								maxLines = 1,
-								overflow = TextOverflow.Ellipsis,
 							)
 							if (content.isNotBlank()) {
-								Text(
-									text = content,
-									style = MaterialTheme.typography.bodySmall,
+								val previewStyle = MaterialTheme.typography.bodySmall.copy(
 									color = contentColor.copy(alpha = 0.85f),
+								)
+								val inlineMarkdown = remember(content) {
+									toSingleLineMarkdownPreview(content)
+								}
+								val annotatedPreview = remember(inlineMarkdown, previewStyle, contentColor) {
+									val settings = DefaultAnnotatorSettings(
+										linkTextSpanStyle = TextLinkStyles(
+											style = SpanStyle(
+												color = contentColor,
+												textDecoration = TextDecoration.Underline,
+											)
+										),
+										codeSpanStyle = SpanStyle(
+											fontFamily = FontFamily.Monospace,
+											background = contentColor.copy(alpha = 0.12f),
+										),
+										annotator = markdownAnnotator(),
+										highlightSpanStyle = SpanStyle(
+											background = contentColor.copy(alpha = 0.18f),
+										),
+									)
+									inlineMarkdown.buildMarkdownAnnotatedString(
+										style = previewStyle,
+										annotatorSettings = settings,
+									)
+								}
+								Text(
+									text = annotatedPreview,
+									style = previewStyle,
 									maxLines = 1,
 									overflow = TextOverflow.Ellipsis,
 								)
@@ -301,3 +333,16 @@ internal fun NoticeBanner(
 		}
 	}
 }
+
+private val BLOCK_PREFIX_REGEX = Regex("""^\s*(?:#{1,6}\s+|>\s+|[-*+]\s+|\d+\.\s+)""")
+
+/**
+ * 将多行 Markdown 文本规整为单行内联预览（移除块级前缀、合并换行），
+ * 保留加粗、斜体、行内代码、删除线和链接等行内语法，交由 [buildMarkdownAnnotatedString] 渲染。
+ */
+private fun toSingleLineMarkdownPreview(raw: String): String =
+	raw.lineSequence()
+		.map { line -> line.replace(BLOCK_PREFIX_REGEX, "").trim() }
+		.filter { it.isNotEmpty() }
+		.joinToString(separator = " ")
+

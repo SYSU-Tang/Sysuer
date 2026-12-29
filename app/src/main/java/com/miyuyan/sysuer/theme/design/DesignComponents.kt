@@ -1,15 +1,23 @@
 package com.miyuyan.sysuer.theme.design
 
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -22,7 +30,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
@@ -42,7 +52,9 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BottomSheetDefaults
@@ -103,6 +115,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -120,6 +134,8 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -127,10 +143,12 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.itos.coui.backdrop.CouiBackdrop
 import com.itos.coui.backdrop.couiBackdrop
@@ -149,8 +167,11 @@ import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.view.MenuItem
+import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowBottomSheet
+import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.milliseconds
 import com.itos.coui.button.Button as CouiButton
 import com.itos.coui.checkbox.Checkbox as CouiCheckbox
 import com.itos.coui.floatingtoolbar.FloatingToolbar as CouiFloatingToolbar
@@ -162,11 +183,23 @@ import com.itos.coui.sheet.BottomSheet as CouiBottomSheet
 import com.itos.coui.slider.Slider as CouiSlider
 import com.itos.coui.textfield.UnderlinedTextField as CouiUnderlinedTextField
 import com.miyuyan.preference.WheelPicker as PreferenceWheelPicker
+import io.github.suqi8.coui.kmp.basic.AlphabetIndexBar as SuqiAlphabetIndexBar
+import io.github.suqi8.coui.kmp.basic.AlphabetIndexBarDefaults as SuqiAlphabetIndexBarDefaults
+import io.github.suqi8.coui.kmp.basic.BreadcrumbBar as SuqiBreadcrumbBar
+import io.github.suqi8.coui.kmp.basic.BreadcrumbItem as SuqiBreadcrumbItem
 import io.github.suqi8.coui.kmp.basic.ChipGroup as SuqiChipGroup
+import io.github.suqi8.coui.kmp.basic.CircularProgressIndicator as SuqiCircularProgressIndicator
+import io.github.suqi8.coui.kmp.basic.ProgressIndicatorDefaults as SuqiProgressIndicatorDefaults
+import io.github.suqi8.coui.kmp.basic.VerticalDivider as SuqiVerticalDivider
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import top.yukonga.miuix.kmp.basic.BreadcrumbBar as MiuixBreadcrumbBar
+import top.yukonga.miuix.kmp.basic.BreadcrumbBarDefaults as MiuixBreadcrumbBarDefaults
+import top.yukonga.miuix.kmp.basic.BreadcrumbItem as MiuixBreadcrumbItem
 import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator as MiuixCircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.FloatingToolbar as MiuixFloatingToolbar
 import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixHorizontalDivider
 import top.yukonga.miuix.kmp.basic.NumberPicker as MiuixNumberPicker
 import top.yukonga.miuix.kmp.basic.RadioButton as MiuixRadioButton
@@ -1031,6 +1064,67 @@ fun DesignCircularProgressIndicator(
 			)
 		}
 
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val defaultColor = ProgressIndicatorDefaults.circularColor
+			val defaultTrack = ProgressIndicatorDefaults.circularDeterminateTrackColor
+			val resolvedColor = if (color != defaultColor && color != Color.Unspecified) color else COUITheme.colorScheme.primary
+			val resolvedTrack = if (trackColor != defaultTrack && trackColor != Color.Unspecified) trackColor else COUITheme.colorScheme.divider
+			BoxWithConstraints(
+				modifier = modifier,
+				contentAlignment = Alignment.Center,
+			) {
+				val boundedDiameter = if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
+					minOf(maxWidth, maxHeight)
+				} else {
+					null
+				}
+				if (progress != null) {
+					// SuqiCircularProgressIndicator 内置 outerDiameter = size - 8.dp（两端各 4.dp padding），
+					// 传 size = diameter + 8.dp 并用 requiredSize(diameter) 才能与调用方 Modifier.size(...) 对齐。
+					val diameter = boundedDiameter ?: SuqiProgressIndicatorDefaults.LargeCircularProgressIndicatorSize
+					val progressValue = progress()
+					SuqiCircularProgressIndicator(
+						modifier = Modifier.requiredSize(diameter),
+						progress = progressValue,
+						colors = SuqiProgressIndicatorDefaults.circularProgressIndicatorColors(
+							foregroundColor = resolvedColor,
+							backgroundColor = resolvedTrack,
+						),
+						strokeWidth = strokeWidth,
+						size = diameter + 8.dp,
+					)
+				} else {
+					val diameter = boundedDiameter ?: SuqiProgressIndicatorDefaults.DefaultLoadingViewSize
+					SuqiCircularProgressIndicator(
+						modifier = Modifier.size(diameter),
+						progress = null,
+						colors = SuqiProgressIndicatorDefaults.loadingViewColors(
+							foregroundColor = resolvedColor,
+							backgroundColor = resolvedTrack,
+						),
+						strokeWidth = strokeWidth,
+						size = diameter,
+					)
+				}
+			}
+		} else if (progress != null) {
+			CircularProgressIndicator(
+				progress = progress,
+				modifier = modifier,
+				color = color,
+				trackColor = trackColor,
+				strokeWidth = strokeWidth,
+				strokeCap = strokeCap,
+			)
+		} else {
+			CircularProgressIndicator(
+				modifier = modifier,
+				color = color,
+				strokeWidth = strokeWidth,
+				strokeCap = strokeCap,
+			)
+		}
+
 		else -> if (progress != null) {
 			CircularProgressIndicator(
 				progress = progress,
@@ -1080,12 +1174,7 @@ fun DesignVerticalDivider(
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> MiuixVerticalDivider(modifier = modifier, thickness = thickness)
 		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-			Box(
-				modifier = modifier
-					.fillMaxHeight()
-					.width(thickness)
-					.background(CouiTheme.colorScheme.outlineVariant)
-			)
+			SuqiVerticalDivider(modifier = modifier, thickness = thickness)
 		} else {
 			VerticalDivider(modifier = modifier, thickness = thickness, color = color)
 		}
@@ -1679,11 +1768,18 @@ fun DesignFilterChip(
 				.compositeOver(CouiTheme.colorScheme.card)
 			val bg = if (selected) selectedBg else unselectedBg
 			val fg = if (selected) CouiTheme.colorScheme.accentOnSurface else CouiTheme.colorScheme.onSurface
+			val interactionSource = remember { MutableInteractionSource() }
 			Row(
 				modifier = modifier
 					.clip(CouiCapsuleShape)
 					.background(if (enabled) bg else bg.copy(alpha = 0.5f))
-					.clickable(enabled = enabled, onClick = onClick)
+					.couiButtonFeedback(dark, interactionSource, enabled)
+					.clickable(
+						interactionSource = interactionSource,
+						indication = null,
+						enabled = enabled,
+						onClick = onClick,
+					)
 					.padding(horizontal = 12.dp, vertical = 6.dp),
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1986,12 +2082,9 @@ fun DesignFloatingToolbar(
 					content = toolbarContent,
 				)
 			} else {
-				Surface(
-					modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-					shape = CircleShape,
-					color = MiuixTheme.colorScheme.surfaceContainer,
-					shadowElevation = 4.dp,
-					border = BorderStroke(0.5.dp, MiuixTheme.colorScheme.dividerLine),
+				MiuixFloatingToolbar(
+					modifier = modifier,
+					showDivider = true,
 					content = toolbarContent,
 				)
 			}
@@ -2571,6 +2664,408 @@ private fun FlowChipGroupLayout(
 		}
 	}
 }
+
+// ==================== Breadcrumb ====================
+
+/**
+ * 三风格统一的面包屑导航栏（优先使用各主题库原生组件）：
+ * - Miuix (HyperOS 3 / HyperOS 4 玻璃)：使用原生 [top.yukonga.miuix.kmp.basic.BreadcrumbBar]（玻璃态调整背景透明度以适配毛玻璃顶栏）。
+ * - COUI (API 31+)：使用原生 [io.github.suqi8.coui.kmp.basic.BreadcrumbBar]。
+ * - Material 3（及 COUI API < 31 回退）：Material 3 无内置面包屑组件，使用 [CircleShape] 胶囊与 `primaryContainer` / `onPrimaryContainer` 渲染。
+ */
+@Composable
+fun DesignBreadcrumb(
+	items: List<String>,
+	onItemClick: (Int) -> Unit,
+	modifier: Modifier = Modifier,
+	selectedIndex: Int = items.lastIndex,
+	contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
+	if (items.isEmpty()) return
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> {
+			val miuixItems = remember(items) {
+				items.map { MiuixBreadcrumbItem(path = it, text = it) }
+			}
+			val isGlass = LocalMiuixGlassEnabled.current
+			val colors = if (isGlass) {
+				MiuixBreadcrumbBarDefaults.breadcrumbBarColors(
+					backgroundColor = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f),
+					highlightBackgroundColor = if (MiuixTheme.isDynamicColor) {
+						MiuixTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+					} else {
+						MiuixTheme.colorScheme.primary.copy(alpha = 0.18f)
+					},
+				)
+			} else {
+				MiuixBreadcrumbBarDefaults.breadcrumbBarColors()
+			}
+			MiuixBreadcrumbBar(
+				items = miuixItems,
+				onItemClick = { index -> if (index != selectedIndex) onItemClick(index) },
+				modifier = modifier.fillMaxWidth(),
+				highlightIndex = selectedIndex,
+				colors = colors,
+				insideMargin = contentPadding,
+			)
+		}
+
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val couiItems = remember(items) {
+				items.map { SuqiBreadcrumbItem(path = it, text = it) }
+			}
+			SuqiBreadcrumbBar(
+				items = couiItems,
+				onItemClick = { index -> if (index != selectedIndex) onItemClick(index) },
+				modifier = modifier.fillMaxWidth(),
+				highlightIndex = selectedIndex,
+				insideMargin = contentPadding,
+			)
+		} else {
+			MaterialBreadcrumb(items, onItemClick, modifier, selectedIndex, contentPadding)
+		}
+
+		else -> MaterialBreadcrumb(items, onItemClick, modifier, selectedIndex, contentPadding)
+	}
+}
+
+@Composable
+private fun MaterialBreadcrumb(
+	items: List<String>,
+	onItemClick: (Int) -> Unit,
+	modifier: Modifier,
+	selectedIndex: Int,
+	contentPadding: PaddingValues,
+) {
+	val scrollState = rememberScrollState()
+	LaunchedEffect(items.size, selectedIndex) {
+		if (selectedIndex == items.lastIndex && scrollState.maxValue > 0) {
+			scrollState.animateScrollTo(scrollState.maxValue)
+		}
+	}
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		modifier = modifier
+			.fillMaxWidth()
+			.horizontalScroll(scrollState)
+			.padding(contentPadding),
+	) {
+		items.forEachIndexed { index, label ->
+			if (index > 0) {
+				Icon(
+					imageVector = Icons.Rounded.ChevronRight,
+					contentDescription = null,
+					tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+					modifier = Modifier
+						.padding(horizontal = 2.dp)
+						.size(16.dp),
+				)
+			}
+			val selected = index == selectedIndex
+			Box(
+				modifier = Modifier
+					.clip(CircleShape)
+					.background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+					.clickable(
+						enabled = !selected,
+						role = Role.Button,
+						onClick = { onItemClick(index) },
+					)
+					.padding(horizontal = 10.dp, vertical = 6.dp),
+				contentAlignment = Alignment.Center,
+			) {
+				Text(
+					text = label,
+					style = if (selected) MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+					else MaterialTheme.typography.labelLarge,
+					color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+					else MaterialTheme.colorScheme.onSurfaceVariant,
+					maxLines = 1,
+					softWrap = false,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+		}
+	}
+}
+
+// ==================== IndexBar ====================
+
+/**
+ * 三风格统一的快速滑动索引条：
+ * - COUI (API 31+)：使用原生 [io.github.suqi8.coui.kmp.basic.AlphabetIndexBar]（含速度缩放震动、气泡预览与星标收藏键）。
+ * - Miuix (HyperOS 3 / HyperOS 4 玻璃)：适配 Miuix 色板与半透明玻璃气泡，支持点击/拖动与触觉反馈。
+ * - Material 3（及 COUI API < 31 回退）：使用 Material 3 色板与胶囊预览气泡，支持点击/拖动与触觉反馈。
+ */
+@Composable
+fun DesignIndexBar(
+	keys: List<String>,
+	onKeySelected: (String) -> Unit,
+	modifier: Modifier = Modifier,
+	selectedKey: String? = null,
+	availableKeys: Set<String>? = null,
+	showCollectKey: Boolean = false,
+	collectKey: String = "*",
+	onInteractionChange: ((Boolean) -> Unit)? = null,
+) {
+	if (keys.isEmpty() && !showCollectKey) return
+	val interactionModifier = if (onInteractionChange != null) {
+		val currentCallback by rememberUpdatedState(onInteractionChange)
+		Modifier.pointerInput(Unit) {
+			awaitEachGesture {
+				awaitFirstDown(requireUnconsumed = false)
+				currentCallback(true)
+				while (true) {
+					val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+					if (event.changes.none { it.pressed }) break
+				}
+				currentCallback(false)
+			}
+		}
+	} else {
+		Modifier
+	}
+	val mergedModifier = modifier.then(interactionModifier)
+	when (LocalUiStyle.current) {
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val couiAvailable = if (availableKeys != null && showCollectKey) {
+				availableKeys + SuqiAlphabetIndexBarDefaults.CollectKey
+			} else {
+				availableKeys
+			}
+			val couiSelected = if (selectedKey == collectKey) {
+				SuqiAlphabetIndexBarDefaults.CollectKey
+			} else {
+				selectedKey
+			}
+			SuqiAlphabetIndexBar(
+				onKeySelected = { key ->
+					onKeySelected(if (key == SuqiAlphabetIndexBarDefaults.CollectKey) collectKey else key)
+				},
+				modifier = mergedModifier,
+				selectedKey = couiSelected,
+				keys = keys,
+				availableKeys = couiAvailable,
+				showCollectKey = showCollectKey,
+			)
+		} else {
+			ThemeIndexBar(
+				keys = keys,
+				onKeySelected = onKeySelected,
+				modifier = mergedModifier,
+				selectedKey = selectedKey,
+				availableKeys = availableKeys,
+				showCollectKey = showCollectKey,
+				collectKey = collectKey,
+				isMiuix = false,
+				isMiuixGlass = false,
+			)
+		}
+
+		UiStyle.MIUIX -> ThemeIndexBar(
+			keys = keys,
+			onKeySelected = onKeySelected,
+			modifier = mergedModifier,
+			selectedKey = selectedKey,
+			availableKeys = availableKeys,
+			showCollectKey = showCollectKey,
+			collectKey = collectKey,
+			isMiuix = true,
+			isMiuixGlass = LocalMiuixGlassEnabled.current,
+		)
+
+		else -> ThemeIndexBar(
+			keys = keys,
+			onKeySelected = onKeySelected,
+			modifier = mergedModifier,
+			selectedKey = selectedKey,
+			availableKeys = availableKeys,
+			showCollectKey = showCollectKey,
+			collectKey = collectKey,
+			isMiuix = false,
+			isMiuixGlass = false,
+		)
+	}
+}
+
+@Composable
+private fun ThemeIndexBar(
+	keys: List<String>,
+	onKeySelected: (String) -> Unit,
+	modifier: Modifier,
+	selectedKey: String?,
+	availableKeys: Set<String>?,
+	showCollectKey: Boolean,
+	collectKey: String,
+	isMiuix: Boolean,
+	isMiuixGlass: Boolean,
+) {
+	val allKeys = remember(keys, showCollectKey, collectKey) {
+		if (showCollectKey) listOf(collectKey) + keys else keys
+	}
+	if (allKeys.isEmpty()) return
+	val haptic = LocalHapticFeedback.current
+	val currentOnKeySelected by rememberUpdatedState(onKeySelected)
+	var barHeightPx by remember { mutableIntStateOf(0) }
+	var activeIndex by remember { mutableIntStateOf(-1) }
+	var touchY by remember { mutableFloatStateOf(0f) }
+	var isDragging by remember { mutableStateOf(false) }
+	var showBubble by remember { mutableStateOf(false) }
+
+	LaunchedEffect(isDragging, activeIndex) {
+		if (isDragging && activeIndex >= 0) {
+			showBubble = true
+		} else if (!isDragging && showBubble) {
+			delay(550.milliseconds)
+			showBubble = false
+		}
+	}
+
+	val activeColor = if (isMiuix) MiuixTheme.colorScheme.primary else MaterialTheme.colorScheme.primary
+	val inactiveColor = if (isMiuix) MiuixTheme.colorScheme.onSurfaceVariantSummary
+	else MaterialTheme.colorScheme.onSurfaceVariant
+	val dotColor = inactiveColor.copy(alpha = 0.35f)
+	val bubbleColor = when {
+		isMiuixGlass -> MiuixTheme.colorScheme.tertiaryContainer.copy(alpha = 0.86f)
+		isMiuix -> MiuixTheme.colorScheme.surfaceContainerHigh
+		else -> MaterialTheme.colorScheme.primaryContainer
+	}
+	val bubbleTextColor = when {
+		isMiuixGlass -> MiuixTheme.colorScheme.onTertiaryContainer
+		isMiuix -> MiuixTheme.colorScheme.onSurface
+		else -> MaterialTheme.colorScheme.onPrimaryContainer
+	}
+	val keyTextStyle = if (isMiuix) MiuixTheme.textStyles.footnote1 else MaterialTheme.typography.labelSmall
+
+	Box(modifier = modifier, contentAlignment = Alignment.CenterEnd) {
+		Column(
+			horizontalAlignment = Alignment.CenterHorizontally,
+			verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+			modifier = Modifier
+				.width(26.dp)
+				.padding(vertical = 8.dp)
+				.onSizeChanged { barHeightPx = it.height }
+				.pointerInput(allKeys, availableKeys) {
+					awaitEachGesture {
+						val down = awaitFirstDown(requireUnconsumed = false)
+						isDragging = true
+						fun pick(y: Float) {
+							if (barHeightPx <= 0 || allKeys.isEmpty()) return
+							val fraction = (y / barHeightPx.toFloat()).coerceIn(0f, 0.9999f)
+							val idx = (fraction * allKeys.size).toInt().coerceIn(allKeys.indices)
+							val candidate = allKeys[idx]
+							val enabled = availableKeys == null || candidate in availableKeys
+							if (enabled && idx != activeIndex) {
+								activeIndex = idx
+								touchY = y.coerceIn(0f, barHeightPx.toFloat())
+								haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+								currentOnKeySelected(candidate)
+							} else if (enabled) {
+								touchY = y.coerceIn(0f, barHeightPx.toFloat())
+							}
+						}
+						pick(down.position.y)
+						down.consume()
+						while (true) {
+							val event = awaitPointerEvent()
+							val change = event.changes.firstOrNull { it.id == down.id } ?: break
+							if (!change.pressed) break
+							pick(change.position.y)
+							change.consume()
+						}
+						isDragging = false
+					}
+				},
+		) {
+			allKeys.forEach { key ->
+				val enabled = availableKeys == null || key in availableKeys
+				val isSelected = if (isDragging && activeIndex in allKeys.indices) {
+					allKeys[activeIndex] == key
+				} else {
+					selectedKey == key
+				}
+				Box(
+					modifier = Modifier
+						.fillMaxWidth()
+						.height(16.dp),
+					contentAlignment = Alignment.Center,
+				) {
+					if (key == collectKey) {
+						Icon(
+							imageVector = Icons.Rounded.Star,
+							contentDescription = null,
+							tint = when {
+								isSelected -> activeColor
+								enabled -> inactiveColor
+								else -> dotColor
+							},
+							modifier = Modifier.size(11.dp),
+						)
+					} else if (enabled) {
+						Text(
+							text = key,
+							style = keyTextStyle.copy(
+								fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+							),
+							color = if (isSelected) activeColor else inactiveColor,
+							maxLines = 1,
+							softWrap = false,
+						)
+					} else {
+						Box(
+							modifier = Modifier
+								.size(3.dp)
+								.clip(CircleShape)
+								.background(dotColor),
+						)
+					}
+				}
+			}
+		}
+
+		// 浮动预览气泡：随手指纵向位置跟随移动
+		val bubbleKey = activeIndex.takeIf { it in allKeys.indices }?.let { allKeys[it] }
+		AnimatedVisibility(
+			visible = showBubble && bubbleKey != null,
+			enter = fadeIn() + scaleIn(initialScale = 0.8f),
+			exit = fadeOut() + scaleOut(targetScale = 0.8f),
+			modifier = Modifier
+				.align(Alignment.TopEnd)
+				.offset {
+					val yPx = (touchY - 24.dp.toPx()).roundToInt()
+						.coerceIn(0, (barHeightPx - 48.dp.roundToPx()).coerceAtLeast(0))
+					IntOffset(x = (-34.dp).roundToPx(), y = yPx)
+				},
+		) {
+			Box(
+				modifier = Modifier
+					.size(48.dp)
+					.clip(if (isMiuix) RoundedCornerShape(14.dp) else CircleShape)
+					.background(bubbleColor),
+				contentAlignment = Alignment.Center,
+			) {
+				if (bubbleKey == collectKey) {
+					Icon(
+						imageVector = Icons.Rounded.Star,
+						contentDescription = null,
+						tint = bubbleTextColor,
+						modifier = Modifier.size(22.dp),
+					)
+				} else if (bubbleKey != null) {
+					Text(
+						text = bubbleKey,
+						style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+						color = bubbleTextColor,
+						maxLines = 1,
+					)
+				}
+			}
+		}
+	}
+}
+
+
+
 
 
 

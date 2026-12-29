@@ -1187,4 +1187,13 @@
     <string name="notice_download_failed">Download failed: %1$s</string>
     <string name="notice_open_file">Open</string>
     <string name="notice_invalid_action">Unable to perform this action</string>
+    <string name="service_sort_category">Category</string>
+    <string name="service_sort_alphabet">A–Z</string>
+    <string name="service_sort_mode">Sort</string>
+    <string name="service_layout_mode">Layout</string>
+    <string name="service_layout_auto">Follow Theme</string>
+    <string name="service_layout_flow">Flow</string>
+    <string name="service_layout_two_column">Two Columns</string>
+    <string name="service_layout_grid">Grid</string>
+    <string name="service_layout_list">List</string>
 </resources>

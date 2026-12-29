@@ -2,6 +2,8 @@ package com.miyuyan.sysuer.home.data
 
 import com.miyuyan.sysuer.home.resolveNoticeRoute
 import com.miyuyan.sysuer.nav.CourseSchedule
+import com.miyuyan.sysuer.nav.JsList
+import com.miyuyan.sysuer.nav.LeaveReturnRegistration
 import com.miyuyan.sysuer.nav.Setting
 import com.miyuyan.sysuer.nav.Update
 import org.junit.Assert.assertEquals
@@ -124,6 +126,9 @@ class RemoteNoticeTest {
 		assertEquals(Update, resolveNoticeRoute("update"))
 		assertEquals(Setting, resolveNoticeRoute("SETTINGS"))
 		assertEquals(CourseSchedule, resolveNoticeRoute("course_schedule"))
+		assertEquals(LeaveReturnRegistration, resolveNoticeRoute("LeaveReturnRegistration"))
+		assertEquals(LeaveReturnRegistration, resolveNoticeRoute("leave_return_registration"))
+		assertEquals(JsList(), resolveNoticeRoute("JsList"))
 		assertNull(resolveNoticeRoute("com.example.EvilActivity"))
 	}
 

@@ -17,74 +17,49 @@ import com.miyuyan.sysuer.home.data.NoticeActionType
 import com.miyuyan.sysuer.home.data.RemoteNotice
 import com.miyuyan.sysuer.home.data.isHttpUrl
 import com.miyuyan.sysuer.home.data.sanitizeDownloadFileName
-import com.miyuyan.sysuer.nav.About
-import com.miyuyan.sysuer.nav.AcademyNotification
-import com.miyuyan.sysuer.nav.Agenda
 import com.miyuyan.sysuer.nav.Browser
-import com.miyuyan.sysuer.nav.CET
-import com.miyuyan.sysuer.nav.ClassroomQuery
-import com.miyuyan.sysuer.nav.Complaint
-import com.miyuyan.sysuer.nav.CourseSchedule
-import com.miyuyan.sysuer.nav.CourseSelection
-import com.miyuyan.sysuer.nav.Developer
-import com.miyuyan.sysuer.nav.Dorm
-import com.miyuyan.sysuer.nav.EnergyFee
-import com.miyuyan.sysuer.nav.Evaluation
-import com.miyuyan.sysuer.nav.Exam
-import com.miyuyan.sysuer.nav.Grade
-import com.miyuyan.sysuer.nav.GymReservation
-import com.miyuyan.sysuer.nav.Homework
-import com.miyuyan.sysuer.nav.JsList
-import com.miyuyan.sysuer.nav.LeaveReturnRegistration
-import com.miyuyan.sysuer.nav.LeaveSlip
-import com.miyuyan.sysuer.nav.NetPay
-import com.miyuyan.sysuer.nav.News
-import com.miyuyan.sysuer.nav.Pay
-import com.miyuyan.sysuer.nav.Privacy
-import com.miyuyan.sysuer.nav.RainClass
-import com.miyuyan.sysuer.nav.SchoolBus
-import com.miyuyan.sysuer.nav.SchoolCalendar
-import com.miyuyan.sysuer.nav.Setting
-import com.miyuyan.sysuer.nav.Todo
 import com.miyuyan.sysuer.nav.Update
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.File
+import kotlin.reflect.full.primaryConstructor
 
 /**
- * 白名单映射远程通知中的 route 键名到应用内 [NavKey]，避免任意反射跳转。
+ * 将远程通知中的 route 键名动态解析为 `com.miyuyan.sysuer.nav` 下的 [NavKey]。
+ * 支持直接传类名（如 `LeaveReturnRegistration`、`CourseSchedule`）或 snake_case（如 `leave_return_registration`）。
  */
-fun resolveNoticeRoute(rawKey: String): NavKey? = when (rawKey.trim().lowercase()) {
-	"update" -> Update
-	"setting", "settings" -> Setting
-	"about" -> About
-	"privacy" -> Privacy
-	"developer" -> Developer
-	"course_schedule", "schedule" -> CourseSchedule
-	"exam", "exams" -> Exam
-	"grade", "grades" -> Grade
-	"todo", "todos" -> Todo
-	"agenda" -> Agenda
-	"homework" -> Homework
-	"news" -> News
-	"academy_notification", "notification" -> AcademyNotification
-	"evaluation" -> Evaluation
-	"course_selection" -> CourseSelection
-	"school_calendar", "calendar" -> SchoolCalendar
-	"classroom_query" -> ClassroomQuery
-	"school_bus" -> SchoolBus
-	"energy_fee", "energy" -> EnergyFee
-	"pay" -> Pay
-	"net_pay" -> NetPay
-	"gym", "gym_reservation" -> GymReservation
-	"complaint" -> Complaint
-	"js_list", "js" -> JsList()
-	"rain_class" -> RainClass
-	"leave_return_registration", "leave_return" -> LeaveReturnRegistration
-	"leave_slip" -> LeaveSlip
-	"dorm" -> Dorm
-	"cet" -> CET
-	else -> null
+fun resolveNoticeRoute(rawKey: String): NavKey? {
+	val trimmed = rawKey.trim()
+	if (trimmed.isEmpty() || '.' in trimmed || '/' in trimmed) return null
+	val candidates = buildList {
+		add(trimmed)
+		val pascal = trimmed.split('_', '-', ' ')
+			.filter { it.isNotEmpty() }
+			.joinToString("") { part -> part.lowercase().replaceFirstChar { it.uppercaseChar() } }
+		if (pascal.isNotEmpty() && pascal != trimmed) add(pascal)
+		when (trimmed.lowercase()) {
+			"settings" -> add("Setting")
+			"exams" -> add("Exam")
+			"grades" -> add("Grade")
+			"todos" -> add("Todo")
+			"schedule" -> add("CourseSchedule")
+			"notification" -> add("AcademyNotification")
+			"calendar" -> add("SchoolCalendar")
+			"energy" -> add("EnergyFee")
+			"gym" -> add("GymReservation")
+			"js" -> add("JsList")
+			"leave_return" -> add("LeaveReturnRegistration")
+		}
+	}
+	for (name in candidates) {
+		val key = runCatching {
+			val kClass = Class.forName("com.miyuyan.sysuer.nav.$name").kotlin
+			kClass.objectInstance as? NavKey
+				?: kClass.primaryConstructor?.callBy(emptyMap()) as? NavKey
+		}.getOrNull()
+		if (key != null) return key
+	}
+	return null
 }
 
 fun executeNoticeAction(

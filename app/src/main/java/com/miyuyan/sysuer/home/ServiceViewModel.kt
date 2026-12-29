@@ -3,7 +3,10 @@ package com.miyuyan.sysuer.home
 import android.app.Application
 import android.content.res.Configuration
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.AndroidViewModel
@@ -27,6 +30,20 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 	val collection: SnapshotStateList<ServiceConfig> = _collection
 	val allItems: SnapshotStateList<ServiceConfig> = mutableStateListOf()
 	val serviceData: SnapshotStateList<Pair<String, List<ServiceConfig>>> = mutableStateListOf()
+	val alphabetData: SnapshotStateList<Pair<String, List<ServiceConfig>>> = mutableStateListOf()
+	var sortMode by mutableStateOf(ServiceSortMode.CATEGORY)
+		private set
+	var layoutMode by mutableStateOf(ServiceLayoutMode.AUTO)
+		private set
+
+	fun updateSortMode(mode: ServiceSortMode) {
+		sortMode = mode
+	}
+
+	fun updateLayoutMode(mode: ServiceLayoutMode) {
+		layoutMode = mode
+	}
+
 	private var loadedLocales: String? = null
 	private var loadingLocales: String? = null
 	private var loadServiceDataJob: Job? = null
@@ -65,9 +82,12 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 			}.getOrDefault(emptyList())
 			val newServiceData = groups.map { Pair(it.name, it.items) }
 			val newAllItems = groups.flatMap { it.items }
+			val newAlphabetData = ServiceIndexHelper.groupAlphabetically(newAllItems)
 			withContext(Dispatchers.Main) {
 				serviceData.clear()
 				serviceData.addAll(newServiceData)
+				alphabetData.clear()
+				alphabetData.addAll(newAlphabetData)
 				allItems.clear()
 				allItems.addAll(newAllItems)
 				loadedLocales = normalized

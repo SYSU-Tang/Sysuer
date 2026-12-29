@@ -1158,4 +1158,13 @@
     <string name="notice_download_failed">下载失败：%1$s</string>
     <string name="notice_open_file">打开</string>
     <string name="notice_invalid_action">无法执行该操作</string>
+    <string name="service_sort_category">分类</string>
+    <string name="service_sort_alphabet">字母</string>
+    <string name="service_sort_mode">排序方式</string>
+    <string name="service_layout_mode">布局样式</string>
+    <string name="service_layout_auto">跟随主题</string>
+    <string name="service_layout_flow">流体</string>
+    <string name="service_layout_two_column">双栏</string>
+    <string name="service_layout_grid">网格</string>
+    <string name="service_layout_list">列表</string>
 </resources>
