@@ -162,6 +162,27 @@ class RemoteNoticeTest {
 	}
 
 	@Test
+	fun filterActiveNotices_filtersBetaNoticesByUserFlag() {
+		val parsed = parseRemoteNotices(
+			"""
+				[
+				  { "id": "normal", "title": "普通通知" },
+				  { "id": "beta_only", "title": "测试通知", "beta": true }
+				]
+			""".trimIndent(),
+			zone,
+		)
+		assertFalse(parsed[0].beta)
+		assertTrue(parsed[1].beta)
+
+		val nonBeta = filterActiveNotices(parsed, emptySet(), 1945L, 0L, isBetaUser = false)
+		assertEquals(listOf("normal"), nonBeta.map { it.id })
+
+		val beta = filterActiveNotices(parsed, emptySet(), 1945L, 0L, isBetaUser = true)
+		assertEquals(listOf("normal", "beta_only"), beta.map { it.id })
+	}
+
+	@Test
 	fun shouldFetchNotices_respectsIntervalAndCacheAndForce() {
 		val now = 10_000_000L
 		val interval = NOTICE_REFRESH_INTERVAL_MILLIS

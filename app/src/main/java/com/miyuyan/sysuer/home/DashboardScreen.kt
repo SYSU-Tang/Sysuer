@@ -213,9 +213,14 @@ internal fun DashboardScreen(
 	val nextClassInfo by dashboardViewModel.nextClassInfo.collectAsStateWithLifecycle()
 	val courseProgressState by dashboardViewModel.courseProgressState.collectAsStateWithLifecycle()
 	val noticePrefs by dashboardViewModel.noticePrefs.collectAsStateWithLifecycle()
+	val settingPrefs by settingManager.settingData.collectAsStateWithLifecycle()
 	val noticeEnabled = noticePrefs[NoticePreference.ENABLED] ?: true
+	val isBetaUser = remember(settingPrefs) {
+		settingManager.developerMode && settingManager.betaCheck
+	}
 	val notices by dashboardViewModel.notices.collectAsStateWithLifecycle()
-	LaunchedEffect(noticeEnabled) {
+	LaunchedEffect(noticeEnabled, isBetaUser) {
+		dashboardViewModel.refreshNoticeFilter()
 		dashboardViewModel.loadRemoteNotices()
 	}
 	val clipboard = LocalClipboard.current
@@ -279,7 +284,7 @@ internal fun DashboardScreen(
 			dashboardViewModel.getTodayCourses(term)
 		}
 	}
-	if (4 in selectedSet) {
+	if (4 in selectedSet || isExamWeek(week)) {
 		LaunchedEffect(term) {
 			if (term.isNotEmpty()) {
 				dashboardViewModel.getExamWeekName(term)
@@ -360,7 +365,9 @@ internal fun DashboardScreen(
 					term = term,
 					week = week,
 					totalWeek = totalWeek,
-					onNextClassClick = { backStack.add(CourseSchedule) },
+					onNextClassClick = {
+						backStack.add(if (isExamWeek(week)) Exam else CourseSchedule)
+					},
 					onTimeCardClick = { backStack.add(Agenda) })
 		}
 

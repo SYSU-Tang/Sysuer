@@ -17,6 +17,7 @@ import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.api.HttpManager
 import com.miyuyan.sysuer.api.LoadGuard
+import com.miyuyan.sysuer.api.SettingManager
 import com.miyuyan.sysuer.api.ShortcutReader
 import com.miyuyan.sysuer.api.SysuerJson
 import com.miyuyan.sysuer.home.data.CollectionDatabase
@@ -92,6 +93,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	private val widgetUpdateGuard = LoadGuard<Pair<String, LocalDate>>()
 	private val noticeGuard = LoadGuard<Unit>()
 	private val noticePreference by lazy { NoticePreference(application) }
+	private val settingManager by lazy { SettingManager.getInstance(application) }
 	private val noticeHttpManager by lazy { HttpManager() }
 	private val _notices = MutableStateFlow<List<RemoteNotice>>(emptyList())
 	val notices: StateFlow<List<RemoteNotice>> = _notices.asStateFlow()
@@ -100,6 +102,9 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	private var pendingTodayKey: Pair<String, LocalDate>? = null
 	private var pendingExamWeekTerm: String? = null
 	private var pendingExamsKey: Pair<String, String>? = null
+	private var examsLoaded = false
+	private var lastBeforeSize = 0
+	private var lastIsAfterEmpty = true
 
 	private fun currentAppVersionCode(): Long = runCatching {
 		PackageInfoCompat.getLongVersionCode(
@@ -117,7 +122,12 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 			dismissedIds = noticePreference.dismissedIds,
 			currentVersionCode = currentAppVersionCode(),
 			nowMillis = System.currentTimeMillis(),
+			isBetaUser = settingManager.developerMode && settingManager.betaCheck,
 		)
+	}
+
+	fun refreshNoticeFilter() {
+		applyCachedNotices()
 	}
 
 	fun loadRemoteNotices(force: Boolean = false) {
@@ -295,6 +305,25 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	}
 
 	private fun updateNextClassMarkdown(beforeSize: Int, isAfterEmpty: Boolean) {
+		lastBeforeSize = beforeSize
+		lastIsAfterEmpty = isAfterEmpty
+		if (isExamWeek(_week.value)) {
+			_nextClassInfo.value = if (!examsLoaded && _week18Exams.value.isEmpty() && _week19Exams.value.isEmpty()) {
+				mapOf("title" to application.getString(R.string.loading))
+			} else {
+				buildExamNextInfo(
+					exams = _week18Exams.value + _week19Exams.value,
+					noExamTodayTitle = application.getString(R.string.no_exam_today),
+					noExamTitle = application.getString(R.string.no_exam),
+					nextExamLabel = application.getString(R.string.next_exam),
+					locationLabel = application.getString(R.string.location),
+					timeLabel = application.getString(R.string.time),
+					dateLabel = application.getString(R.string.date),
+					noneText = application.getString(R.string.none),
+				)
+			}
+			return
+		}
 		val info = if (isAfterEmpty) {
 			val next = _recentCourses.value.getOrNull(0)
 			mapOf(
@@ -399,6 +428,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 						}
 						_week18Exams.value = week18List
 						_week19Exams.value = week19List
+						examsLoaded = true
 						_todayExamIndex.value = (week18List + week19List)
 							.indexOfFirst { it.getString("status") == "in" }.let {
 								if (it < 0) (week18List + week19List).indexOfFirst { e ->
@@ -408,6 +438,9 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 								} else it
 							}
 						_isShowWeek18.value = _week.value != "19"
+						if (isExamWeek(_week.value)) {
+							updateNextClassMarkdown(lastBeforeSize, lastIsAfterEmpty)
+						}
 					}
 
 					3 -> {
@@ -421,6 +454,9 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 						_week.value = response.getJSONObject("data").getString("nowWeekly")
 						_totalWeek.value =
 							response.getJSONObject("data").getJSONArray("weeklyList").size
+						if (isExamWeek(_week.value)) {
+							updateNextClassMarkdown(lastBeforeSize, lastIsAfterEmpty)
+						}
 					}
 
 					5 -> {
@@ -535,6 +571,46 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
 enum class CourseState {
 	/*今天未上*/AFTER, /*今天已上*/ BEFORE, /*今天在上*/ IN, /*明天要上*/ TOMORROW
+}
+
+internal fun isExamWeek(week: String): Boolean {
+	val trimmed = week.trim()
+	return trimmed == "18" || trimmed == "19"
+}
+
+internal fun buildExamNextInfo(
+	exams: List<JSONObject>,
+	noExamTodayTitle: String,
+	noExamTitle: String,
+	nextExamLabel: String,
+	locationLabel: String,
+	timeLabel: String,
+	dateLabel: String,
+	noneText: String,
+): Map<String, String> {
+	val todayExam = exams.firstOrNull { it.getString("status") == "in" }
+	if (todayExam != null) {
+		return mapOf(
+			"title" to (todayExam.getString("examSubjectName")?.takeIf { it.isNotBlank() } ?: noneText),
+			locationLabel to (todayExam.getString("classroomNumber")?.takeIf { it.isNotBlank() } ?: noneText),
+			timeLabel to (todayExam.getString("durationTime")?.takeIf { it.isNotBlank() } ?: noneText),
+			dateLabel to (todayExam.getString("examDate")?.takeIf { it.isNotBlank() } ?: noneText),
+		)
+	}
+	val upcomingExam = exams.firstOrNull { it.getString("status") == "after" }
+	if (upcomingExam != null) {
+		return mapOf(
+			"title" to noExamTodayTitle,
+			nextExamLabel to (upcomingExam.getString("examSubjectName")?.takeIf { it.isNotBlank() } ?: noneText),
+			locationLabel to (upcomingExam.getString("classroomNumber")?.takeIf { it.isNotBlank() } ?: noneText),
+			timeLabel to (upcomingExam.getString("durationTime")?.takeIf { it.isNotBlank() } ?: noneText),
+			dateLabel to (upcomingExam.getString("examDate")?.takeIf { it.isNotBlank() } ?: noneText),
+		)
+	}
+	return mapOf(
+		"title" to noExamTitle,
+		nextExamLabel to noneText,
+	)
 }
 
 /*{"schoolSemester":"2026-1","studentNum":"24308152","courseNum":"EIT317","classesNum":"202613608","courseName":"电磁场与电磁波","weekTimes":9,"week":1,"teachingDate":"2026-11-02","startClassTimes":3,"endClassTimes":4,"startTime":"10:10","endTime":"11:50","teacherName":"刘菊华","teachingPlace":"公共教学楼C栋/东C301","useflag":"RT"}*/

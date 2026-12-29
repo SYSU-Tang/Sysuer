@@ -2,6 +2,7 @@ package com.miyuyan.sysuer.view
 
 import androidx.compose.foundation.text.KeyboardOptions
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
+import com.miyuyan.sysuer.theme.design.DialogActionRole
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 		onDismiss = onCancel,
 		neutralText = if (showClear && onClear != null) stringResource(R.string.clear) else null,
 		onNeutral = if (showClear && onClear != null) { { onClear() } } else null,
+		neutralRole = DialogActionRole.Destructive,
 	) {
 		DesignOutlinedTextField(
 			value = tempValue,

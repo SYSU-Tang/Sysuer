@@ -29,6 +29,8 @@
     <string name="course_status_finished">已上</string>
     <string name="until_class_end">距下课还有 %1$d 分钟</string>
     <string name="no_exam">没有考试🎉</string>
+    <string name="no_exam_today">今天没有考试🎉</string>
+    <string name="next_exam">下一场</string>
     <string name="classTime">节次</string>
     <string name="name">名称</string>
     <string name="college">学院</string>

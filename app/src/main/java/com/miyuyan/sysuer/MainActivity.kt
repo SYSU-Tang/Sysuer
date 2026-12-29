@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -164,6 +163,8 @@ import com.miyuyan.sysuer.rainClass.RainClassRoute
 import com.miyuyan.sysuer.studentAffair.StudentPartTimeRoute
 import com.miyuyan.sysuer.theme.SysuerTheme
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
+import com.miyuyan.sysuer.theme.design.DialogAction
+import com.miyuyan.sysuer.theme.design.DialogActionRole
 import com.miyuyan.sysuer.widget.TomorrowClassWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -750,25 +751,56 @@ class MainActivity : BaseActivity() {
 			}
 		}
 
-		if (showUpdateDialog) DesignAlertDialog(
-			title = stringResource(title),
-			onDismissRequest = { close() },
-			dismissText = if (!enforce) stringResource(R.string.cancel) else null,
-			onDismiss = if (!enforce) { { close() } } else null,
-			neutralText = stringResource(R.string.download_in_browser),
-			onNeutral = {
-				startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
-				close()
-			},
-			confirmText = stringResource(R.string.download_in_app),
-			onConfirm = {
-				com.miyuyan.sysuer.api.DownloadManager.downloadFile(
-					this@MainActivity, link, path
+		if (showUpdateDialog) {
+			val updateActions = buildList {
+				add(
+					DialogAction(
+						text = stringResource(R.string.download_in_app),
+						role = DialogActionRole.Primary,
+						onClick = {
+							com.miyuyan.sysuer.api.DownloadManager.downloadFile(
+								this@MainActivity, link, path
+							)
+							close()
+						},
+					)
 				)
-				close()
-			},
-		) {
-			androidx.compose.foundation.layout.Column {
+				add(
+					DialogAction(
+						text = stringResource(R.string.download_in_browser),
+						onClick = {
+							startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
+							close()
+						},
+					)
+				)
+				add(
+					DialogAction(
+						text = stringResource(R.string.download_in_system),
+						onClick = {
+							downloadId = getSystemService(DownloadManager::class.java).enqueue(
+								DownloadManager.Request(link.toUri())
+									.setDestinationUri(Uri.fromFile(File(path)))
+									.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+							)
+							close()
+						},
+					)
+				)
+				if (!enforce) {
+					add(
+						DialogAction(
+							text = stringResource(R.string.cancel),
+							onClick = { close() },
+						)
+					)
+				}
+			}
+			DesignAlertDialog(
+				title = stringResource(title),
+				onDismissRequest = { close() },
+				actions = updateActions,
+			) {
 				Markdown(
 					content,
 					modifier = Modifier.bottomSheetVerticalScroll(),
@@ -776,19 +808,6 @@ class MainActivity : BaseActivity() {
 						h3 = MaterialTheme.typography.titleLarge
 					),
 				)
-				TextButton(
-					onClick = {
-						downloadId = getSystemService(DownloadManager::class.java).enqueue(
-							DownloadManager.Request(link.toUri())
-								.setDestinationUri(Uri.fromFile(File(path)))
-								.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-						)
-						close()
-					},
-					shapes = ButtonDefaults.shapes(),
-				) {
-					Text(stringResource(R.string.download_in_system))
-				}
 			}
 		}
 	}

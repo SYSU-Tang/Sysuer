@@ -84,6 +84,7 @@ data class RemoteNotice(
 	val actions: List<NoticeAction> = emptyList(),
 	val dismissible: Boolean = true,
 	val enabled: Boolean = true,
+	val beta: Boolean = false,
 	val priority: Int = 0,
 	val minVersion: Long? = null,
 	val maxVersion: Long? = null,
@@ -216,6 +217,7 @@ fun parseRemoteNotices(
 			actions = parseNoticeActions(obj),
 			dismissible = obj.getBoolean("dismissible") ?: true,
 			enabled = obj.getBoolean("enabled") ?: true,
+			beta = obj.getBoolean("beta") ?: false,
 			priority = obj.getInteger("priority") ?: 0,
 			minVersion = obj.optionalLong("minVersion"),
 			maxVersion = obj.optionalLong("maxVersion"),
@@ -230,10 +232,12 @@ fun filterActiveNotices(
 	dismissedIds: Set<String>,
 	currentVersionCode: Long,
 	nowMillis: Long,
+	isBetaUser: Boolean = false,
 ): List<RemoteNotice> {
 	return notices
 		.filter { notice ->
 			if (!notice.enabled || notice.id.isBlank() || notice.title.isBlank()) return@filter false
+			if (notice.beta && !isBetaUser) return@filter false
 			if (notice.dismissible && notice.id in dismissedIds) return@filter false
 			if (notice.minVersion != null && currentVersionCode < notice.minVersion) return@filter false
 			if (notice.maxVersion != null && currentVersionCode > notice.maxVersion) return@filter false

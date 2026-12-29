@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -26,29 +27,38 @@ import androidx.compose.material3.CardElevation
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.itos.coui.button.CouiButtonColors
 import com.itos.coui.dialog.CouiDialogAction
-import com.itos.coui.dialog.Dialog as CouiDialog
+import com.itos.coui.dialog.CouiDialogActionStyle
+import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.layout.CouiPageDefaults
-import com.itos.coui.progressbar.ProgressBar as CouiProgressBar
 import com.itos.coui.theme.CouiTheme
 import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
 import com.miyuyan.sysuer.theme.UiStyle
-import androidx.compose.ui.text.style.TextOverflow
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
+import top.yukonga.miuix.kmp.window.WindowDialog
+import com.itos.coui.dialog.Dialog as CouiDialog
+import com.itos.coui.progressbar.ProgressBar as CouiProgressBar
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.CardDefaults as MiuixCardDefaults
@@ -58,10 +68,7 @@ import top.yukonga.miuix.kmp.glass.GlassCard as MiuixGlassCard
 import top.yukonga.miuix.kmp.glass.GlassCardDefaults as MiuixGlassCardDefaults
 import top.yukonga.miuix.kmp.glass.GlassDialog as MiuixGlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton as MiuixGlassDialogButton
-import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonDefaults
 
 /**
  * 三风格统一的卡片原语：
@@ -412,7 +419,53 @@ private fun CouiCardSurface(
 }
 
 /**
- * 三风格统一的弹窗原语，按 [LocalUiStyle] 自动分派至 Material 3 / Miuix / COUI 原生弹窗。
+ * 弹窗按钮语义层级，统一映射至 Material 3 / Miuix / COUI 原生样式。
+ */
+enum class DialogActionRole {
+	Normal,
+	Primary,
+	Destructive,
+}
+
+/**
+ * 统一的弹窗动作描述，供 [DesignAlertDialog] 底部按钮区规范渲染。
+ */
+data class DialogAction(
+	val text: String,
+	val onClick: () -> Unit,
+	val enabled: Boolean = true,
+	val role: DialogActionRole = DialogActionRole.Normal,
+)
+
+/**
+ * 将动作列表编排为 COUI `Dialog(actionRows = ...)` 合法的 1..[maxRows] 行结构：
+ * - 1~2 个按钮单行横排；
+ * - 3~[maxRows] 个按钮单列竖排；
+ * - 超出 [maxRows] 个时将多余项两两合并，确保绝不触发行数越界异常。
+ */
+internal fun <T> buildDialogActionRows(actions: List<T>, maxRows: Int = 4): List<List<T>> {
+	if (actions.isEmpty()) return emptyList()
+	if (actions.size <= 2) return listOf(actions)
+	if (actions.size <= maxRows) return actions.map { listOf(it) }
+	val rows = mutableListOf<List<T>>()
+	var index = 0
+	while (index < actions.size) {
+		val remainingItems = actions.size - index
+		val remainingRows = maxRows - rows.size
+		if (remainingRows <= 1) {
+			rows.add(actions.subList(index, actions.size))
+			break
+		}
+		val takeCount = if (remainingItems > remainingRows) 2 else 1
+		rows.add(actions.subList(index, index + takeCount))
+		index += takeCount
+	}
+	return rows
+}
+
+/**
+ * 三风格统一的弹窗原语（常规 1~3 按钮便捷重载），按 [LocalUiStyle] 自动分派至
+ * Material 3 / Miuix / COUI 原生弹窗，并保证 COUI 弹窗内置规范内边距与主次按钮层级。
  */
 @Composable
 fun DesignAlertDialog(
@@ -426,9 +479,63 @@ fun DesignAlertDialog(
 	dismissEnabled: Boolean = true,
 	neutralText: String? = null,
 	onNeutral: (() -> Unit)? = null,
+	neutralRole: DialogActionRole = DialogActionRole.Normal,
 	properties: DialogProperties = DialogProperties(),
 	content: @Composable () -> Unit,
 ) {
+	val confirmAction = DialogAction(
+		text = confirmText,
+		onClick = onConfirm,
+		enabled = confirmEnabled,
+		role = DialogActionRole.Primary,
+	)
+	val dismissAction = if (dismissText != null && onDismiss != null) {
+		DialogAction(
+			text = dismissText,
+			onClick = onDismiss,
+			enabled = dismissEnabled,
+			role = DialogActionRole.Normal,
+		)
+	} else null
+	val neutralAction = if (neutralText != null && onNeutral != null) {
+		DialogAction(
+			text = neutralText,
+			onClick = onNeutral,
+			role = neutralRole,
+		)
+	} else null
+
+	val actions = if (neutralAction == null) {
+		listOfNotNull(dismissAction, confirmAction)
+	} else {
+		listOfNotNull(confirmAction, neutralAction, dismissAction)
+	}
+
+	DesignAlertDialog(
+		title = title,
+		onDismissRequest = onDismissRequest,
+		actions = actions,
+		properties = properties,
+		content = content,
+	)
+}
+
+/**
+ * 支持任意数量动作按钮的统一弹窗原语：
+ * - Material 3：≤2 个按钮使用原生 `dismissButton`/`confirmButton`；≥3 个使用右对齐 `FlowRow`。
+ * - Miuix (HyperOS 3 / 4)：≤2 个按钮横向等分；≥3 个按钮纵向堆叠。
+ * - COUI (API 31+)：正文自动内置 `CouiDialogDefaults.contentPadding`（24dp）水平内边距与上下留白，
+ *   按钮区使用官方 `actionRows` 与 `Primary` / `Secondary` / 警示色层级。
+ */
+@Composable
+fun DesignAlertDialog(
+	title: String,
+	onDismissRequest: () -> Unit,
+	actions: List<DialogAction>,
+	properties: DialogProperties = DialogProperties(),
+	content: @Composable () -> Unit,
+) {
+	require(actions.isNotEmpty()) { "Dialog actions must not be empty" }
 	when (LocalUiStyle.current) {
 		UiStyle.MIUIX -> {
 			val miuixBackdrop = LocalMiuixBackdrop.current
@@ -449,51 +556,7 @@ fun DesignAlertDialog(
 							}
 						}
 						Spacer(modifier = Modifier.height(16.dp))
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(12.dp),
-						) {
-							if (dismissText != null && onDismiss != null) {
-								MiuixGlassDialogButton(
-									onClick = onDismiss,
-									enabled = dismissEnabled,
-									modifier = Modifier.weight(1f),
-								) {
-									Text(
-										text = dismissText,
-										style = MiuixTheme.textStyles.button,
-										maxLines = 1,
-										overflow = TextOverflow.Ellipsis,
-									)
-								}
-							}
-							if (neutralText != null && onNeutral != null) {
-								MiuixGlassDialogButton(
-									onClick = onNeutral,
-									modifier = Modifier.weight(1f),
-								) {
-									Text(
-										text = neutralText,
-										style = MiuixTheme.textStyles.button,
-										maxLines = 1,
-										overflow = TextOverflow.Ellipsis,
-									)
-								}
-							}
-							MiuixGlassDialogButton(
-								onClick = onConfirm,
-								enabled = confirmEnabled,
-								role = GlassDialogButtonRole.Primary,
-								modifier = Modifier.weight(1f),
-							) {
-								Text(
-									text = confirmText,
-									style = MiuixTheme.textStyles.button,
-									maxLines = 1,
-									overflow = TextOverflow.Ellipsis,
-								)
-							}
-						}
+						MiuixGlassDialogActions(actions)
 					}
 				}
 			} else {
@@ -509,33 +572,7 @@ fun DesignAlertDialog(
 							}
 						}
 						Spacer(modifier = Modifier.height(16.dp))
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(12.dp),
-						) {
-							if (dismissText != null && onDismiss != null) {
-								MiuixTextButton(
-									text = dismissText,
-									onClick = onDismiss,
-									enabled = dismissEnabled,
-									modifier = Modifier.weight(1f),
-								)
-							}
-							if (neutralText != null && onNeutral != null) {
-								MiuixTextButton(
-									text = neutralText,
-									onClick = onNeutral,
-									modifier = Modifier.weight(1f),
-								)
-							}
-							MiuixTextButton(
-								text = confirmText,
-								onClick = onConfirm,
-								enabled = confirmEnabled,
-								modifier = Modifier.weight(1f),
-								colors = MiuixButtonDefaults.textButtonColorsPrimary(),
-							)
-						}
+						MiuixWindowDialogActions(actions)
 					}
 				}
 			}
@@ -543,6 +580,38 @@ fun DesignAlertDialog(
 
 		UiStyle.COUI -> {
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+				val dark = CouiTheme.isDark
+				val dialogColors = CouiDialogDefaults.themeColors(dark)
+				val neutralSurface = if (dark) Color(0x1AFFFFFF) else Color(0x14000000)
+				val destructiveColors = CouiButtonColors(
+					surface = neutralSurface,
+					content = dialogColors.destructive,
+					disabledSurface = neutralSurface,
+					disabledContent = dialogColors.disabledAction,
+				)
+				val couiActions = actions.map { action ->
+					when (action.role) {
+						DialogActionRole.Primary -> CouiDialogAction(
+							text = action.text,
+							onClick = action.onClick,
+							enabled = action.enabled,
+							style = CouiDialogActionStyle.Primary,
+						)
+						DialogActionRole.Destructive -> CouiDialogAction(
+							text = action.text,
+							onClick = action.onClick,
+							enabled = action.enabled,
+							style = CouiDialogActionStyle.Secondary,
+							colors = destructiveColors,
+						)
+						DialogActionRole.Normal -> CouiDialogAction(
+							text = action.text,
+							onClick = action.onClick,
+							enabled = action.enabled,
+							style = CouiDialogActionStyle.Secondary,
+						)
+					}
+				}
 				CouiDialog(
 					onDismissRequest = onDismissRequest,
 					title = title,
@@ -551,42 +620,112 @@ fun DesignAlertDialog(
 						dismissOnClickOutside = properties.dismissOnClickOutside,
 						usePlatformDefaultWidth = false,
 					),
-					confirmAction = CouiDialogAction(
-						text = confirmText,
-						onClick = onConfirm,
-						enabled = confirmEnabled,
-					),
-					dismissAction = if (dismissText != null && onDismiss != null) {
-						CouiDialogAction(
-							text = dismissText,
-							onClick = onDismiss,
-							enabled = dismissEnabled,
-						)
-					} else null,
-					neutralAction = if (neutralText != null && onNeutral != null) {
-						CouiDialogAction(text = neutralText, onClick = onNeutral)
-					} else null,
+					actionRows = buildDialogActionRows(couiActions),
 				) {
-					CompositionLocalProvider(
-						LocalBottomSheetProvidesScroll provides true,
-						LocalContentColor provides CouiTheme.colorScheme.onSurface,
+					Box(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(
+								start = CouiDialogDefaults.contentPadding,
+								end = CouiDialogDefaults.contentPadding,
+								top = 8.dp,
+								bottom = 12.dp,
+							),
 					) {
-						content()
+						CompositionLocalProvider(
+							LocalBottomSheetProvidesScroll provides true,
+							LocalContentColor provides CouiTheme.colorScheme.onSurface,
+						) {
+							content()
+						}
 					}
 				}
 			} else {
-				Material3DialogFallback(
-					title, onDismissRequest, confirmText, onConfirm, confirmEnabled,
-					dismissText, onDismiss, dismissEnabled, neutralText, onNeutral, properties, content,
-				)
+				Material3DialogFallback(title, onDismissRequest, actions, properties, content)
 			}
 		}
 
 		else -> {
-			Material3DialogFallback(
-				title, onDismissRequest, confirmText, onConfirm, confirmEnabled,
-				dismissText, onDismiss, dismissEnabled, neutralText, onNeutral, properties, content,
-			)
+			Material3DialogFallback(title, onDismissRequest, actions, properties, content)
+		}
+	}
+}
+
+@Composable
+private fun MiuixGlassDialogActions(actions: List<DialogAction>) {
+	val itemContent: @Composable (DialogAction, Modifier) -> Unit = { action, itemModifier ->
+		val glassRole = when (action.role) {
+			DialogActionRole.Primary -> GlassDialogButtonRole.Primary
+			DialogActionRole.Destructive -> GlassDialogButtonRole.Destructive
+			DialogActionRole.Normal -> GlassDialogButtonRole.Normal
+		}
+		val buttonColors = GlassDialogButtonDefaults.buttonColors(glassRole)
+		val textColor = if (action.enabled) buttonColors.contentColor else buttonColors.disabledContentColor
+		MiuixGlassDialogButton(
+			onClick = action.onClick,
+			enabled = action.enabled,
+			role = glassRole,
+			colors = buttonColors,
+			modifier = itemModifier,
+		) {
+			CompositionLocalProvider(LocalContentColor provides textColor) {
+				Text(
+					text = action.text,
+					color = textColor,
+					style = MiuixTheme.textStyles.button,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+				)
+			}
+		}
+	}
+	if (actions.size <= 2) {
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			actions.forEach { action -> itemContent(action, Modifier.weight(1f)) }
+		}
+	} else {
+		Column(
+			modifier = Modifier.fillMaxWidth(),
+			verticalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			actions.forEach { action -> itemContent(action, Modifier.fillMaxWidth()) }
+		}
+	}
+}
+
+@Composable
+private fun MiuixWindowDialogActions(actions: List<DialogAction>) {
+	val itemContent: @Composable (DialogAction, Modifier) -> Unit = { action, itemModifier ->
+		MiuixTextButton(
+			text = action.text,
+			onClick = action.onClick,
+			enabled = action.enabled,
+			modifier = itemModifier,
+			colors = when (action.role) {
+				DialogActionRole.Primary -> MiuixButtonDefaults.textButtonColorsPrimary()
+				DialogActionRole.Destructive -> MiuixButtonDefaults.textButtonColors(
+					textColor = MiuixTheme.colorScheme.error,
+				)
+				DialogActionRole.Normal -> MiuixButtonDefaults.textButtonColors()
+			},
+		)
+	}
+	if (actions.size <= 2) {
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			actions.forEach { action -> itemContent(action, Modifier.weight(1f)) }
+		}
+	} else {
+		Column(
+			modifier = Modifier.fillMaxWidth(),
+			verticalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			actions.forEach { action -> itemContent(action, Modifier.fillMaxWidth()) }
 		}
 	}
 }
@@ -670,53 +809,54 @@ fun DesignCustomDialog(
 private fun Material3DialogFallback(
 	title: String,
 	onDismissRequest: () -> Unit,
-	confirmText: String,
-	onConfirm: () -> Unit,
-	confirmEnabled: Boolean,
-	dismissText: String?,
-	onDismiss: (() -> Unit)?,
-	dismissEnabled: Boolean,
-	neutralText: String?,
-	onNeutral: (() -> Unit)?,
+	actions: List<DialogAction>,
 	properties: DialogProperties,
 	content: @Composable () -> Unit,
 ) {
-	AlertDialog(
-		onDismissRequest = onDismissRequest,
-		properties = properties,
-		title = { Text(title) },
-		text = content,
-		dismissButton = if (dismissText != null && onDismiss != null) {
-			{
-				TextButton(
-					onClick = onDismiss,
-					enabled = dismissEnabled,
-					shapes = ButtonDefaults.shapes(),
+	@Composable
+	fun DialogTextButton(action: DialogAction) {
+		val contentColor = when (action.role) {
+			DialogActionRole.Primary -> MaterialTheme.colorScheme.primary
+			DialogActionRole.Destructive -> MaterialTheme.colorScheme.error
+			DialogActionRole.Normal -> MaterialTheme.colorScheme.onSurfaceVariant
+		}
+		TextButton(
+			onClick = action.onClick,
+			enabled = action.enabled,
+			colors = ButtonDefaults.textButtonColors(contentColor = contentColor),
+			shapes = ButtonDefaults.shapes(),
+		) {
+			Text(action.text)
+		}
+	}
+
+	if (actions.size <= 2) {
+		AlertDialog(
+			onDismissRequest = onDismissRequest,
+			properties = properties,
+			title = { Text(title) },
+			text = content,
+			dismissButton = if (actions.size == 2) {
+				{ DialogTextButton(actions[0]) }
+			} else null,
+			confirmButton = { DialogTextButton(actions.last()) },
+		)
+	} else {
+		AlertDialog(
+			onDismissRequest = onDismissRequest,
+			properties = properties,
+			title = { Text(title) },
+			text = content,
+			confirmButton = {
+				FlowRow(
+					horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+					verticalArrangement = Arrangement.spacedBy(4.dp),
 				) {
-					Text(dismissText)
+					actions.forEach { action -> DialogTextButton(action) }
 				}
-			}
-		} else null,
-		confirmButton = {
-			FlowRow(horizontalArrangement = Arrangement.End) {
-				if (neutralText != null && onNeutral != null) {
-					TextButton(
-						onClick = onNeutral,
-						shapes = ButtonDefaults.shapes(),
-					) {
-						Text(neutralText)
-					}
-				}
-				TextButton(
-					onClick = onConfirm,
-					enabled = confirmEnabled,
-					shapes = ButtonDefaults.shapes(),
-				) {
-					Text(confirmText)
-				}
-			}
-		},
-	)
+			},
+		)
+	}
 }
 
 /**

@@ -95,6 +95,7 @@ import com.miyuyan.sysuer.nav.JsList
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.preference.BrowserPreference
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
+import com.miyuyan.sysuer.theme.design.DialogActionRole
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
@@ -1197,6 +1198,7 @@ fun BrowserRoute(
 			},
 			neutralText = stringResource(R.string.clear),
 			onNeutral = { state.clearCookie(trim(state.url)); cookieDraft = "" },
+			neutralRole = DialogActionRole.Destructive,
 			dismissText = stringResource(R.string.cancel),
 			onDismiss = { showCookieEditor = false },
 		) {

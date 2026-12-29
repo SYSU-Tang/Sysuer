@@ -10,7 +10,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -59,8 +58,8 @@ import com.miyuyan.sysuer.home.data.NoticeLevel
 import com.miyuyan.sysuer.home.data.RemoteNotice
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import com.miyuyan.sysuer.theme.design.DesignCard
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
-import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import com.miyuyan.sysuer.theme.design.DialogAction
+import com.miyuyan.sysuer.theme.design.DialogActionRole
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 
 @Composable
@@ -246,102 +245,58 @@ internal fun NoticeBanner(
 	detailNotice?.let { notice ->
 		val title = notice.localizedTitle(isEnglish)
 		val content = notice.localizedContent(isEnglish)
-		val actions = notice.actions
-		if (actions.size <= 1) {
-			val singleAction = actions.firstOrNull()
-			DesignAlertDialog(
-				title = title,
-				onDismissRequest = { detailNotice = null },
-				confirmText = singleAction?.resolveDisplayLabel(isEnglish) ?: stringResource(R.string.close),
-				onConfirm = {
+		val closeLabel = stringResource(R.string.close)
+		val noticeActions = notice.actions.mapIndexed { index, action ->
+			DialogAction(
+				text = action.resolveDisplayLabel(isEnglish),
+				role = if (index == 0) DialogActionRole.Primary else DialogActionRole.Normal,
+				onClick = {
 					detailNotice = null
-					if (singleAction != null) {
-						onAction(notice, singleAction, isEnglish)
-					}
+					onAction(notice, action, isEnglish)
 				},
-				dismissText = if (singleAction != null) stringResource(R.string.close) else null,
-				onDismiss = if (singleAction != null) ({ detailNotice = null }) else null,
-			) {
-				if (content.isNotBlank()) {
-					Markdown(
-						content = content,
-						typography = markdownTypography(
-							h1 = MaterialTheme.typography.titleLarge,
-							h2 = MaterialTheme.typography.titleMedium,
-							h3 = MaterialTheme.typography.titleSmall,
-						),
-						modifier = Modifier
-							.fillMaxWidth()
-							.bottomSheetVerticalScroll(),
-					)
-				}
-			}
+			)
+		}
+		val dialogActions = if (noticeActions.isEmpty()) {
+			listOf(
+				DialogAction(
+					text = closeLabel,
+					role = DialogActionRole.Primary,
+					onClick = { detailNotice = null },
+				)
+			)
+		} else if (noticeActions.size == 1) {
+			listOf(
+				DialogAction(
+					text = closeLabel,
+					role = DialogActionRole.Normal,
+					onClick = { detailNotice = null },
+				),
+				noticeActions.first(),
+			)
 		} else {
-			DesignAlertDialog(
-				title = title,
-				onDismissRequest = { detailNotice = null },
-				confirmText = stringResource(R.string.close),
-				onConfirm = { detailNotice = null },
-			) {
-				Column(
+			noticeActions + DialogAction(
+				text = closeLabel,
+				role = DialogActionRole.Normal,
+				onClick = { detailNotice = null },
+			)
+		}
+		DesignAlertDialog(
+			title = title,
+			onDismissRequest = { detailNotice = null },
+			actions = dialogActions,
+		) {
+			if (content.isNotBlank()) {
+				Markdown(
+					content = content,
+					typography = markdownTypography(
+						h1 = MaterialTheme.typography.titleLarge,
+						h2 = MaterialTheme.typography.titleMedium,
+						h3 = MaterialTheme.typography.titleSmall,
+					),
 					modifier = Modifier
 						.fillMaxWidth()
 						.bottomSheetVerticalScroll(),
-					verticalArrangement = Arrangement.spacedBy(12.dp),
-				) {
-					if (content.isNotBlank()) {
-						Markdown(
-							content = content,
-							typography = markdownTypography(
-								h1 = MaterialTheme.typography.titleLarge,
-								h2 = MaterialTheme.typography.titleMedium,
-								h3 = MaterialTheme.typography.titleSmall,
-							),
-							modifier = Modifier.fillMaxWidth(),
-						)
-					}
-					FlowRow(
-						modifier = Modifier.fillMaxWidth(),
-						horizontalArrangement = Arrangement.spacedBy(8.dp),
-						verticalArrangement = Arrangement.spacedBy(8.dp),
-					) {
-						actions.forEachIndexed { index, action ->
-							val label = action.resolveDisplayLabel(isEnglish)
-							val actionIcon = action.type.iconVector()
-							val onClick = {
-								detailNotice = null
-								onAction(notice, action, isEnglish)
-							}
-							if (index == 0) {
-								DesignFilledTonalButton(onClick = onClick) {
-									if (actionIcon != null && action.type != NoticeActionType.VIEW && action.type != NoticeActionType.ROUTE) {
-										Icon(
-											imageVector = actionIcon,
-											contentDescription = null,
-											modifier = Modifier
-												.padding(end = 6.dp)
-												.size(16.dp),
-										)
-									}
-									Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-								}
-							} else {
-								DesignOutlinedButton(onClick = onClick) {
-									if (actionIcon != null && action.type != NoticeActionType.VIEW && action.type != NoticeActionType.ROUTE) {
-										Icon(
-											imageVector = actionIcon,
-											contentDescription = null,
-											modifier = Modifier
-												.padding(end = 6.dp)
-												.size(16.dp),
-										)
-									}
-									Text(text = label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-								}
-							}
-						}
-					}
-				}
+				)
 			}
 		}
 	}

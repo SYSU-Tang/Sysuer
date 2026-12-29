@@ -30,6 +30,8 @@
     <string name="course_status_finished">Finished</string>
     <string name="until_class_end">%1$d min left</string>
     <string name="no_exam">NO Exams Today🎉</string>
+    <string name="no_exam_today">NO Exams Today🎉</string>
+    <string name="next_exam">Next Exam</string>
     <string name="classTime">Section</string>
     <string name="name">Label</string>
     <string name="college">School</string>
