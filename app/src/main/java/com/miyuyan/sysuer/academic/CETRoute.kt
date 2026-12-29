@@ -21,6 +21,7 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun CETRoute(

@@ -5,11 +5,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.databinding.ItemPreferenceBinding
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
 
-class PreferenceAdapter : RecyclerAdapter<JSONObject>() {
+class PreferenceAdapter : RecyclerAdapter<JsonObject>() {
 	var hideNull: Boolean = false
 	override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
 		return object : RecyclerView.ViewHolder(ItemPreferenceBinding.inflate(LayoutInflater.from(
@@ -25,7 +28,7 @@ class PreferenceAdapter : RecyclerAdapter<JSONObject>() {
 	}
 	
 	fun add(title: String?, content: String?, icon: Int?) {
-		add(JSONObject.of("title", title, "content", content, "icon", icon))
+		add(jsonObjectOf("title" to title,  "content" to content,  "icon" to icon))
 	}
 	
 	fun set(titles: MutableList<String?>,
@@ -46,7 +49,7 @@ class PreferenceAdapter : RecyclerAdapter<JSONObject>() {
 			itemContent.text = if (content.isNullOrEmpty()) holder.itemView.context.getString(R.string.none) else content
 			root.setOnClickListener {}
 			itemContent.visibility = if (hideNull && content.isNullOrEmpty()) View.GONE else View.VISIBLE
-			if (item.getInteger("icon") != null) itemIcon.setImageResource(item.getInteger("icon")) //        else itemIcon.setImageResource(R.drawable.account);
+			item.getInteger("icon")?.let { itemIcon.setImageResource(it) } //        else itemIcon.setImageResource(R.drawable.account);
 			root.updateAppearance(position, itemCount)
 		}
 		super.onBindViewHolder(holder, position)

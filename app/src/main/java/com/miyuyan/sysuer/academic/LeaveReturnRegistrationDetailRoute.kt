@@ -58,6 +58,7 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignButton
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun LeaveReturnRegistrationDetailRoute(

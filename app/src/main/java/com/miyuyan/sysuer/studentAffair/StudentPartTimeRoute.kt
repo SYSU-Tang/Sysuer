@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.nav.navigateBack
@@ -44,6 +43,9 @@ import com.miyuyan.sysuer.view.SingleSelectChipDropdown
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.WarningCard
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getJsonArray
 
 /**
  * 勤工俭学：单个 ActivityPager 承载招聘信息、简历与申请记录三页（申请记录暂未开发）。
@@ -149,22 +151,24 @@ fun StudentPartTimeRoute(
 					)
 					)
 			)
-			data.getJSONArray("hjqks")?.forEach { i ->
+			data.getJsonArray("hjqks")?.forEach { i ->
+				val obj = i as? JsonObject ?: return@forEach
 				list.add(
 						SectionData(
 								title = awardTitle, rows = extractValue(
-								i as JSONObject,
+								obj,
 								arrayOf("颁奖单位", "颁奖日期", "奖项"),
 								arrayOf("bjdw", "bjrq", "jxmc")
 						)
 						)
 				)
 			}
-			data.getJSONArray("rzjls")?.forEach { i ->
+			data.getJsonArray("rzjls")?.forEach { i ->
+				val obj = i as? JsonObject ?: return@forEach
 				list.add(
 						SectionData(
 								title = experienceTitle, rows = extractValue(
-								i as JSONObject, arrayOf(
+								obj, arrayOf(
 								"工作单位",
 								"工作开始年月",
 								"工作结束年月",
@@ -222,7 +226,7 @@ fun StudentPartTimeRoute(
 					) {
 						SingleSelectChipDropdown(
 								title = stringResource(R.string.year),
-								entries = years.map { it.getString("label") },
+								entries = years.map { it.getString("label").orEmpty() },
 								entryValues = years.map { it.getString("value") },
 								selectedIndex = years.indexOfFirst {
 									it.getString("value") == year
@@ -231,7 +235,7 @@ fun StudentPartTimeRoute(
 						)
 						SingleSelectChipDropdown(
 								title = stringResource(R.string.campus),
-								entries = campuses.map { it.getString("label") },
+								entries = campuses.map { it.getString("label").orEmpty() },
 								entryValues = campuses.map { it.getString("value") },
 								selectedIndex = campuses.indexOfFirst {
 									it.getString("value") == campus
@@ -240,7 +244,7 @@ fun StudentPartTimeRoute(
 						)
 						SingleSelectChipDropdown(
 								title = stringResource(R.string.job_type),
-								entries = jobTypes.map { it.getString("label") },
+								entries = jobTypes.map { it.getString("label").orEmpty() },
 								entryValues = jobTypes.map { it.getString("value") },
 								selectedIndex = jobTypes.indexOfFirst {
 									it.getString("value") == jobType

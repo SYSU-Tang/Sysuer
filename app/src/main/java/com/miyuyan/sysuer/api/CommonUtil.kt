@@ -3,50 +3,50 @@ package com.miyuyan.sysuer.api
 import android.content.Context
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.view.RowData
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
 
 /**
  * 通用工具类
  */
 object CommonUtil {
 	/**
-	 * 从 JSONObject 中提取指定键的值
+	 * 从 JsonObject 中提取指定键的值
 	 * 
-	 * @param data JSONObject 数据
+	 * @param data JsonObject 数据
 	 * @param keys 要提取的键数组
 	 * @return 包含提取值的 ArrayList
 	 */
-	@JvmStatic fun extractValue(data: JSONObject, keys: Array<String?>): ArrayList<String?> {
+	@JvmStatic fun extractValue(data: JsonObject, keys: Array<String?>): ArrayList<String?> {
 		val values = ArrayList<String?>()
-		for (i in keys) values.add(data.getString(i))
+		for (i in keys) values.add(i?.let { data.getString(it) }.orEmpty())
 		return values
 	}
-	@JvmStatic fun extractValue(context: Context, data: JSONObject, names: IntArray, keys: Array<String?>, defaultValue: String = ""): SnapshotStateList<RowData> {
+	@JvmStatic fun extractValue(context: Context, data: JsonObject, names: IntArray, keys: Array<String?>, defaultValue: String = ""): SnapshotStateList<RowData> {
 		val values = mutableStateListOf<RowData>()
-		names.zip(keys).forEach { [name, key] -> values.add(RowData(context.getString(name),  data.getString(key, defaultValue)))
+		names.zip(keys).forEach { [name, key] -> values.add(RowData(context.getString(name),  key?.let { data.getString(it, defaultValue) } ?: defaultValue))
 		}
 		return values
 	}
 	
-	@JvmStatic fun extractValue(data: JSONObject, names: Array<String>, keys: Array<String>): SnapshotStateList<RowData> {
+	@JvmStatic fun extractValue(data: JsonObject, names: Array<String>, keys: Array<String>): SnapshotStateList<RowData> {
 		val values = mutableStateListOf<RowData>()
 		names.zip(keys).forEach { [name, key] -> values.add(RowData(name, data.getString(key)))
 		}
 		return values
 	}
 	/**
-	 * 从 JSONObject 中提取指定键的值
+	 * 从 JsonObject 中提取指定键的值
 	 * 
-	 * @param data JSONObject 数据
+	 * @param data JsonObject 数据
 	 * @param keys 要提取的键列表
 	 * @return 包含提取值的 ArrayList
 	 */
-	@JvmStatic fun extractValue(data: JSONObject, keys: MutableList<String?>): ArrayList<String?> {
+	@JvmStatic fun extractValue(data: JsonObject, keys: MutableList<String?>): ArrayList<String?> {
 		val values = ArrayList<String?>()
-		for (i in keys) values.add(data.getString(i))
+		for (i in keys) values.add(i?.let { data.getString(it) }.orEmpty())
 		return values
 	}
 	
@@ -112,37 +112,41 @@ object CommonUtil {
 	}
 	
 	/**
-	 * 从 JSONArray 中提取指定键的值
+	 * 从 JsonArray 中提取指定键的值
 	 * 
-	 * @param array    JSONArray 数据
+	 * @param array    JsonArray 数据
 	 * @param nameKey  要提取的键名
 	 * @param valueKey 要提取的值键名
 	 * @return 包含提取值的 Tuple2 对象，其中第一个元素为名称数组，第二个元素为值数组
 	 */
 	@JvmStatic fun extractValue(
-		array: JSONArray,
+		array: JsonArray,
 		nameKey: String?,
 		valueKey: String?,
 	                           ): Tuple2<ArrayList<String>, ArrayList<String>> {
 		val names = ArrayList<String>()
 		val values = ArrayList<String>()
-		array.forEach { i: Any? ->
-			names.add((i as JSONObject).getString(nameKey))
-			values.add(i.getString(valueKey))
+		array.forEach { i ->
+			val obj = i as? JsonObject ?: return@forEach
+			names.add(nameKey?.let { obj.getString(it) }.orEmpty())
+			values.add(valueKey?.let { obj.getString(it) }.orEmpty())
 		}
 		return Tuple2(names, values)
 	}
 	
 	/**
-	 * 从 JSONArray 中提取指定键的值
+	 * 从 JsonArray 中提取指定键的值
 	 * 
-	 * @param array   JSONArray
+	 * @param array   JsonArray
 	 * @param nameKey 要提取的键名
 	 * @return 包含提取值的 ArrayList
 	 */
-	@JvmStatic fun extractValue(array: JSONArray, nameKey: String?): ArrayList<String?> {
+	@JvmStatic fun extractValue(array: JsonArray, nameKey: String?): ArrayList<String?> {
 		val names = ArrayList<String?>()
-		array.forEach { i: Any? -> names.add((i as JSONObject).getString(nameKey)) }
+		array.forEach { i ->
+			val obj = i as? JsonObject ?: return@forEach
+			names.add(nameKey?.let { obj.getString(it) }.orEmpty())
+		}
 		return names
 	}
 	

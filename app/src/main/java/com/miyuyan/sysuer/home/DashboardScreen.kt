@@ -119,7 +119,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.work.Data
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager.Companion.getInstance
-import com.alibaba.fastjson2.JSONObject
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
@@ -174,6 +173,10 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import kotlin.math.sqrt
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getIntValue
 
 @Composable
 internal fun DashboardScreen(
@@ -408,7 +411,7 @@ internal fun DashboardScreen(
 						todayExamIndex = todayExamIndex,
 						onToggle = { dashboardViewModel.setShowWeek18(it) },
 						onExamClick = { json ->
-							dashboardViewModel.getSelectedCourses(json.getString("examSubjectName"))
+							json.getString("examSubjectName")?.let { dashboardViewModel.getSelectedCourses(it) }
 						},
 						onExamLongClick = { text ->
 							coroutineScope.launch {
@@ -1402,12 +1405,12 @@ private fun CourseItem(
 
 @Composable
 private fun ExamSection(
-	week18Exams: List<JSONObject>,
-	week19Exams: List<JSONObject>,
+	week18Exams: List<JsonObject>,
+	week19Exams: List<JsonObject>,
 	showWeek18: Boolean,
 	todayExamIndex: Int = 0,
 	onToggle: (Boolean) -> Unit,
-	onExamClick: (JSONObject) -> Unit,
+	onExamClick: (JsonObject) -> Unit,
 	onTitleClick: () -> Unit,
 	onExamLongClick: (String) -> Unit,
 	coroutineScope: CoroutineScope,
@@ -1476,7 +1479,7 @@ private fun ExamSection(
 
 @Composable
 private fun ExamItem(
-	exam: JSONObject,
+	exam: JsonObject,
 	onClick: () -> Unit,
 	onLongClick: (String) -> Unit,
 	coroutineScope: CoroutineScope,

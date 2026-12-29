@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.haibin.calendarview.compose.CalendarColors
 import com.haibin.calendarview.compose.CalendarDay
 import com.haibin.calendarview.compose.CalendarMonthShowMode
@@ -49,6 +48,8 @@ import com.miyuyan.sysuer.view.UiState
 import java.time.LocalDate
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
 
 /**
  * 日程：单个 ActivityPager 承载 ComposeCalendar 与当日日程列表。
@@ -67,7 +68,7 @@ fun AgendaRoute(
 	val viewModel: AgendaViewModel = viewModel()
 	val activity = LocalActivity.current
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-	var selectedEntry by remember { mutableStateOf<JSONObject?>(null) }
+	var selectedEntry by remember { mutableStateOf<JsonObject?>(null) }
 
 	val config = rememberAgendaCalendarConfig()
 	val state = rememberComposeCalendarState(
@@ -147,7 +148,7 @@ fun AgendaRoute(
  * @param onClick 点击日程条目时回调，用于打开详情弹窗。
  */
 @Composable
-private fun AgendaList(entries: List<JSONObject>, onClick: (JSONObject) -> Unit) {
+private fun AgendaList(entries: List<JsonObject>, onClick: (JsonObject) -> Unit) {
 	LazyColumn(
 			modifier = Modifier.fillMaxSize(),
 			contentPadding = PaddingValues(
@@ -168,7 +169,7 @@ private fun AgendaList(entries: List<JSONObject>, onClick: (JSONObject) -> Unit)
  * @param onClick 点击条目时回调，用于打开详情弹窗。
  */
 @Composable
-private fun AgendaGroup(entry: JSONObject, onClick: (JSONObject) -> Unit) {
+private fun AgendaGroup(entry: JsonObject, onClick: (JsonObject) -> Unit) {
 	val place = entry.getString("place")
 	PreferenceCategory(title = entry.getString("timeZone")) {
 		item {
@@ -185,7 +186,7 @@ private fun AgendaGroup(entry: JSONObject, onClick: (JSONObject) -> Unit) {
  * 日程详情弹窗：标题、时间段与位置三行只读信息。
  */
 @Composable
-private fun AgendaDetailContent(entry: JSONObject) {
+private fun AgendaDetailContent(entry: JsonObject) {
 	val none = stringResource(R.string.none)
 	val rows = listOf(
 			DetailRow(

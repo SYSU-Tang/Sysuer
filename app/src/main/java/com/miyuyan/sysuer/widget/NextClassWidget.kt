@@ -12,8 +12,6 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager.Companion.getInstance
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.academic.AgendaActivity
 import com.miyuyan.sysuer.api.DataStoreManager
@@ -25,6 +23,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.parseJsonArray
+import com.miyuyan.sysuer.api.withPut
 
 class NextClassWidget : AppWidgetProvider() {
 	var delay: Long = 0
@@ -36,14 +42,14 @@ class NextClassWidget : AppWidgetProvider() {
 			try {
 				val cachedData = runBlocking {
 					DataStoreManager.getInstance(context.applicationContext).data.first()[DataStoreManager.TODAY_CLASS]?.let {
-						JSONArray.parseArray(
+						parseJsonArray(
 								it
 						)
-					} ?: JSONArray()
+					} ?: JsonArray(emptyList())
 				}
 				val remoteViews = RemoteViews(context.packageName, R.layout.widget_next_class)
 				cachedData.forEachIndexed { it, v ->
-					handlerMessage(it, v as JSONObject, context, remoteViews)
+					(v as? JsonObject)?.let { obj -> handlerMessage(it, obj, context, remoteViews) }
 				}
 				appWidgetIds.forEach {
 					appWidgetManager.updateAppWidget(it, remoteViews)
@@ -66,33 +72,33 @@ class NextClassWidget : AppWidgetProvider() {
 	}
 
 	private fun handlerMessage(
-		what: Int, response: JSONObject, context: Context, remoteViews: RemoteViews
+		what: Int, response: JsonObject, context: Context, remoteViews: RemoteViews
 	) {
-		if (response.get("code") == 200) {
+		if (response.getInteger("code") == 200) {
 			when (what) {
 				2 -> {
-					val todayCourse = mutableListOf<JSONObject>()
-					val tomorrowCourse = mutableListOf<JSONObject>()
-					val beforeArray = mutableListOf<JSONObject>()
-					val afterArray = mutableListOf<JSONObject>()
-					response.getJSONArray("data").forEach { e: Any? ->
-						val item = e as JSONObject
+					val todayCourse = mutableListOf<JsonObject>()
+					val tomorrowCourse = mutableListOf<JsonObject>()
+					val beforeArray = mutableListOf<JsonObject>()
+					val afterArray = mutableListOf<JsonObject>()
+					response.getJsonArray("data")?.forEach { e ->
+						val raw = e as? JsonObject ?: return@forEach
 						val status = getTimePosition(
-								"${item.getString("teachingDate")} ${item.getString("startTime")}",
-								"${item.getString("teachingDate")} ${item.getString("endTime")}"
+								"${raw.getString("teachingDate")} ${raw.getString("startTime")}",
+								"${raw.getString("teachingDate")} ${raw.getString("endTime")}"
 						)
-						item["status"] = status
-						item["time"] = "${item.get("startTime")}~${item.get("endTime")}"
-						item["course"] =
-							"第${item.get("startClassTimes")}~${item.get("endClassTimes")}节课"
-						val flag = item.get("useflag") as String?
+						val item = raw
+							.withPut("status", status)
+							.withPut("time", "${raw.getString("startTime")}~${raw.getString("endTime")}")
+							.withPut("course", "第${raw.getString("startClassTimes")}~${raw.getString("endClassTimes")}节课")
+						val flag = raw.getString("useflag")
 						if ("TD" == flag) (if (status == "before") beforeArray else afterArray).add(
 								item
 						)
 						(if ("TD" == flag) todayCourse else tomorrowCourse).add(item)
 					}
 					val isAvailable = afterArray.isNotEmpty() || tomorrowCourse.isNotEmpty()
-					var array = JSONObject()
+					var array = JsonObject(emptyMap())
 					if (isAvailable) {
 						array =
 							(if (afterArray.isEmpty()) tomorrowCourse[0] else todayCourse[beforeArray.size])
@@ -121,7 +127,7 @@ class NextClassWidget : AppWidgetProvider() {
 
 				0 -> remoteViews.setTextViewText(
 						R.id.day, "${
-					response.getJSONObject("data").getString("acadYearSemester")
+					response.getJsonObject("data")?.getString("acadYearSemester")
 				}学期\n${
 					DateTimeFormatter.ofPattern("MM-dd").format(LocalDate.now())
 				}周${
@@ -133,7 +139,7 @@ class NextClassWidget : AppWidgetProvider() {
 				1 -> remoteViews.setTextViewText(
 						R.id.week, context.getString(
 						R.string.week_s,
-						response.getJSONArray("data").getJSONObject(0).getString("weekTimes")
+						response.getJsonArray("data")?.getJsonObject(0)?.getString("weekTimes")
 				)
 				)
 			}

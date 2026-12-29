@@ -1,8 +1,10 @@
 package com.miyuyan.sysuer.browser
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.Message
@@ -48,6 +50,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -152,6 +157,7 @@ class BrowserState(
 	var findStatus by mutableStateOf("0/0"); private set
 	var jsDialog by mutableStateOf<Pair<String, JsResult>?>(null)
 	var downloadRequest by mutableStateOf<Pair<String, String>?>(null)
+	var externalUrlRequest by mutableStateOf<Uri?>(null)
 	var hitTest by mutableStateOf<WebViewHitTest?>(null)
 
 	var isPC by mutableStateOf(preference.isPC); private set
@@ -173,6 +179,18 @@ class BrowserState(
 		// 不向父级分发嵌套滚动：否则 WebView 会驱动顶栏折叠行为，上滑时顶栏抖动
 		webView.isNestedScrollingEnabled = false
 		webView.webViewClient = object : WebViewClient() {
+
+			override fun shouldOverrideUrlLoading(
+				view: WebView?,
+				request: WebResourceRequest,
+			): Boolean {
+				val targetUri = request.url
+				if (!isInternalScheme(targetUri.scheme)) {
+					externalUrlRequest = targetUri
+					return true
+				}
+				return super.shouldOverrideUrlLoading(view, request)
+			}
 
 			override fun shouldInterceptRequest(
 				view: WebView?,
@@ -258,9 +276,14 @@ class BrowserState(
 					override fun shouldOverrideUrlLoading(
 						view: WebView?, request: WebResourceRequest,
 					): Boolean {
-						webView.loadUrl(request.url.toString())
+						val targetUri = request.url
+						if (!isInternalScheme(targetUri.scheme)) {
+							externalUrlRequest = targetUri
+						} else {
+							webView.loadUrl(targetUri.toString())
+						}
 						newWebView.destroy()
-						return super.shouldOverrideUrlLoading(view, request)
+						return true
 					}
 				}
 				val transport = resultMsg.obj as WebViewTransport
@@ -575,9 +598,29 @@ fun BrowserRoute(
 	var cookieDraft by remember { mutableStateOf("") }
 	var menuScript by remember { mutableStateOf<JavaScriptEntity?>(null) }
 
+	val snackbarHostState = remember { SnackbarHostState() }
+	val openExternalAction = stringResource(R.string.open)
+	val openExternalPrompt = stringResource(
+		R.string.open_external_link_prompt,
+		state.externalUrlRequest?.scheme?.takeIf { it.isNotBlank() }
+			?: state.externalUrlRequest?.toString().orEmpty(),
+	)
 	LaunchedEffect(Unit) {
 		userAgents = withContext(Dispatchers.IO) { repository.getAllUserAgents() }
 		jsModel.loadJs { jsList = it }
+	}
+	LaunchedEffect(state.externalUrlRequest) {
+		val targetUri = state.externalUrlRequest ?: return@LaunchedEffect
+		val result = snackbarHostState.showSnackbar(
+			message = openExternalPrompt,
+			actionLabel = openExternalAction,
+			withDismissAction = true,
+			duration = SnackbarDuration.Long,
+		)
+		if (result == SnackbarResult.ActionPerformed) {
+			openExternalUri(context, state, targetUri, contextUtil)
+		}
+		state.externalUrlRequest = null
 	}
 	BackHandler(state.progress != 100 || state.canGoBack) {
 		if (state.progress != 100) state.exit()
@@ -591,6 +634,7 @@ fun BrowserRoute(
 	ActivityPager(
 			title = state.title.ifEmpty { stringResource(R.string.app_name) },
 			subtitle = state.url,
+			snackbar = snackbarHostState,
 			sharedKey = navKey.url,
 			logo = state.icon?.let {
 				{
@@ -1391,6 +1435,49 @@ private fun FindBar(
 		}
 		IconButton(onClick = { onFindNext(false) }) {
 			Icon(painter = painterResource(R.drawable.up), contentDescription = null)
+		}
+	}
+}
+
+private fun isInternalScheme(scheme: String?): Boolean = when (scheme?.lowercase()) {
+	null, "", "http", "https", "about", "blob", "data", "file", "javascript" -> true
+	else -> false
+}
+
+private fun openExternalUri(
+	context: android.content.Context,
+	state: BrowserState,
+	uri: Uri,
+	contextUtil: ContextUtil,
+) {
+	val scheme = uri.scheme?.lowercase()
+	val intent = if (scheme == "intent") {
+		runCatching {
+			Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME).apply {
+				component = null
+				selector = null
+				addCategory(Intent.CATEGORY_BROWSABLE)
+			}
+		}.getOrNull()
+	} else {
+		Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)
+	}
+	if (intent == null) {
+		contextUtil.toast(R.string.activity_not_found)
+		return
+	}
+	if (context !is android.app.Activity) {
+		intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+	}
+	try {
+		context.startActivity(intent)
+	} catch (_: ActivityNotFoundException) {
+		val fallbackUrl = intent.getStringExtra("browser_fallback_url")
+		val fallbackScheme = fallbackUrl?.toUri()?.scheme?.lowercase()
+		if (fallbackUrl != null && (fallbackScheme == "http" || fallbackScheme == "https")) {
+			state.loadUrl(fallbackUrl)
+		} else {
+			contextUtil.toast(R.string.activity_not_found)
 		}
 	}
 }

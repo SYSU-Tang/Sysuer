@@ -1,13 +1,13 @@
 package com.miyuyan.sysuer.model
 
 import android.content.Context
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.AuthorizationJar
 import com.miyuyan.sysuer.api.AuthorizationManager
 import com.miyuyan.sysuer.api.CookieManager
 import com.miyuyan.sysuer.api.HttpManager
 import com.miyuyan.sysuer.api.TargetUrl
 import java.util.regex.Pattern
+import kotlinx.serialization.json.JsonObject
 
 class GymModel(context: Context) : BaseModel(context) {
 	override val authorizationManager: AuthorizationManager = AuthorizationManager(
@@ -29,7 +29,7 @@ class GymModel(context: Context) : BaseModel(context) {
 	}
 
 	override fun checkResponseStatus(
-		code: Int, content: String, json: JSONObject?
+		code: Int, content: String, json: JsonObject?
 	): ResponseStatus {
 		if (code == 401) return ResponseStatus.NEEDS_LOGIN
 		if (json == null && Pattern.compile("人机识别检测").matcher(content).find()) {

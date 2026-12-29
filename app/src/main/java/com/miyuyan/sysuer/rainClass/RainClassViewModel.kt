@@ -8,8 +8,6 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.api.DownloadManager
@@ -27,48 +25,59 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getLong
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getBooleanValue
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class RainClassViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = RainClassModel(application)
-	private val _courseList = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _courseList = MutableStateFlow<List<JsonObject>>(emptyList())
 	val courseList = _courseList.asStateFlow()
 	val courseUiState = model.getUiState(GET_COURSE_LIST)
 
-	private val _examList = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _examList = MutableStateFlow<List<JsonObject>>(emptyList())
 	val examList = _examList.asStateFlow()
 	val examsUiState = model.getUiState(GET_EXAMS_LIST)
 
-	private val _examInfo = MutableStateFlow<JSONObject?>(null)
+	private val _examInfo = MutableStateFlow<JsonObject?>(null)
 	val examInfo = _examInfo.asStateFlow()
 	val examInfoUiState = model.getUiState(GET_EXAM_INFO)
 
-	private val _problemList = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _problemList = MutableStateFlow<List<JsonObject>>(emptyList())
 	val problemList = _problemList.asStateFlow()
 	val problemUiState = model.getUiState(GET_PROBLEM_INFO)
 
-	private val _studyLogList = MutableSharedFlow<List<JSONObject>>(1)
+	private val _studyLogList = MutableSharedFlow<List<JsonObject>>(1)
 	val studyLogList = _studyLogList.asSharedFlow()
 //	val _studyLogUiState = model.getUiState(GET_STUDY_LOG)
 
 	private val _hasMore = MutableStateFlow(false)
 	val hasMore = _hasMore.asStateFlow()
 
-	private val _studyLogStatus = MutableSharedFlow<JSONObject>(1)
+	private val _studyLogStatus = MutableSharedFlow<JsonObject>(1)
 	val studyLogStatus = _studyLogStatus.asSharedFlow()
 
-	private val _userInfo = MutableStateFlow<JSONObject?>(null)
+	private val _userInfo = MutableStateFlow<JsonObject?>(null)
 	val userInfo = _userInfo.asStateFlow()
 	private val _isLoginRequired = MutableStateFlow(false)
 	val isLoginRequired = _isLoginRequired.asStateFlow()
 	val userUiState = model.getUiState(GET_USER_INFO)
 
-	private val _courseInfo = MutableStateFlow<JSONObject?>(null)
+	private val _courseInfo = MutableStateFlow<JsonObject?>(null)
 	val courseInfo = _courseInfo.asStateFlow()
 	val courseInfoUiState = model.getUiState(GET_CLASSROOM_INFO)
 	private val courseInfoGuard = LoadGuard<String>()
 	private var pendingCourseInfoId: String? = null
 
-	private val _chapterList = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _chapterList = MutableStateFlow<List<JsonObject>>(emptyList())
 	val chapterList = _chapterList.asStateFlow()
 	val chapterUiState = model.getUiState(GET_CHAPTER)
 	private val chapterGuard = LoadGuard<String>()
@@ -103,10 +112,10 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 						_loginRequired.tryEmit(Unit)
 						courseUiState.value = UiState.Error
 					} else if (response.containsKey("errcode") && response.getInteger("errcode") == 0) {
-						response.getJSONObject("data")?.getJSONArray("list")?.let { list ->
+						response.getJsonObject("data")?.getJsonArray("list")?.let { list ->
 							courseUiState.value =
 								if (list.isEmpty()) UiState.Empty else UiState.Content
-							_courseList.value = list.filterIsInstance<JSONObject>()
+							_courseList.value = list.jsonObjects()
 						}
 					}
 
@@ -115,23 +124,23 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 							_loginRequired.tryEmit(Unit)
 							examsUiState.value = UiState.Error
 						} else if (response.containsKey("code") && response.getInteger("code") == 0) {
-							response.getJSONObject("data")?.getJSONArray("upcomingExam")
+							response.getJsonObject("data")?.getJsonArray("upcomingExam")
 								?.let { upcoming ->
 									examsUiState.value =
 										if (upcoming.isEmpty()) UiState.Empty else UiState.Content
-									_examList.value = upcoming.filterIsInstance<JSONObject>()
+									_examList.value = upcoming.jsonObjects()
 								}
 						}
 					}
 
-					GET_EXAM_INFO -> if (response.containsKey("success") && response.getBoolean("success")) {
-						_examInfo.value = response.getJSONObject("data")
+					GET_EXAM_INFO -> if (response.containsKey("success") && response.getBoolean("success") == true) {
+						_examInfo.value = response.getJsonObject("data")
 					}
 
 					GET_PROBLEM_INFO -> if (response.containsKey("errcode") && response.getInteger("errcode") == 0) {
-						response.getJSONObject("data")?.getJSONArray("problems")?.let {
+						response.getJsonObject("data")?.getJsonArray("problems")?.let {
 							if (it.isEmpty()) UiState.Empty else UiState.Content
-							_problemList.value = it.filterIsInstance<JSONObject>()
+							_problemList.value = it.jsonObjects()
 						}
 					}
 
@@ -141,7 +150,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 							_isLoginRequired.value = true
 						} else {
 							_userInfo.value =
-								response.getJSONObject("data")?.getJSONObject("user_profile")
+								response.getJsonObject("data")?.getJsonObject("user_profile")
 							_isLoginRequired.value = false
 						}
 					}
@@ -149,7 +158,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 					GET_CLASSROOM_INFO -> {
 						if (response.containsKey("errcode") && response.getInteger("errcode") == 0) {
 							pendingCourseInfoId?.let { courseInfoGuard.markLoaded(it) }
-							_courseInfo.value = response.getJSONObject("data")
+							_courseInfo.value = response.getJsonObject("data")
 							courseInfoUiState.value = UiState.Content
 						} else {
 							pendingCourseInfoId?.let { courseInfoGuard.markFailed(it) }
@@ -162,8 +171,8 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 							_loginRequired.tryEmit(Unit)
 						} else if (response.containsKey("errcode") && response.getInteger("errcode") == 0) {
 							pendingStudyLogKey?.let { studyLogGuards[it]?.markLoaded(Unit) }
-							response.getJSONObject("data")?.let { data ->
-								data.getJSONArray("activities")?.filterIsInstance<JSONObject>()
+							response.getJsonObject("data")?.let { data ->
+								data.getJsonArray("activities")?.jsonObjects()
 									?.let { _studyLogList.tryEmit(it) }
 								_hasMore.value = data.getBooleanValue("has_more", false)
 							}
@@ -173,14 +182,14 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 					}
 
 					GET_STUDY_LOG_STATUS -> {
-						_studyLogStatus.tryEmit(response.getJSONObject("data"))
+						response.getJsonObject("data")?.let { _studyLogStatus.tryEmit(it) }
 					}
 
 					GET_CHAPTER -> {
-						if (response.containsKey("success") && response.getBoolean("success")) {
+						if (response.containsKey("success") && response.getBoolean("success") == true) {
 							pendingChapterCourseId?.let { chapterGuard.markLoaded(it) }
-							response.getJSONObject("data")?.getJSONArray("course_chapter")
-								?.filterIsInstance<JSONObject>()?.let { chapters ->
+							response.getJsonObject("data")?.getJsonArray("course_chapter")
+								?.jsonObjects()?.let { chapters ->
 									chapterUiState.value =
 										if (chapters.isEmpty()) UiState.Empty else UiState.Content
 									_chapterList.value = chapters
@@ -318,13 +327,13 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 		)
 	}
 
-	fun getStudyLogStatus(courseId: String, activityId: JSONArray) {
+	fun getStudyLogStatus(courseId: String, activityId: JsonArray) {
 		model.enqueue(
 				model.http.generateRequest(
 						"https://${model.host}/mooc-api/v1/lms/learn/course/pub_new_pro",
-						JSONObject.of(
-								"cid", courseId, "new_id", activityId
-						).toJSONString(),
+						jsonObjectOf(
+								"cid" to courseId, "new_id" to activityId
+						).toString(),
 						null
 				).header("xtbz", "ykt").header("classroom-id", courseId)
 					.header("x-csrftoken", model.cookieManager?.get(model.host, "csrftoken") ?: "")
@@ -350,7 +359,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 	 * 2. 找到直链就直接下载到系统下载目录；
 	 * 3. 找不到直链则回退到站内课件页，交给浏览器（已同步 Cookie）打开。
 	 */
-	fun downloadCourseware(classId: String, leaf: JSONObject) {
+	fun downloadCourseware(classId: String, leaf: JsonObject) {
 		val leafId = leaf.getLong("id") ?: return
 		val leafName = leaf.getString("name") ?: "课件"
 		if (leafId in _downloadingLeafIds.value) return
@@ -359,7 +368,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 		viewModelScope.launch {
 			try {
 				val response = fetchLeafInfo(classId, leafId)
-				val contentInfo = response.getJSONObject("data")?.getJSONObject("content_info")
+				val contentInfo = response.getJsonObject("data")?.getJsonObject("content_info")
 				val fileUrl = contentInfo?.let { findFileUrl(it) }
 				if (fileUrl == null) {
 					_downloadingLeafIds.update { it - leafId }
@@ -414,7 +423,7 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 	}
 
 	/** 拉取叶子详情（挂起，等待登录重试后的最终响应） */
-	private suspend fun fetchLeafInfo(classId: String, leafId: Long): JSONObject =
+	private suspend fun fetchLeafInfo(classId: String, leafId: Long): JsonObject =
 		withContext(Dispatchers.IO) {
 			model.executeAndWait(
 				model.http.generateRequest(
@@ -423,12 +432,12 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 			)
 		}
 
-	private fun findFileUrl(contentInfo: JSONObject): String? {
+	private fun findFileUrl(contentInfo: JsonObject): String? {
 		val queue = ArrayDeque<Any?>().apply { add(contentInfo) }
 		while (queue.isNotEmpty()) {
 			when (val node = queue.removeFirst()) {
-				is JSONObject -> node.forEach { [_, value] -> queue.add(value) }
-				is JSONArray -> node.forEach { value -> queue.add(value) }
+				is JsonObject -> node.forEach { [_, value] -> queue.add(value) }
+				is JsonArray -> node.forEach { value -> queue.add(value) }
 				is String -> if (node.startsWith("http") && node.isFileUrl()) return node
 			}
 		}

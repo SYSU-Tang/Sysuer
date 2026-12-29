@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
@@ -34,6 +33,9 @@ import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.SingleSelectChipDropdown
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getJsonArray
 
 @Composable
 fun GradeRoute(
@@ -69,7 +71,7 @@ fun GradeRoute(
 				) {
 					SingleSelectChipDropdown(
 							title = stringResource(R.string.year),
-							entries = viewModel.years.map { it.getString("dataName") },
+							entries = viewModel.years.map { it.getString("dataName").orEmpty() },
 							entryValues = viewModel.years.map { it.getString("dataNumber") },
 							selectedIndex = viewModel.year?.let { year ->
 								viewModel.years.indexOfFirst {
@@ -101,7 +103,7 @@ fun GradeRoute(
 							})
 					SingleSelectChipDropdown(
 							title = stringResource(R.string.train_type),
-							entries = viewModel.trainTypes.map { it.getString("dataName") },
+							entries = viewModel.trainTypes.map { it.getString("dataName").orEmpty() },
 							entryValues = viewModel.trainTypes.map { it.getString("dataNumber") },
 							selectedIndex = viewModel.trainType?.let { type ->
 								viewModel.trainTypes.indexOfFirst {
@@ -147,12 +149,12 @@ fun GradeRoute(
 
 @Composable
 fun ScoreItem(
-	score: JSONObject, modifier: Modifier = Modifier, onClick: () -> Unit
+	score: JsonObject, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
 	var gradeStr = ""
 	if (score.containsKey("scoreList")) {
-		score.getJSONArray("scoreList").forEach { a ->
-			val item = a as JSONObject
+		score.getJsonArray("scoreList")?.forEach { a ->
+			val item = a as? JsonObject ?: return@forEach
 			gradeStr = String.format(
 					"%s（%s）%s×%s%%+",
 					gradeStr,

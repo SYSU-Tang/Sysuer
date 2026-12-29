@@ -4,8 +4,12 @@ import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.jsonObjects
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.UiState
@@ -13,6 +17,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class AssistantEvaluationViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
@@ -95,25 +101,25 @@ class AssistantEvaluationViewModel(application: Application) : AndroidViewModel(
 				when (code) {
 					YEAR_TERM_REQUEST -> {
 						_yearTerms.value = extractValue(
-								response.getJSONArray("data"), "acadYearSemester"
+								response.getJsonArray("data") ?: return@collect, "acadYearSemester"
 						).filterNotNull()
 					}
 
 					DEPARTMENT_REQUEST -> {
 						val (names, numbers) = extractValue(
-								response.getJSONArray("data"), "departmentName", "departmentNumber"
+								response.getJsonArray("data") ?: return@collect, "departmentName", "departmentNumber"
 						)
 						_departmentNames.value = names
 						_departmentValues.value = numbers
 					}
 
 					RESULT_REQUEST -> {
-						val data = response.getJSONObject("data") ?: return@collect
+						val data = response.getJsonObject("data") ?: return@collect
 						if (page == 1) {
 							total = data.getIntValue("total", 0)
 							sections.clear()
 						}
-						data.getJSONArray("rows").filterIsInstance<JSONObject>().forEach { item ->
+						data.getJsonArray("rows")?.jsonObjects()?.forEach { item ->
 							sections.add(
 									SectionData(
 											title = (sections.size + 1).toString(),
@@ -153,11 +159,12 @@ class AssistantEvaluationViewModel(application: Application) : AndroidViewModel(
 		if (_uiState.value == UiState.Loading || _uiState.value == UiState.LoadMore) return
 		if (page > 0 && sections.size >= total) return
 		_uiState.value = if (page == 0) UiState.Loading else UiState.LoadMore
-		val params = JSONObject()
-		if (yearTerm?.isNotBlank() == true) params["yearTerm"] = yearTerm
-		if (departmentValue?.isNotBlank() == true) params["openUnitNum"] = departmentValue
-		if (courseName?.isNotBlank() == true) params["courseName"] = courseName
-		if (teacher?.isNotBlank() == true) params["teacherName"] = teacher
+		val params = buildJsonObject {
+			if (yearTerm?.isNotBlank() == true) put("yearTerm", yearTerm)
+			if (departmentValue?.isNotBlank() == true) put("openUnitNum", departmentValue)
+			if (courseName?.isNotBlank() == true) put("courseName", courseName)
+			if (teacher?.isNotBlank() == true) put("teacherName", teacher)
+		}
 		model.enqueue(
 				"jwxt/assistant-manage/assistantEvaluation/evaluationResultPageList?code=jwxsd_zjpjck",
 				"{\"pageNo\":${++page},\"pageSize\":10,\"total\":true,\"param\":$params}",

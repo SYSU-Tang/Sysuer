@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil
 import com.miyuyan.sysuer.model.PortalModel
@@ -14,6 +13,11 @@ import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 /**
  * 校车班车信息:工作日 / 假日切换后重建各行驶方向的班次卡片
@@ -22,7 +26,7 @@ class SchoolBusViewModel(application: Application) : AndroidViewModel(applicatio
 	private val portalModel = PortalModel(application)
 	private val _uiState = portalModel.getUiState(0)
 	val uiState = _uiState.asStateFlow()
-	private var data: JSONObject? = null
+	private var data: JsonObject? = null
 
 	/** true 为工作日,false 为假日 */
 	private val _day = MutableStateFlow(true)
@@ -41,8 +45,8 @@ class SchoolBusViewModel(application: Application) : AndroidViewModel(applicatio
 		viewModelScope.launch {
 			portalModel.message.collect { [code, response] ->
 				if (code == 0) {
-					if (response.getJSONObject("meta").getInteger("statusCode") == 200) {
-						data = response.getJSONObject("data")
+					if (response.getJsonObject("meta")?.getInteger("statusCode") == 200) {
+						data = response.getJsonObject("data")
 						build()
 					} else _uiState.value = UiState.Error
 				}
@@ -60,17 +64,17 @@ class SchoolBusViewModel(application: Application) : AndroidViewModel(applicatio
 
 	private fun build() {
 		val data = data ?: return
-		val array = data.getJSONArray(if (_day.value) "workDay" else "holiday")
+		val array = data.getJsonArray(if (_day.value) "workDay" else "holiday")
 		routes.clear()
 		routeSections.clear()
 		if (array.isNullOrEmpty()) {
 			_uiState.value = UiState.Empty
 			return
 		}
-		array.forEach { item ->
-			item as JSONObject
+		array.forEach { rawItem ->
+			val item = rawItem as? JsonObject ?: return@forEach
 			_notice.value = item.getString("note") ?: ""
-			routes.add(item.getString("drivingDirectionName"))
+			routes.add(item.getString("drivingDirectionName").orEmpty())
 			val sections = mutableStateListOf<SectionData>()
 			sections.add(
 					SectionData(
@@ -85,14 +89,14 @@ class SchoolBusViewModel(application: Application) : AndroidViewModel(applicatio
 							)
 					)
 			)
-			item.getJSONArray("schoolBusShuttleMomentList").forEach {
-				it as JSONObject
+			item.getJsonArray("schoolBusShuttleMomentList")?.forEach { rawMoment ->
+				val moment = rawMoment as? JsonObject ?: return@forEach
 				sections.add(
 						SectionData(
-								title = it.getString("time"),
+								title = moment.getString("time"),
 								icon = R.drawable.bus,
 								rows = CommonUtil.extractValue(
-										getApplication(), it, intArrayOf(
+										getApplication(), moment, intArrayOf(
 										R.string.passenger,
 										R.string.vehicles,
 										R.string.time,

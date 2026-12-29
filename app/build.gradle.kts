@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
 	alias(libs.plugins.android.application)
 	alias(libs.plugins.kotlin.compose)
@@ -19,7 +21,7 @@ android {
 
 	defaultConfig {
 		val generation = "2"
-		val major = "3"
+		val major = "4"
 		val minor = "0"
 		val beta = false
 		buildConfigField("int", "VERSION_GENERATION", generation)
@@ -28,13 +30,45 @@ android {
 		applicationId = "com.miyuyan.sysuer"
 		minSdk = 26
 		targetSdk = 37
-		versionCode = 1945
+		versionCode = 1946
 		versionName = "${generation}.${major}.${minor}${if (beta) "-beta" else ""}"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}
 
+	val keystoreProperties = Properties()
+	val keystorePropertiesFile = rootProject.file("keystore.properties")
+	if (keystorePropertiesFile.exists()) {
+		keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
+	}
+	val releaseStoreFile = keystoreProperties.getProperty("storeFile")
+		?: System.getenv("SYSUER_STORE_FILE")
+	val releaseStorePassword = keystoreProperties.getProperty("storePassword")
+		?: System.getenv("SYSUER_STORE_PASSWORD")
+	val releaseKeyAlias = keystoreProperties.getProperty("keyAlias")
+		?: System.getenv("SYSUER_KEY_ALIAS")
+	val releaseKeyPassword = keystoreProperties.getProperty("keyPassword")
+		?: System.getenv("SYSUER_KEY_PASSWORD")
+	val hasReleaseSigning = !releaseStoreFile.isNullOrBlank() &&
+		!releaseStorePassword.isNullOrBlank() &&
+		!releaseKeyAlias.isNullOrBlank() &&
+		!releaseKeyPassword.isNullOrBlank()
+
+	signingConfigs {
+		if (hasReleaseSigning) {
+			create("release") {
+				storeFile = rootProject.file(releaseStoreFile)
+				storePassword = releaseStorePassword
+				keyAlias = releaseKeyAlias
+				keyPassword = releaseKeyPassword
+			}
+		}
+	}
+
 	buildTypes {
 		release {
+			if (hasReleaseSigning) {
+				signingConfig = signingConfigs.getByName("release")
+			}
 			isMinifyEnabled = true
 			isShrinkResources = true
 			proguardFiles(
@@ -83,7 +117,6 @@ dependencies {
 	implementation(libs.multiplatform.markdown.renderer.m3)
 	implementation(libs.okhttp)
 	implementation(libs.okio)
-	implementation(libs.fastjson2)
 	implementation(libs.appcompat)
 	implementation(libs.core.splashscreen)
 	implementation(libs.constraintlayout)
@@ -157,10 +190,8 @@ dependencies {
 	implementation(libs.coui.material3)
 	implementation(libs.coui.icons)
 	implementation(libs.coui.preference)
-	implementation(libs.jsoup)
 	ksp(libs.androidx.room3.compiler)
 	implementation(libs.richtext.commonmark)
-	implementation(libs.fastjson2.kotlin)
 	implementation(libs.hilt.android)
 	ksp(libs.hilt.android.compiler)
 	implementation(libs.hiddenapibypass)

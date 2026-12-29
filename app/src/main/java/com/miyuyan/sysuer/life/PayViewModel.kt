@@ -8,8 +8,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.model.PayModel
@@ -21,24 +19,33 @@ import okhttp3.Callback
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Response
-import org.jsoup.Jsoup.parse
+import com.fleeksoft.ksoup.Ksoup.parse
 import java.io.IOException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.withPut
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.strings
 
 class PayViewModel(application: Application) : AndroidViewModel(application) {
 	val model: PayModel = PayModel(application)
-	private val _toPayList = MutableLiveData(JSONArray())
-	val toPayList: LiveData<JSONArray> = _toPayList
-	private val _selectivePayList = MutableLiveData(JSONArray())
-	val selectivePayList: LiveData<JSONArray> = _selectivePayList
-	private val _feeList = MutableLiveData(JSONArray())
-	val feeList: LiveData<JSONArray> = _feeList
-	private val _paymentList = MutableLiveData(JSONArray())
-	val paymentList: LiveData<JSONArray> = _paymentList
-	private val _refundList = MutableLiveData(JSONArray())
-	val refundList: LiveData<JSONArray> = _refundList
-	private val _paymentDetail = MutableLiveData<JSONObject?>(null)
-	val paymentDetail: LiveData<JSONObject?> = _paymentDetail
-	var toPayItems: JSONObject = JSONObject()
+	private val _toPayList = MutableLiveData(JsonArray(emptyList()))
+	val toPayList: LiveData<JsonArray> = _toPayList
+	private val _selectivePayList = MutableLiveData(JsonArray(emptyList()))
+	val selectivePayList: LiveData<JsonArray> = _selectivePayList
+	private val _feeList = MutableLiveData(JsonArray(emptyList()))
+	val feeList: LiveData<JsonArray> = _feeList
+	private val _paymentList = MutableLiveData(JsonArray(emptyList()))
+	val paymentList: LiveData<JsonArray> = _paymentList
+	private val _refundList = MutableLiveData(JsonArray(emptyList()))
+	val refundList: LiveData<JsonArray> = _refundList
+	private val _paymentDetail = MutableLiveData<JsonObject?>(null)
+	val paymentDetail: LiveData<JsonObject?> = _paymentDetail
+	var toPayItems: JsonObject = JsonObject(emptyMap())
 	val pendingPay: SnapshotStateSet<String> = mutableStateSetOf()
 
 	/** 各页签的 UI 状态，索引与页签及请求码一一对应 */
@@ -53,49 +60,49 @@ class PayViewModel(application: Application) : AndroidViewModel(application) {
 			if (response.getInteger("code") == 200) {
 				when (code) {
 					0 -> {
-						val array = response.getJSONArray("data")
+						val array = response.getJsonArray("data")
 						_toPayList.value = array
 						updatePageState(0, array)
 					}
 
 					1 -> {
-						val array = response.getJSONArray("data")
+						val array = response.getJsonArray("data")
 						_selectivePayList.value = array
 						updatePageState(1, array)
 					}
 
 					2 -> {
-						val array = response.getJSONArray("data")
+						val array = response.getJsonArray("data")
 						_feeList.value = array
 						updatePageState(2, array)
 					}
 
 					3 -> {
-						val array = response.getJSONArray("data")
+						val array = response.getJsonArray("data")
 						_paymentList.value = array
 						updatePageState(3, array)
 					}
 
 					4 -> {
-						val array = response.getJSONArray("data")
+						val array = response.getJsonArray("data")
 						_refundList.value = array
 						updatePageState(4, array)
 					}
 
 					5 -> {
-						val data = response.getJSONObject("data")
-						toPayItems.fluentPut("ticketTitle", data.getString("ticketTitle"))
-							.fluentPut("sucUrl", "https://pay.sysu.edu.cn/#/result/pay_suc")
-							.fluentPut("pendFees", data.getJSONArray("pendFees"))
-							.fluentPut("allMoney", data.getInteger("allMoney")).fluentPut(
-								"enableUseCompanyTitle", data.getBoolean("enableUseCompanyTitle")
-							)
+						val data = response.getJsonObject("data") ?: return@collect
+						toPayItems = toPayItems
+							.withPut("ticketTitle", data.getString("ticketTitle"))
+							.withPut("sucUrl", "https://pay.sysu.edu.cn/#/result/pay_suc")
+							.withPut("pendFees", data.getJsonArray("pendFees"))
+							.withPut("allMoney", data.getInteger("allMoney"))
+							.withPut("enableUseCompanyTitle", data.getBoolean("enableUseCompanyTitle"))
 						submit()
 					}
 
 					6 -> {
 						val builder = FormBody.Builder()
-						val doc = parse(response.getString("data"))
+						val doc = parse(response.getString("data").orEmpty())
 						doc.selectFirst("input[name='out_trade_no']")?.attr("value")?.also {
 							pendingPay.add(it)
 						}
@@ -117,7 +124,7 @@ class PayViewModel(application: Application) : AndroidViewModel(application) {
 					}
 
 					8 -> {
-						_paymentDetail.value = response.getJSONObject("data")
+						_paymentDetail.value = response.getJsonObject("data")
 						/*{
     "code": 200,
     "data": {
@@ -143,7 +150,7 @@ class PayViewModel(application: Application) : AndroidViewModel(application) {
 			} else if (response.getInteger("code") == 5001) {
 				when (code) {
 					5 -> {
-						pendingPay.addAll(response.getJSONArray("data").filterIsInstance<String>())
+						pendingPay.addAll(response.getJsonArray("data")?.strings().orEmpty())
 					}
 				}
 			} else if (code in 0..4) {
@@ -199,16 +206,16 @@ class PayViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
-	private fun updatePageState(page: Int, array: JSONArray?) {
+	private fun updatePageState(page: Int, array: JsonArray?) {
 		uiStates[page].value = if (array.isNullOrEmpty()) UiState.Empty else UiState.Content
 	}
 
-	fun check(data: JSONObject) {
-		model.enqueue("client/api/client/necessary/pay/check", data.toJSONString(), 5)
+	fun check(data: JsonObject) {
+		model.enqueue("client/api/client/necessary/pay/check", data.toString(), 5)
 	}
 
 	fun submit() {
-		model.enqueue("client/api/client/necessary/submitOrder", toPayItems.toJSONString(), 6)
+		model.enqueue("client/api/client/necessary/submitOrder", toPayItems.toString(), 6)
 	}
 
 	fun cancel(payOrder: String) {

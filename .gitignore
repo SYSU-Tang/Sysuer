@@ -21,3 +21,7 @@ local.properties
 /.idea/shelf/___.xml
 /.artifacts/
 /app/release/mapping.txt
+/keystore.properties
+/sysuer
+*.jks
+*.keystore

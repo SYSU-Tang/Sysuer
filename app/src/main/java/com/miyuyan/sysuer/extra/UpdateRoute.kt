@@ -54,6 +54,9 @@ import com.miyuyan.sysuer.view.ActivityPager
 import java.io.File
 import com.miyuyan.sysuer.api.DownloadManager as SysuerDownloadManager
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getBooleanValue
 
 @Composable
 fun UpdateRoute(

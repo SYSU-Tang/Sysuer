@@ -2,16 +2,16 @@ package com.miyuyan.sysuer.model
 
 import android.content.Context
 import android.os.Looper
-import com.alibaba.fastjson2.JSON
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
-import com.alibaba.fastjson2.JSONValidator
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.AuthorizationManager
 import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.api.CookieManager
 import com.miyuyan.sysuer.api.HttpManager
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.parseJsonElement
 import com.miyuyan.sysuer.view.UiState
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -151,12 +151,12 @@ abstract class BaseModel(context: Context) {
 	// ============================================================================================
 
 	/** 内部消息通道，用于向 ViewModel / UI 传递 (requestCode to JSON) 数据响应 */
-	private val _message = MutableSharedFlow<Pair<Int, JSONObject>>(
+	private val _message = MutableSharedFlow<Pair<Int, JsonObject>>(
 			extraBufferCapacity = 256
 	)
 
 	/** 供外部 ViewModel 订阅的消息 Flow 通道 */
-	val message: SharedFlow<Pair<Int, JSONObject>> = _message.asSharedFlow()
+	val message: SharedFlow<Pair<Int, JsonObject>> = _message.asSharedFlow()
 
 	/** 按 requestCode 存储并维护每个请求所对应的 UI 状态 (UiState) */
 	private val stateMap = ConcurrentHashMap<Int, MutableStateFlow<UiState>>()
@@ -283,7 +283,7 @@ abstract class BaseModel(context: Context) {
 	 * @param requestCode 请求识别码
 	 * @return 响应 Tuple2 或 null
 	 */
-	fun executeSync(request: Request, requestCode: Int): Pair<Int, JSONObject>? {
+	fun executeSync(request: Request, requestCode: Int): Pair<Int, JsonObject>? {
 		val job = RequestJob(
 				request = request, requestCode = requestCode, isSync = true
 		)
@@ -295,7 +295,7 @@ abstract class BaseModel(context: Context) {
 	/**
 	 * 同步执行单个 [RequestJob] 任务
 	 */
-	protected open fun executeSyncInternal(job: RequestJob): Pair<Int, JSONObject>? {
+	protected open fun executeSyncInternal(job: RequestJob): Pair<Int, JsonObject>? {
 		job.status = JobStatus.EXECUTING
 		job.isSync = true
 		updateUiState(job.requestCode, UiState.Loading)
@@ -347,7 +347,7 @@ abstract class BaseModel(context: Context) {
 	 * @return [ResponseStatus] 枚举：NORMAL (正常)、NEEDS_LOGIN (需登录)、NEEDS_CAMPUS_NETWORK (需校园网)
 	 */
 	protected open fun checkResponseStatus(
-		code: Int, content: String, json: JSONObject?
+		code: Int, content: String, json: JsonObject?
 	): ResponseStatus {
 		// 1. 通过 HTTP 状态码进行初步判断
 		when (code) {
@@ -382,7 +382,7 @@ abstract class BaseModel(context: Context) {
 	protected open fun handleResponse(
 		job: RequestJob,
 		response: Response,
-	): Pair<Int, JSONObject>? {
+	): Pair<Int, JsonObject>? {
 		return handleResponse(Pair(job.request, job.requestCode), response)
 	}
 
@@ -393,16 +393,16 @@ abstract class BaseModel(context: Context) {
 	protected open fun handleResponse(
 		request: Pair<Request, Int>,
 		response: Response,
-	): Pair<Int, JSONObject>? {
+	): Pair<Int, JsonObject>? {
 		val content = response.body.string()
 		val isJsonContentType =
 			response.header("Content-Type")?.contains("application/json") == true
-		val json = if (isJsonContentType || JSONValidator.from(content).validate()) {
-			try {
-				val parsed = JSON.parse(content)
-				if (parsed is JSONArray) JSONObject.of("data", parsed) else parsed as? JSONObject
-			} catch (_: Exception) {
-				null
+		val parsedElement = parseJsonElement(content)
+		val json = if (isJsonContentType || parsedElement != null) {
+			when (parsedElement) {
+				is JsonArray -> jsonObjectOf("data" to parsedElement)
+				is JsonObject -> parsedElement
+				else -> null
 			}
 		} else null
 
@@ -420,17 +420,8 @@ abstract class BaseModel(context: Context) {
 
 			ResponseStatus.NORMAL -> {
 				val result = json?.let { contentJSON ->
-//					if (contentJSON.getInteger("code") != 200) {
-//						toast(
-//								contentJSON.getString("message") ?: contentJSON.getString(
-//										"msg",
-//										content
-//								)
-//
-//						)
-//					}
 					Pair(request.second, contentJSON)
-				} ?: Pair(request.second, JSONObject.of("data", content))
+				} ?: Pair(request.second, jsonObjectOf("data" to content))
 				_message.tryEmit(result)
 				failedJobs.remove(request.second)
 				pendingLoginJobs.removeIf { it.requestCode == request.second }
@@ -672,7 +663,7 @@ abstract class BaseModel(context: Context) {
 	 * 需在协程中调用；若等待可能长时间无响应（登录被用户取消等），请在外层配合
 	 * [kotlinx.coroutines.withTimeout] 使用。
 	 */
-	suspend fun executeAndWait(request: Request, requestCode: Int): JSONObject =
+	suspend fun executeAndWait(request: Request, requestCode: Int): JsonObject =
 		coroutineScope {
 			val pending = async { message.first { [c, _] -> c == requestCode } }
 			val direct = withContext(Dispatchers.IO) { execute(request, requestCode) }
@@ -687,7 +678,7 @@ abstract class BaseModel(context: Context) {
 	/** [executeAndWait] 的路径重载，等价于 [execute] 的同名参数形式 */
 	suspend fun executeAndWait(
 		path: String, data: String? = null, type: String? = null, code: Int
-	): JSONObject = executeAndWait(
+	): JsonObject = executeAndWait(
 			http.generateRequest("https://${authorizationManager.host}/$path", data, type).build(),
 			code
 	)

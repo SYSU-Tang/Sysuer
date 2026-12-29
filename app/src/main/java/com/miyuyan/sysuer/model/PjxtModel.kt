@@ -1,12 +1,12 @@
 package com.miyuyan.sysuer.model
 
 import android.content.Context
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.AuthorizationManager
 import com.miyuyan.sysuer.api.TargetUrl
 import okhttp3.Request
 import java.io.IOException
+import kotlinx.serialization.json.JsonObject
 
 class PjxtModel(context: Context) : BaseModel(context) {
 	override val authorizationManager: AuthorizationManager =
@@ -23,7 +23,7 @@ class PjxtModel(context: Context) : BaseModel(context) {
 	}
 
 	override fun checkResponseStatus(
-		code: Int, content: String, json: JSONObject?
+		code: Int, content: String, json: JsonObject?
 	): ResponseStatus {
 		if (code == 403) return ResponseStatus.NEEDS_CAMPUS_NETWORK
 		if (code == 0) return ResponseStatus.NEEDS_LOGIN

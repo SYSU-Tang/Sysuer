@@ -27,7 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
@@ -35,6 +34,8 @@ import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun ExamRoute(
@@ -113,10 +114,11 @@ fun ExamRoute(
 						expanded = termExpanded,
 						onDismissRequest = { termExpanded = false },
 						anchorBounds = termAnchor,
-						items = terms?.map { option ->
-							val termOption = (option as JSONObject).getString("acadYearSemester")
+						items = terms?.mapNotNull { option ->
+							val optionObj = option as? JsonObject ?: return@mapNotNull null
+							val termOption = optionObj.getString("acadYearSemester")
 							DesignMenuItem(
-								text = termOption,
+								text = termOption.orEmpty(),
 								selected = termOption == term,
 								onClick = { examViewModel.term.value = termOption },
 							)
@@ -144,11 +146,12 @@ fun ExamRoute(
 						expanded = examExpanded,
 						onDismissRequest = { examExpanded = false },
 						anchorBounds = examAnchor,
-						items = examWeeks?.map { option ->
-							val examWeekName = (option as JSONObject).getString("examWeekName")
-							val examWeekId = option.getString("examWeekId")
+						items = examWeeks?.mapNotNull { option ->
+							val optionObj = option as? JsonObject ?: return@mapNotNull null
+							val examWeekName = optionObj.getString("examWeekName")
+							val examWeekId = optionObj.getString("examWeekId")
 							DesignMenuItem(
-								text = examWeekName,
+								text = examWeekName.orEmpty(),
 								selected = examWeekName == examWeek,
 								onClick = {
 									examViewModel.examWeek.value = examWeekName

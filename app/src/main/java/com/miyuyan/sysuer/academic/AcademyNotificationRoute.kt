@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.R.dimen.horizontal_padding
@@ -45,6 +44,8 @@ import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun AcademyNotificationRoute(
@@ -157,7 +158,7 @@ fun AcademyNotificationRoute(
 							animatedVisibilityScope = animatedVisibilityScope
 					) { notice ->
 						selectedTitle = notice.getString("title", fallbackTitle)
-						viewModel.fetchContent(notice.getString("id"))
+						notice.getString("id")?.let { viewModel.fetchContent(it) }
 					}
 				} else if (it == 1) StatePage(
 						state = schoolNoticesUiState,
@@ -169,7 +170,7 @@ fun AcademyNotificationRoute(
 							animatedVisibilityScope = animatedVisibilityScope
 					) { notice ->
 						selectedTitle = notice.getString("title", fallbackTitle)
-						viewModel.fetchContent(notice.getString("id"))
+						notice.getString("id")?.let { viewModel.fetchContent(it) }
 					}
 				}
 			})
@@ -177,10 +178,10 @@ fun AcademyNotificationRoute(
 
 @Composable
 fun NewsList(
-	newsList: List<JSONObject>,
+	newsList: List<JsonObject>,
 	sharedTransitionScope: SharedTransitionScope? = null,
 	animatedVisibilityScope: AnimatedVisibilityScope? = null,
-	onItemClick: (JSONObject) -> Unit,
+	onItemClick: (JsonObject) -> Unit,
 ) {
 	val pad = dimensionResource(R.dimen.content_padding)
 	val bottomOverlay = LocalBottomOverlayPadding.current

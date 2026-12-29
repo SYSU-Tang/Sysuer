@@ -1,9 +1,14 @@
 package com.miyuyan.sysuer.api
 
 import androidx.room3.ColumnTypeConverter
-import com.alibaba.fastjson2.JSONArray
+import kotlinx.serialization.json.JsonArray
 
 class StringJSONArrayConverter {
-	@ColumnTypeConverter fun string2json(s: String?): JSONArray = if (s.isNullOrEmpty()) JSONArray() else JSONArray.parse(s) ?: JSONArray()
-	@ColumnTypeConverter fun json2string(s: JSONArray?): String = if (s == null) "[]" else "$s"
+	@ColumnTypeConverter
+	fun string2json(s: String?): JsonArray =
+		if (s.isNullOrEmpty()) JsonArray(emptyList()) else parseJsonArrayOrEmpty(s)
+
+	@ColumnTypeConverter
+	fun json2string(s: JsonArray?): String =
+		s?.toString() ?: "[]"
 }

@@ -1,7 +1,5 @@
 package com.miyuyan.sysuer.life
 
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.XinfangModel
 import okhttp3.Call
 import okhttp3.Callback
@@ -9,6 +7,10 @@ import okhttp3.Response
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.regex.Pattern
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.toJsonObject
 
 class ComplaintModel(val model: XinfangModel) {
 	private var lastSmsSendTime: Long = -1
@@ -124,13 +126,13 @@ class ComplaintModel(val model: XinfangModel) {
 	@Throws(IOException::class)
 	fun submitForm(
 		formFields: MutableMap<String?, String?>,
-		hiddenFields: JSONObject = JSONObject.of("yybz", "0", "visitConfig", "1"),
-		attachments: JSONArray
+		hiddenFields: JsonObject = jsonObjectOf("yybz" to "0",  "visitConfig" to "1"),
+		attachments: JsonArray
 	) {
 		if (isValidateNotEmpty(formFields)) {
 			val jsonBody =
-				JSONObject.of("c", JSONObject(formFields), "h", hiddenFields, "f", attachments)
-					.toJSONString()
+				jsonObjectOf("c" to formFields.toJsonObject(), "h" to hiddenFields, "f" to attachments)
+					.toString()
 			//println("Request Body: $jsonBody")
 			model.enqueue("jsp_api/fywt", jsonBody, 2)
 		}

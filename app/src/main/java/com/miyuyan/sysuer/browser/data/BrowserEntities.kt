@@ -5,8 +5,8 @@ import androidx.room3.ColumnTypeConverters
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
-import com.alibaba.fastjson2.JSONArray
 import com.miyuyan.sysuer.api.StringJSONArrayConverter
+import kotlinx.serialization.json.JsonArray
 
 @Entity(tableName = "ua", indices = [Index(value = ["uaId"], unique = true)])
 data class UserAgentEntity(@PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -34,21 +34,21 @@ data class JavaScriptEntity(@PrimaryKey(autoGenerate = true) var id: Long = 0,
                             val supportURL: String? = null,
                             var script: String?,
                             @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-                            var matches: JSONArray = JSONArray(),
+                            var matches: JsonArray = JsonArray(emptyList()),
                             @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-                            val includes: JSONArray = JSONArray(),
+                            val includes: JsonArray = JsonArray(emptyList()),
                             @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-                            var excludes: JSONArray = JSONArray(),
+                            var excludes: JsonArray = JsonArray(emptyList()),
                             @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-                            val requires: JSONArray = JSONArray(),
+                            val requires: JsonArray = JsonArray(emptyList()),
                             @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-                            val resources: JSONArray = JSONArray(),
+                            val resources: JsonArray = JsonArray(emptyList()),
                             @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-                            val connects: JSONArray = JSONArray(),
+                            val connects: JsonArray = JsonArray(emptyList()),
                             @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-                            val grants: JSONArray = JSONArray(),
+                            val grants: JsonArray = JsonArray(emptyList()),
                             @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-                            val antifeatures: JSONArray = JSONArray(),
+                            val antifeatures: JsonArray = JsonArray(emptyList()),
                             var runAt: String? = "document-idle",
                             val noframes: Boolean? = false,
                             var state: Int = 1,

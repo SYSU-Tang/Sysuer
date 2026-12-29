@@ -7,12 +7,15 @@ import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.FileManager.readAssets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.parseJsonArray
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
 
 @Database(entities = [UserAgentEntity::class, JavaScriptEntity::class], version = 17, exportSchema = false)
 abstract class BrowserDatabase : RoomDatabase() {
@@ -61,8 +64,8 @@ abstract class BrowserDatabase : RoomDatabase() {
 					try {
 						val uaJson = readAssets(appContext, "ua.json")
 						if (uaJson.isNotEmpty()) {
-							JSONArray.parse(uaJson).forEach { item ->
-								val obj = item as JSONObject
+							for (item in parseJsonArray(uaJson).orEmpty()) {
+								val obj = item as? JsonObject ?: continue
 								dao.insertUa(
 										UserAgentEntity(
 												uaId = obj.getInteger("uaId"),
@@ -136,7 +139,7 @@ abstract class BrowserDatabase : RoomDatabase() {
 
 		val MIGRATION_15_16: Migration = object : Migration(15, 16) {
 			override suspend fun migrate(connection: SQLiteConnection) {
-				// 修复 js 表：Room 要求所有 JSONArray 字段必须为 NOT NULL
+				// 修复 js 表：Room 要求所有 JsonArray 字段必须为 NOT NULL
 				connection.execSQL("ALTER TABLE js RENAME TO js_old")
 				connection.execSQL("""
 					CREATE TABLE IF NOT EXISTS `js` (

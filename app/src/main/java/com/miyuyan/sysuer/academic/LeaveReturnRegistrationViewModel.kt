@@ -3,23 +3,27 @@ package com.miyuyan.sysuer.academic
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.XgxtModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class LeaveReturnRegistrationViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: XgxtModel = XgxtModel(application)
 
-	private val _years = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _years = MutableStateFlow<List<JsonObject>>(emptyList())
 	val years = _years.asStateFlow()
 
 	private val _selectedYear = MutableStateFlow<String?>(null)
 	val selectedYear = _selectedYear.asStateFlow()
 
-	private val _workList = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _workList = MutableStateFlow<List<JsonObject>>(emptyList())
 	val workList = _workList.asStateFlow()
 
 	private val _uiState = MutableStateFlow(UiState.Loading)
@@ -31,8 +35,8 @@ class LeaveReturnRegistrationViewModel(application: Application) : AndroidViewMo
 				if (response.getInteger("code") == 200) {
 					when (code) {
 						0 -> {
-							response.getJSONArray("data")?.let { array ->
-								val list = array.filterIsInstance<JSONObject>()
+							response.getJsonArray("data")?.let { array ->
+								val list = array.jsonObjects()
 								_years.value = list
 								list.firstOrNull()?.getString("value")?.let { firstYear ->
 									if (_selectedYear.value == null) {
@@ -43,8 +47,8 @@ class LeaveReturnRegistrationViewModel(application: Application) : AndroidViewMo
 						}
 
 						1 -> {
-							response.getJSONArray("data")?.let { array ->
-								_workList.value = array.filterIsInstance<JSONObject>()
+							response.getJsonArray("data")?.let { array ->
+								_workList.value = array.jsonObjects()
 								_uiState.value = UiState.Content
 							}
 						}

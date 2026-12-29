@@ -56,7 +56,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.preference.ChoicePreference
 import com.miyuyan.preference.FilterPreference
 import com.miyuyan.preference.ItemPreference
@@ -73,6 +72,8 @@ import com.miyuyan.sysuer.view.StatePage
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
 
 /**
  * 自习室/研讨室查询：单个 ActivityPager 承载查询与结果两页。查询页用 compose-preference
@@ -268,7 +269,7 @@ private fun ClassroomResult(viewModel: ClassroomQueryViewModel) {
 }
 
 @Composable
-private fun ClassroomCard(room: JSONObject, host: String, cookie: String) {
+private fun ClassroomCard(room: JsonObject, host: String, cookie: String) {
 	val context = LocalContext.current
 	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		Row(

@@ -74,6 +74,7 @@ import com.miyuyan.sysuer.view.WarningCard
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignAssistChip
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun LeaveSlipRoute(
@@ -358,7 +359,7 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 							leaveReasonName = if (isSelected) null else dataName
 						},
 						label = {
-							Text(dataName)
+							Text(dataName.orEmpty())
 						},
 						selected = isSelected,
 						leadingIcon = if (isSelected) {

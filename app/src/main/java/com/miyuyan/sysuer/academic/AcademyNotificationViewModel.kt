@@ -3,7 +3,6 @@ package com.miyuyan.sysuer.academic
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.UiState
@@ -19,16 +18,23 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 @OptIn(FlowPreview::class)
 class AcademyNotificationViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
 
-	private val _academicNotices = MutableStateFlow<List<JSONObject>>(emptyList())
-	val academicNotices: StateFlow<List<JSONObject>> = _academicNotices
+	private val _academicNotices = MutableStateFlow<List<JsonObject>>(emptyList())
+	val academicNotices: StateFlow<List<JsonObject>> = _academicNotices
 
-	private val _schoolNotices = MutableStateFlow<List<JSONObject>>(emptyList())
-	val schoolNotices: StateFlow<List<JSONObject>> = _schoolNotices
+	private val _schoolNotices = MutableStateFlow<List<JsonObject>>(emptyList())
+	val schoolNotices: StateFlow<List<JsonObject>> = _schoolNotices
 
 	private val _academicQuery = MutableStateFlow("")
 	val academicQuery: StateFlow<String> = _academicQuery.asStateFlow()
@@ -64,18 +70,18 @@ class AcademyNotificationViewModel(application: Application) : AndroidViewModel(
 					when (code) {
 						0 -> {
 							academicGuard.markLoaded(pendingAcademicQuery)
-							val list = response.getJSONObject("data").getJSONArray("list")
+							val list = response.getJsonObject("data")?.getJsonArray("list") ?: JsonArray(emptyList())
 							_academicNoticesUiState.value =
 								if (list.isEmpty()) UiState.Empty else UiState.Content
-							_academicNotices.tryEmit(list.filterIsInstance<JSONObject>())
+							_academicNotices.tryEmit(list.jsonObjects())
 						}
 
 						1 -> {
 							schoolGuard.markLoaded(pendingSchoolQuery)
-							val list = response.getJSONObject("data").getJSONArray("list")
+							val list = response.getJsonObject("data")?.getJsonArray("list") ?: JsonArray(emptyList())
 							_schoolNoticesUiState.value =
 								if (list.isEmpty()) UiState.Empty else UiState.Content
-							_schoolNotices.tryEmit(list.filterIsInstance<JSONObject>())
+							_schoolNotices.tryEmit(list.jsonObjects())
 						}
 
 						2 -> {

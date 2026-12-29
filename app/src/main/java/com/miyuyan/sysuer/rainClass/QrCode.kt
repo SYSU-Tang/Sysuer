@@ -6,7 +6,6 @@ import android.util.Log
 import android.widget.ImageView
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.set
-import com.alibaba.fastjson2.JSONObject
 import com.bumptech.glide.Glide
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
@@ -18,18 +17,22 @@ import okhttp3.WebSocketListener
 import java.util.Timer
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.timerTask
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.parseJsonObject
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
 
 class QrCode(private val imageView: ImageView? = null) {
 	private var fetchQrcodeTimer: Timer? = null
 	private var webSocket: WebSocket? = null
-	private var loginMessage: JSONObject? = null
+	private var loginMessage: JsonObject? = null
 	private val latch = CountDownLatch(1)
 
 	companion object {
 		private const val TAG = "QrCode"
 	}
 
-	fun run(): JSONObject? {
+	fun run(): JsonObject? {
 		val client = OkHttpClient()
 		val request = Request.Builder().url("wss://www.yuketang.cn/wsapp/").build()
 
@@ -48,16 +51,16 @@ class QrCode(private val imageView: ImageView? = null) {
 			override fun onMessage(webSocket: WebSocket, text: String) {
 				try {
 //					println("onMessage: $text")
-					val msg = JSONObject.parse(text)
+					val msg = parseJsonObject(text)
 
-					if (msg.containsKey("ticket")) {
+					if (msg?.containsKey("ticket") == true) {
 						val qrcodeData = msg.getString("qrcode")
 						if (!qrcodeData.isNullOrEmpty()) {
 							printQrcode(qrcodeData)
 						}
 					}
 
-					when (msg.getString("op")) {
+					when (msg?.getString("op")) {
 						"requestlogin" -> fetchQrcode()
 						"loginsuccess" -> {
 							loginMessage = msg
@@ -90,8 +93,8 @@ class QrCode(private val imageView: ImageView? = null) {
 
 	private fun fetchQrcode() {
 		webSocket?.send(
-				JSONObject.of("op", "requestlogin", "role", "web", "version", 1.4, "type", "qrcode")
-					.toJSONString()
+				jsonObjectOf("op" to "requestlogin",  "role" to "web",  "version" to 1.4,  "type" to "qrcode")
+					.toString()
 		)
 	}
 

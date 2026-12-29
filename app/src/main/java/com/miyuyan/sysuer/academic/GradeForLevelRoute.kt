@@ -27,6 +27,7 @@ import com.miyuyan.sysuer.view.SingleSelectChipDropdown
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun GradeForLevelRoute(
@@ -88,7 +89,7 @@ fun GradeForLevelRoute(
 				) {
 					SingleSelectChipDropdown(
 							title = stringResource(R.string.train_type),
-							entries = viewModel.trainTypeOptions.map { it.getString("dataName") },
+							entries = viewModel.trainTypeOptions.map { it.getString("dataName").orEmpty() },
 							entryValues = viewModel.trainTypeOptions.map { it.getString("dataNumber") },
 							selectedIndex = trainTypeValue?.let { v ->
 								viewModel.trainTypeOptions.indexOfFirst {
@@ -101,7 +102,7 @@ fun GradeForLevelRoute(
 							})
 					SingleSelectChipDropdown(
 							title = stringResource(R.string.year),
-							entries = viewModel.yearOptions.map { it.getString("acadYearSemester") },
+							entries = viewModel.yearOptions.map { it.getString("acadYearSemester").orEmpty() },
 							entryValues = viewModel.yearOptions.map { it.getString("acadYearSemester") },
 							selectedIndex = yearValue?.let { v ->
 								viewModel.yearOptions.indexOfFirst {
@@ -114,7 +115,7 @@ fun GradeForLevelRoute(
 							})
 					SingleSelectChipDropdown(
 							title = stringResource(R.string.course_type),
-							entries = viewModel.courseTypeOptions.map { it.getString("catName") },
+							entries = viewModel.courseTypeOptions.map { it.getString("catName").orEmpty() },
 							entryValues = viewModel.courseTypeOptions.map { it.getString("catCode") },
 							selectedIndex = courseTypeValue?.let { v ->
 								viewModel.courseTypeOptions.indexOfFirst {

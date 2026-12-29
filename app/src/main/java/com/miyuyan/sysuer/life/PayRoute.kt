@@ -48,8 +48,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.DateTimeManager
@@ -70,6 +68,14 @@ import java.time.format.DateTimeFormatter
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignCheckbox
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.withPut
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getFloatValue
 
 @Composable
 fun PayRoute(
@@ -81,11 +87,11 @@ fun PayRoute(
 	val context = LocalContext.current
 	val dateTimeFormatter = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss") }
 
-	val toPayList by viewModel.toPayList.observeAsState(JSONArray())
-	val selectivePayList by viewModel.selectivePayList.observeAsState(JSONArray())
-	val feeList by viewModel.feeList.observeAsState(JSONArray())
-	val paymentList by viewModel.paymentList.observeAsState(JSONArray())
-	val refundList by viewModel.refundList.observeAsState(JSONArray())
+	val toPayList by viewModel.toPayList.observeAsState(JsonArray(emptyList()))
+	val selectivePayList by viewModel.selectivePayList.observeAsState(JsonArray(emptyList()))
+	val feeList by viewModel.feeList.observeAsState(JsonArray(emptyList()))
+	val paymentList by viewModel.paymentList.observeAsState(JsonArray(emptyList()))
+	val refundList by viewModel.refundList.observeAsState(JsonArray(emptyList()))
 	val pendingPay = viewModel.pendingPay
 
 	LaunchedEffect(Unit) {
@@ -101,10 +107,11 @@ fun PayRoute(
 
 	val toPaySections = remember(toPayList) {
 		mutableStateListOf<SectionData>().also { sections ->
-			toPayList.forEach { item ->
+			toPayList.forEach { rawItem ->
+				val item = rawItem as? JsonObject ?: return@forEach
 				sections.add(
 						SectionData(
-								title = (item as JSONObject).getString("itemName"),
+								title = item.getString("itemName"),
 								rows = extractValue(
 										context, item, intArrayOf(
 										R.string.student_id,
@@ -120,10 +127,11 @@ fun PayRoute(
 	}
 	val selectivePaySections = remember(selectivePayList) {
 		mutableStateListOf<SectionData>().also { sections ->
-			selectivePayList.forEach { item ->
+			selectivePayList.forEach { rawItem ->
+				val item = rawItem as? JsonObject ?: return@forEach
 				sections.add(
 						SectionData(
-								title = (item as JSONObject).getString("itemName"),
+								title = item.getString("itemName"),
 								rows = extractValue(
 										context, item, intArrayOf(
 										R.string.student_id,
@@ -139,10 +147,11 @@ fun PayRoute(
 	}
 	val feeSections = remember(feeList) {
 		mutableStateListOf<SectionData>().also { sections ->
-			feeList.forEach { item ->
+			feeList.forEach { rawItem ->
+				val item = rawItem as? JsonObject ?: return@forEach
 				sections.add(
 						SectionData(
-								title = (item as JSONObject).getString("itemName"),
+								title = item.getString("itemName"),
 								rows = extractValue(
 										context, item, intArrayOf(
 										R.string.student_id,
@@ -171,11 +180,12 @@ fun PayRoute(
 	var paymentDetailIndex by remember { mutableIntStateOf(-1) }
 	val paymentSections = remember(paymentList) {
 		mutableStateListOf<SectionData>().also { sections ->
-			paymentList.forEachIndexed { index, item ->
+			paymentList.forEachIndexed { index, rawItem ->
+				val item = rawItem as? JsonObject ?: return@forEachIndexed
 				sections.add(
 						SectionData(
 								title = "${index + 1}", rows = extractValue(
-								context, (item as JSONObject), intArrayOf(
+								context, item, intArrayOf(
 								R.string.order_number,
 								R.string.amount_yuan,
 								R.string.pay_method,
@@ -184,7 +194,7 @@ fun PayRoute(
 						), arrayOf("orderNo", "money", "payTypeName", "payTime", "outPayNo")
 						), footerMenus = mutableStateListOf(MenuItem(viewDetail) {
 							viewModel.viewDetail(
-									item.getString("orderNo"), item.getString("outPayNo")
+									item.getString("orderNo").orEmpty(), item.getString("outPayNo").orEmpty()
 							)
 							paymentDetailIndex = index
 
@@ -199,7 +209,7 @@ fun PayRoute(
 		paymentDetail?.let { detail ->
 			val orderNo = detail.getString("orderNo")
 			val targetIndex = paymentDetailIndex.takeIf { it in paymentSections.indices }
-				?: paymentList.indexOfFirst { (it as JSONObject).getString("orderNo") == orderNo }
+				?: paymentList.indexOfFirst { (it as? JsonObject)?.getString("orderNo") == orderNo }
 			if (targetIndex in paymentSections.indices) {
 				val section = paymentSections[targetIndex]
 				section.rows.clear()
@@ -224,11 +234,12 @@ fun PayRoute(
 						)
 						)
 				)
-				detail.getJSONArray("details")?.forEach { detail ->
+				detail.getJsonArray("details")?.forEach { rawDetail ->
+					val detailObj = rawDetail as? JsonObject ?: return@forEach
 					section.rows.add(
 							RowData(
-									(detail as JSONObject).getString("itemName"),
-									"¥${detail.getString("payMoney")}"
+									detailObj.getString("itemName"),
+									"¥${detailObj.getString("payMoney")}"
 							)
 					)
 				}
@@ -250,11 +261,12 @@ fun PayRoute(
 	}
 	val refundSections = remember(refundList) {
 		mutableStateListOf<SectionData>().also { sections ->
-			refundList.forEachIndexed { index, item ->
+			refundList.forEachIndexed { index, rawItem ->
+				val item = rawItem as? JsonObject ?: return@forEachIndexed
 				sections.add(
 						SectionData(
 								title = "${index + 1}", rows = extractValue(
-								context, (item as JSONObject), intArrayOf(
+								context, item, intArrayOf(
 								R.string.fee_item,
 								R.string.charge_interval,
 								R.string.refund_amount,
@@ -476,7 +488,7 @@ fun PayRoute(
 
 	if (showPayDialog) {
 		val total = selectedPayItems.sumOf {
-			toPayList.getJSONObject(it).getFloatValue("needMoney").toInt()
+			toPayList.getJsonObject(it)?.getFloatValue("needMoney")?.toInt() ?: 0
 		}
 		DesignAlertDialog(
 			title = stringResource(R.string.select_pay_items),
@@ -485,32 +497,27 @@ fun PayRoute(
 			onConfirm = {
 				showPayDialog = false
 				if (selectedPayItems.isNotEmpty()) {
-					val pendFees = JSONArray()
-					val data = JSONObject.of(
-						"allMoney",
-						total,
-						"pendFees",
-						pendFees,
-						"enableUseCompanyTitle",
-						false,
-					)
-					selectedPayItems.forEach {
-						val item = toPayList.getJSONObject(it)
-						pendFees.add(
-							JSONObject.of(
-								"arrearId", item.getString("arrearId"),
-								"nowMoney", item.getString("nowMoney"),
-								"itemId", item.getString("itemId"),
-								"itemName", item.getString("itemName"),
-								"intervalId", item.getString("intervalId"),
-								"intervalName", item.getString("intervalName"),
+					val pendFees = JsonArray(
+						selectedPayItems.mapNotNull { idx ->
+							val item = toPayList.getJsonObject(idx) ?: return@mapNotNull null
+							jsonObjectOf(
+								"arrearId" to item.getString("arrearId"),
+								"nowMoney" to item.getString("nowMoney"),
+								"itemId" to item.getString("itemId"),
+								"itemName" to item.getString("itemName"),
+								"intervalId" to item.getString("intervalId"),
+								"intervalName" to item.getString("intervalName"),
 							)
-						)
-					}
-					if (ticketTitle.isNotEmpty()) viewModel.toPayItems.fluentPut(
-						"ticketTitle", ticketTitle
+						}
 					)
-					viewModel.toPayItems.fluentPut("remark", ticketRemark)
+					val data = jsonObjectOf(
+						"allMoney" to total,
+						"pendFees" to pendFees,
+						"enableUseCompanyTitle" to false,
+					)
+					var updated = viewModel.toPayItems
+					if (ticketTitle.isNotEmpty()) updated = updated.withPut("ticketTitle", ticketTitle)
+					viewModel.toPayItems = updated.withPut("remark", ticketRemark)
 					viewModel.check(data)
 				}
 			},
@@ -518,8 +525,9 @@ fun PayRoute(
 			onDismiss = { showPayDialog = false },
 		) {
 			Column(modifier = Modifier.bottomSheetVerticalScroll()) {
-				toPayList.forEachIndexed { index, item ->
-					val itemName = (item as JSONObject).getString("itemName")
+				toPayList.forEachIndexed { index, rawItem ->
+					val item = rawItem as? JsonObject ?: return@forEachIndexed
+					val itemName = item.getString("itemName")
 					val needMoney = item.getString("needMoney")
 					Row(
 						verticalAlignment = Alignment.CenterVertically,

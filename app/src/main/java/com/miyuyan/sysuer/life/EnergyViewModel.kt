@@ -5,8 +5,6 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.haibin.calendarview.SysuerCalendar
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.model.ZhnyModel
@@ -24,6 +22,17 @@ import okhttp3.Response
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getDouble
+import com.miyuyan.sysuer.api.getFloat
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 /** 单行键值信息（对应原 PreferenceAdapter 的 title/content/icon） */
 data class InfoRow(val icon: Int, val key: String, val value: String?)
@@ -49,11 +58,11 @@ data class ElectricityBill(
 	val canPay: Boolean, val amount: Float,
 )
 
-/** 从 JSONObject 按 (字符串资源, 图标, 字段) 构建键值行。
+/** 从 JsonObject 按 (字符串资源, 图标, 字段) 构建键值行。
  *  保留空值以维持与 spec 一一对应的下标（调用方可能按下标替换行），
  *  渲染时由 UI 过滤空值（对应原 PreferenceAdapter 的 hideNull）。 */
 internal fun buildInfoRows(
-	context: Context, item: JSONObject, spec: List<Triple<Int, Int, String>>
+	context: Context, item: JsonObject, spec: List<Triple<Int, Int, String>>
 ): List<InfoRow> = spec.map { [nameRes, icon, key] ->
 	InfoRow(icon, context.getString(nameRes), item.getString(key))
 }
@@ -203,9 +212,10 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 				val data = response.get("data")
 				when (code) {
 					USER_INFO -> {
-						val username = (data as JSONObject).getString("username")
+						val userObj = data as? JsonObject ?: return@collect
+						val username = userObj.getString("username")
 						userRows.value = buildInfoRows(
-								context, data, listOf(
+								context, userObj, listOf(
 								Triple(R.string.name, R.drawable.account, "name"),
 								Triple(R.string.student_id, R.drawable.id, "username"),
 						)
@@ -218,7 +228,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 					ROOMS -> {
 						rooms.clear()
 						val dorms = mutableListOf<InfoRow>()
-						(data as JSONArray).filterIsInstance<JSONObject>().forEach { roomInfo ->
+						(data as? JsonArray)?.jsonObjects()?.forEach { roomInfo ->
 							rooms.add(
 									(roomInfo.getString("roomName")
 										?: "") to roomInfo.getString("roomCode")
@@ -254,30 +264,30 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 						uiState.value = if (rooms.isEmpty()) UiState.Empty else UiState.Content
 					}
 
-					WATER_USAGE_STATS -> (data as? JSONObject)?.let {
+					WATER_USAGE_STATS -> (data as? JsonObject)?.let {
 						waterStats.value = UsageStats(
-								it.getDouble("lastMonthUsage"),
-								it.getDouble("thisMonthUsage"),
-								it.getDouble("growthUsage"),
+								it.getDouble("lastMonthUsage") ?: 0.0,
+								it.getDouble("thisMonthUsage") ?: 0.0,
+								it.getDouble("growthUsage") ?: 0.0,
 						)
 						markContent()
 					}
 
-					ELE_SITUATION -> (data as? JSONObject)?.let {
+					ELE_SITUATION -> (data as? JsonObject)?.let {
 						electricityStats.value = UsageStats(
-								it.getDouble("lastMonthUsage"),
-								it.getDouble("currentMonthUsage"),
-								it.getDouble("usageChange"),
+								it.getDouble("lastMonthUsage") ?: 0.0,
+								it.getDouble("currentMonthUsage") ?: 0.0,
+								it.getDouble("usageChange") ?: 0.0,
 						)
 						markContent()
 					}
 
 					ROOM_BALANCE_DETAIL -> {
 						records.clear()
-						(data as JSONObject).getJSONArray("records").filterIsInstance<JSONObject>()
+						(data as? JsonObject)?.getJsonArray("records")?.jsonObjects().orEmpty()
 							.forEach { item ->
-								val details = item.getJSONArray("detailRecords")
-									.filterIsInstance<JSONObject>().map { detail ->
+								val details = item.getJsonArray("detailRecords")
+									?.jsonObjects()?.map { detail ->
 										TradeDetail(
 												title = detail.getString("tradeTypeDesc") ?: "",
 												rows = buildInfoRows(
@@ -311,15 +321,15 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 												)
 										)
 									}
-								records.add(DayRecord(item.getString("date") ?: "", details))
+								records.add(DayRecord(item.getString("date") ?: "", details.orEmpty()))
 							}
 						markContent()
 					}
 
 					WATER_MONTH_USAGE -> {
 						val [year, month] = parseMonth(waterMonthText.value)
-						waterSchemes.value = (data as JSONObject).getJSONArray("waterUsageList")
-							.filterIsInstance<JSONObject>().map { item ->
+						waterSchemes.value = (data as? JsonObject)?.getJsonArray("waterUsageList")
+							?.jsonObjects()?.map { item ->
 								val usage = item.getString("totalWaterUsage")
 									?: context.getString(R.string.none)
 								SysuerCalendar().apply {
@@ -328,12 +338,12 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 									day = item.getIntValue("timeLabel")
 									scheme = usage
 								}
-							}.associateBy { it.toString() }
+							}?.associateBy { it.toString() }.orEmpty()
 					}
 
 					WATER_BILL_LIST -> {
 						waterBills.clear()
-						(data as JSONObject).getJSONArray("billList").filterIsInstance<JSONObject>()
+						(data as? JsonObject)?.getJsonArray("billList")?.jsonObjects().orEmpty()
 							.forEach { item ->
 								val paymentStatus = item.getInteger("paymentStatus")
 								val rows = buildInfoRows(
@@ -360,7 +370,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 										}"
 								)
 								rows[1] = rows[1].copy(
-										value = paymentStatuses.getOrNull(paymentStatus - 1)
+										value = paymentStatus?.let { paymentStatuses.getOrNull(it - 1) }
 											?: context.getString(R.string.none),
 										icon = if (paymentStatus == 3 || paymentStatus == 5) R.drawable.check else R.drawable.uncheck
 								)
@@ -377,7 +387,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 					}
 
 					WATER_BILL_DETAIL -> {
-						val item = data as JSONObject
+						val item = data as? JsonObject ?: return@collect
 						val billStatus = item.getInteger("paymentStatus")
 						val rows = buildInfoRows(
 								context, item, listOf(
@@ -402,7 +412,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 								value = "${item.getString("billStartDate")}~${item.getString("billEndDate")}"
 						)
 						rows[1] = rows[1].copy(
-								value = paymentStatuses.getOrNull(billStatus - 1)
+								value = billStatus?.let { paymentStatuses.getOrNull(it - 1) }
 									?: context.getString(R.string.none),
 								icon = if (billStatus == 3 || billStatus == 5) R.drawable.check
 								else R.drawable.uncheck
@@ -422,8 +432,8 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 
 					ELE_DAY_CONSUME -> {
 						val schemes = mutableMapOf<String, SysuerCalendar>()
-						(data as JSONObject).getJSONArray("useEleByDayList")
-							.filterIsInstance<JSONObject>().forEach { item ->
+						(data as? JsonObject)?.getJsonArray("useEleByDayList")
+							?.jsonObjects()?.forEach { item ->
 								val usage = item.getString("useElectric")
 									?: context.getString(R.string.no_data_available)
 								val date = LocalDate.parse(item.getString("date"), DAY_FORMATTER)
@@ -439,7 +449,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 
 					ELE_BILL_LIST -> {
 						electricityBills.clear()
-						(data as JSONObject).getJSONArray("list").filterIsInstance<JSONObject>()
+						(data as? JsonObject)?.getJsonArray("list")?.jsonObjects().orEmpty()
 							.forEach { item ->
 								val billStatus = item.getInteger("billStatus")
 								val rows = buildInfoRows(
@@ -470,7 +480,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 								)
 								).toMutableList()
 								rows[1] = rows[1].copy(
-										value = paymentStatuses.getOrNull(billStatus - 1)
+										value = billStatus?.let { paymentStatuses.getOrNull(it - 1) }
 											?: context.getString(R.string.none),
 										icon = if (billStatus == 3 || billStatus == 5) R.drawable.check
 										else R.drawable.uncheck
@@ -492,9 +502,9 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 							}
 					}
 
-					ELE_BILL_DETAIL -> (data as JSONObject).getJSONArray("list").firstOrNull()
-						?.let { item ->
-							item as JSONObject
+					ELE_BILL_DETAIL -> (data as? JsonObject)?.getJsonArray("list")?.firstOrNull()
+						?.let { rawItem ->
+							val item = rawItem as? JsonObject ?: return@let
 							val billStatus = item.getInteger("billStatus")
 							val rows = buildInfoRows(
 									context, item, listOf(
@@ -517,7 +527,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 							)
 							).toMutableList()
 							rows[1] = rows[1].copy(
-									value = paymentStatuses.getOrNull(billStatus - 1)
+									value = billStatus?.let { paymentStatuses.getOrNull(it - 1) }
 										?: context.getString(R.string.none),
 									icon = if (billStatus == 3 || billStatus == 5) R.drawable.check
 									else R.drawable.uncheck
@@ -535,11 +545,11 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 						electricityRoomCode.value?.let { getElectricityBillList(it) }
 					}
 
-					ACCOUNT_BALANCE -> (data as? JSONObject)?.let {
+					ACCOUNT_BALANCE -> (data as? JsonObject)?.let {
 						balance.value = it.getString("balance")
 					}
 
-					ACCOUNT_RECHARGE -> (data as? JSONObject)?.getJSONObject("data")?.let {
+					ACCOUNT_RECHARGE -> (data as? JsonObject)?.getJsonObject("data")?.let {
 						gotoWechat(it)
 					}
 				}
@@ -607,7 +617,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	private fun getElectricityBillDetail(billId: String) {
 		model.enqueue(
 				"kbp/ele/mobile/billRecord",
-				JSONObject.of("id", billId, "roomCode", electricityRoomCode.value).toJSONString(),
+				jsonObjectOf("id" to billId,  "roomCode" to electricityRoomCode.value).toString(),
 				ELE_BILL_DETAIL
 		)
 	}
@@ -638,7 +648,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	private fun getRooms(username: String?) {
 		model.enqueue(
 				"kbp/admin/sys/personRoom/list",
-				JSONObject.of("username", username).toJSONString(),
+				jsonObjectOf("username" to username).toString(),
 				ROOMS
 		)
 	}
@@ -646,8 +656,8 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	private fun getWaterMonthUsage(room: String?) {
 		model.enqueue(
 				"kbp/cwbs/month/usage/stats",
-				JSONObject.of("roomCode", room, "staticsMonth", waterMonthText.value)
-					.toJSONString(),
+				jsonObjectOf("roomCode" to room,  "staticsMonth" to waterMonthText.value)
+					.toString(),
 				WATER_MONTH_USAGE
 		)
 	}
@@ -655,7 +665,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	private fun getWaterBillList(room: String?) {
 		model.enqueue(
 				"kbp/cwbs/mobile/room/bill/list",
-				JSONObject.of("roomCode", room).toJSONString(),
+				jsonObjectOf("roomCode" to room).toString(),
 				WATER_BILL_LIST
 		)
 	}
@@ -663,8 +673,8 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	private fun getElectricityDayConsume(roomCode: String?, startDate: String, endDate: String) {
 		model.enqueue(
 				"kbp/ele/wechat/eleConsume",
-				JSONObject.of("roomCode", roomCode, "startDate", startDate, "endDate", endDate)
-					.toJSONString(),
+				jsonObjectOf("roomCode" to roomCode,  "startDate" to startDate,  "endDate" to endDate)
+					.toString(),
 				ELE_DAY_CONSUME
 		)
 	}
@@ -672,7 +682,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	private fun getElectricityBillList(roomCode: String?) {
 		model.enqueue(
 				"kbp/ele/mobile/billRecord",
-				JSONObject.of("roomCode", roomCode, "billType", 1).toJSONString(),
+				jsonObjectOf("roomCode" to roomCode,  "billType" to 1).toString(),
 				ELE_BILL_LIST
 		)
 	}
@@ -682,7 +692,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	}
 
 	/** 用支付参数请求支付网关，取重定向地址交由调用方复制/分享 */
-	private fun gotoWechat(data: JSONObject) {
+	private fun gotoWechat(data: JsonObject) {
 		val form = FormBody.Builder()
 		data.forEach { (key, value) ->
 			key?.let { form.add(it, "$value") }

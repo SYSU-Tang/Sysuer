@@ -4,8 +4,6 @@ import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.RowData
@@ -18,6 +16,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.toJsonArray
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class RoomQueryViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
@@ -135,7 +144,7 @@ class RoomQueryViewModel(application: Application) : AndroidViewModel(applicatio
 					if (code == RESULT_REQUEST) _uiState.value = UiState.Error
 					return@collect
 				}
-				val data = response.getJSONArray("data") ?: return@collect
+				val data = response.getJsonArray("data") ?: return@collect
 				when (code) {
 					CAMPUS_REQUEST -> {
 						val (names, values) = extractValue(data, "campusName", "id")
@@ -160,15 +169,15 @@ class RoomQueryViewModel(application: Application) : AndroidViewModel(applicatio
 					}
 
 					RESULT_REQUEST -> {
-						val body = response.getJSONObject("data") ?: return@collect
+						val body = response.getJsonObject("data") ?: return@collect
 						if (page == 1) {
 							total = body.getIntValue("total", -1)
 							sections.clear()
 						}
-						body.getJSONArray("data").filterIsInstance<JSONObject>().forEach { item ->
+						body.getJsonArray("data")?.jsonObjects()?.forEach { item ->
 							val rows = extractValue(item, resultNames, resultKeys)
 							sectionKeys.forEachIndexed { index, key ->
-								item.getJSONObject(key)?.let {
+								item.getJsonObject(key)?.let {
 									rows.add(
 											RowData(
 													sectionNames[index], it.getString(
@@ -250,40 +259,38 @@ class RoomQueryViewModel(application: Application) : AndroidViewModel(applicatio
 		)
 	}
 
-	private fun buildParams(): JSONObject {
-		val params = JSONObject()
-		if (campusValue?.isNotBlank() == true) params["campusId"] = campusValue
-		if (buildingValue?.isNotBlank() == true) params["teachingBuildID"] = buildingValue
-		if (classroomValue?.isNotBlank() == true) params["classroomID"] = classroomValue
+	private fun buildParams(): JsonObject = buildJsonObject {
+		if (campusValue?.isNotBlank() == true) put("campusId", campusValue)
+		if (buildingValue?.isNotBlank() == true) put("teachingBuildID", buildingValue)
+		if (classroomValue?.isNotBlank() == true) put("classroomID", classroomValue)
 		if (buildingValue?.isNotBlank() != true || classroomValue?.isNotBlank() != true) {
 			_snackbarMessage.tryEmit(
 					"请选择教学楼或教室"
 			)
 		}
-		if (classBegin > 0f) params["sectionA"] = classBegin.toInt().toString()
-		if (classEnd > 0f) params["sectionB"] = classEnd.toInt().toString()
-		if (checkType?.isNotBlank() == true) params["checkType"] = checkType
-		if (occupySource?.isNotBlank() == true) params["occupySource"] = occupySource
-		if (occupyReason?.isNotBlank() == true) params["occupyReason"] = occupyReason
+		if (classBegin > 0f) put("sectionA", classBegin.toInt().toString())
+		if (classEnd > 0f) put("sectionB", classEnd.toInt().toString())
+		if (checkType?.isNotBlank() == true) put("checkType", checkType)
+		if (occupySource?.isNotBlank() == true) put("occupySource", occupySource)
+		if (occupyReason?.isNotBlank() == true) put("occupyReason", occupyReason)
 		if (isWeek) {
-			params["weekOrTime"] = "week"
-			if (yearTerm?.isNotBlank() == true) params["yearTerm"] = yearTerm
-			if (weekBegin > 0f) params["weekA"] = weekBegin.toInt().toString()
-			if (weekEnd > 0f) params["weekB"] = weekEnd.toInt().toString()
-			if (weekTime?.isNotBlank() == true) params["singleOrDoubleWeek"] = weekTime
-			params["dayWeeks"] = JSONArray(weekday)
+			put("weekOrTime", "week")
+			if (yearTerm?.isNotBlank() == true) put("yearTerm", yearTerm)
+			if (weekBegin > 0f) put("weekA", weekBegin.toInt().toString())
+			if (weekEnd > 0f) put("weekB", weekEnd.toInt().toString())
+			if (weekTime?.isNotBlank() == true) put("singleOrDoubleWeek", weekTime)
+			put("dayWeeks", weekday.toJsonArray())
 			if (yearTerm?.isNotBlank() != true || weekBegin <= 0f || weekEnd <= 0f) _snackbarMessage.tryEmit(
 					"请选择学期和周数范围"
 			)
 		} else {
-			params["weekOrTime"] = "time"
-			if (dateA?.isNotBlank() == true) params["dateA"] = dateA
-			if (dateB?.isNotBlank() == true) params["dateB"] = dateB
+			put("weekOrTime", "time")
+			if (dateA?.isNotBlank() == true) put("dateA", dateA)
+			if (dateB?.isNotBlank() == true) put("dateB", dateB)
 			if (dateA?.isNotBlank() != true || dateB?.isNotBlank() != true) _snackbarMessage.tryEmit(
 					"请选择日期范围"
 			)
 		}
-		return params
 	}
 
 	override fun onCleared() {

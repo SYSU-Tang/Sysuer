@@ -46,13 +46,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.preference.Preference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.ContextUtil
+import com.miyuyan.sysuer.api.toJsonElement
 import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.nav.RainClassDetail
 import com.miyuyan.sysuer.nav.navigateBack
@@ -67,6 +66,16 @@ import com.miyuyan.sysuer.view.UiState
 import com.miyuyan.sysuer.view.UnboundedTab
 import kotlinx.coroutines.launch
 import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getLong
+import com.miyuyan.sysuer.api.getBooleanValue
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 @Composable
 fun RainClassDetailRoute(
@@ -85,7 +94,7 @@ fun RainClassDetailRoute(
 	}
 
 	val courseName = courseInfo?.getString("course_name") ?: remember(navKey.classId, courseList) {
-		courseList.find { it.getString("classroom_id") == navKey.classId }?.getJSONObject("course")
+		courseList.find { it.getString("classroom_id") == navKey.classId }?.getJsonObject("course")
 			?.getString("name") ?: "课程详情"
 	}
 
@@ -293,10 +302,7 @@ private fun StudyLogPage(
 		viewModel.studyLogList.collect {
 			if (!studyLogSections.containsKey(pagerState.currentPage)) {
 				if (it.isNotEmpty()) {
-					val leafIds = JSONArray()
-					it.forEach { activity ->
-						leafIds.add(activity.getString("courseware_id"))
-					}
+					val leafIds = JsonArray(it.map { activity -> activity.getString("courseware_id").toJsonElement() })
 					viewModel.getStudyLogStatus(classId, leafIds)
 				} else {
 					studyLogSections[requestingPage] = mutableStateListOf()
@@ -322,12 +328,12 @@ private fun StudyLogPage(
 						activity.getString("courseware_id")?.takeIf { it.isNotEmpty() }
 							?.let { coursewareId ->
 //							rows += RowData("课件ID", coursewareId)
-								studyLogStatus.getJSONObject(coursewareId)?.let { status ->
+								studyLogStatus.getJsonObject(coursewareId)?.let { status ->
 									val totalDone = status.getInteger("total_done")
 									val leafStatus =
-										activity.getJSONObject("content")?.getString("leaf_id")
+										activity.getJsonObject("content")?.getString("leaf_id")
 											?.let { lid ->
-												status.getJSONObject(lid)?.let { obj ->
+												status.getJsonObject(lid)?.let { obj ->
 													val total = obj.getIntValue("total", 0)
 													val done = obj.getIntValue("done", 0)
 													if (total > 0) "$done / $total" else null
@@ -343,7 +349,7 @@ private fun StudyLogPage(
 									doneText?.let { rows += RowData("完成度", it) }
 								}
 							}
-						activity.getJSONObject("content")?.let { content ->
+						activity.getJsonObject("content")?.let { content ->
 							content.getLong("score_d")?.takeIf { it > 0 }?.let {
 								rows += RowData(
 										"截止时间", RainClassViewModel.formatTimestampMillie(it)
@@ -478,8 +484,8 @@ private fun StudyContentPage(classId: String, backStack: MutableList<NavKey>) {
 	StatePage(state = chapterUiState) {
 		PreferenceScreen(modifier = Modifier.fillMaxSize()) {
 			chapterList.forEach { chapter ->
-				val leaves = chapter.getJSONArray("section_leaf_list")
-						?.filterIsInstance<JSONObject>().orEmpty()
+				val leaves = chapter.getJsonArray("section_leaf_list")
+						?.jsonObjects().orEmpty()
 				if (leaves.isEmpty()) return@forEach
 
 				// 章节本体：每个叶子占一行（带 leaf_list 的只是折叠标题行）
@@ -507,8 +513,8 @@ private fun StudyContentPage(classId: String, backStack: MutableList<NavKey>) {
 
 				// 小节内的子项：另起一组，展开时显示在章节下方
 				leaves.forEach { leaf ->
-					val children = leaf.getJSONArray("leaf_list")
-							?.filterIsInstance<JSONObject>().orEmpty()
+					val children = leaf.getJsonArray("leaf_list")
+							?.jsonObjects().orEmpty()
 					if (children.isEmpty()) return@forEach
 					val leafId = leaf.getLong("id") ?: return@forEach
 //					if (!(expandedLeaves[leafId] ?: true)) return@forEach
@@ -542,13 +548,13 @@ private fun StudyContentPage(classId: String, backStack: MutableList<NavKey>) {
  */
 @Composable
 private fun LeafEntry(
-	leaf: JSONObject,
+	leaf: JsonObject,
 	downloadingLeafIds: Set<Long>,
 	expanded: Boolean,
 	onToggle: () -> Unit,
-	onDownload: (JSONObject) -> Unit,
+	onDownload: (JsonObject) -> Unit,
 ) {
-	val children = leaf.getJSONArray("leaf_list")
+	val children = leaf.getJsonArray("leaf_list")
 	if (children == null || children.isEmpty()) {
 		LeafItemContent(
 				leaf = leaf,
@@ -559,7 +565,7 @@ private fun LeafEntry(
 	}
 	Preference(
 			onClick = onToggle,
-			title = leaf.getString("name"),
+			title = leaf.getString("name").orEmpty(),
 			icon = {
 				Icon(
 						painterResource(R.drawable.course),
@@ -580,7 +586,7 @@ private fun LeafEntry(
 /** 叶子条目（课件、视频、试卷等），课件类型带下载按钮 */
 @Composable
 private fun LeafItemContent(
-	leaf: JSONObject,
+	leaf: JsonObject,
 	isDownloading: Boolean,
 	onDownload: () -> Unit,
 ) {
@@ -597,7 +603,7 @@ private fun LeafItemContent(
 	}.joinToString(" · ")
 	Preference(
 			onClick = null,
-			title = leaf.getString("name"),
+			title = leaf.getString("name").orEmpty(),
 			summary = summary,
 			trailing = if (leafType == 3) {
 				{
@@ -724,7 +730,7 @@ private fun CourseInfoPage() {
 				}
 				add(SectionData(title = "平台信息", rows = platformRows))
 
-				info.getJSONObject("settings")?.let { settings ->
+				info.getJsonObject("settings")?.let { settings ->
 					val settingsRows = mutableStateListOf(
 							RowData(
 									"分组功能",
@@ -743,7 +749,7 @@ private fun CourseInfoPage() {
 					add(SectionData(title = "功能设置", rows = settingsRows))
 				}
 
-				info.getJSONObject("extra_info")?.let { extraInfo ->
+				info.getJsonObject("extra_info")?.let { extraInfo ->
 					val extraRows = mutableStateListOf(
 							RowData(
 									"已结课",

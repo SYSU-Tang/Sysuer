@@ -10,8 +10,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.ClassIsland
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
@@ -44,6 +42,14 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.withPut
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
@@ -58,15 +64,15 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	val finalExamWeek: StateFlow<String> = _finalExamWeek.asStateFlow()
 	private val _todayExamIndex = MutableStateFlow(-1)
 	val todayExamIndex: StateFlow<Int> = _todayExamIndex.asStateFlow()
-	private val _selectedCourses = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _selectedCourses = MutableStateFlow<List<JsonObject>>(emptyList())
 	private val _todayCourses = MutableStateFlow<List<CourseInfo>>(emptyList())
 	val todayCourses: StateFlow<List<CourseInfo>> = _todayCourses.asStateFlow()
 	private val _recentCourses = MutableStateFlow<List<CourseInfo>>(emptyList())
 	val tomorrowCourses: StateFlow<List<CourseInfo>> = _recentCourses.asStateFlow()
-	private val _week18Exams = MutableStateFlow<List<JSONObject>>(emptyList())
-	val week18Exams: StateFlow<List<JSONObject>> = _week18Exams.asStateFlow()
-	private val _week19Exams = MutableStateFlow<List<JSONObject>>(emptyList())
-	val week19Exams: StateFlow<List<JSONObject>> = _week19Exams.asStateFlow()
+	private val _week18Exams = MutableStateFlow<List<JsonObject>>(emptyList())
+	val week18Exams: StateFlow<List<JsonObject>> = _week18Exams.asStateFlow()
+	private val _week19Exams = MutableStateFlow<List<JsonObject>>(emptyList())
+	val week19Exams: StateFlow<List<JsonObject>> = _week19Exams.asStateFlow()
 	private val _progressMax = MutableStateFlow(0)
 	val progressMax: StateFlow<Int> = _progressMax.asStateFlow()
 	private val _progressCurrent = MutableStateFlow(0)
@@ -78,8 +84,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	val courseProgressState: StateFlow<ClassIsland.StateResult?> = ClassIsland.state
 	private var examSubject = ""
 	private val statusTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-	private val _navigateToCourseDetail = MutableStateFlow<JSONObject?>(null)
-	val navigateToCourseDetail: StateFlow<JSONObject?> = _navigateToCourseDetail.asStateFlow()
+	private val _navigateToCourseDetail = MutableStateFlow<JsonObject?>(null)
+	val navigateToCourseDetail: StateFlow<JsonObject?> = _navigateToCourseDetail.asStateFlow()
 	fun onNavigatedToCourseDetail() {
 		_navigateToCourseDetail.value = null
 	}
@@ -395,10 +401,10 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 						val now = LocalDateTime.now()
 						// 单条数据异常不应让整份课表加载失败，解析失败的条目直接跳过。
 						val courseList =
-							response.getJSONArray("data").filterIsInstance<JSONObject>()
+							response.getJsonArray("data")?.jsonObjects().orEmpty()
 								.mapNotNull { item ->
 									runCatching {
-										SysuerJson.decodeFromString<CourseInfo>(item.toJSONString())
+										SysuerJson.decodeFromString<CourseInfo>(item.toString())
 									}.getOrNull()?.withStatus(now)
 								}
 						val todayList = courseList.filter { it.useflag == "TD" }
@@ -412,17 +418,21 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
 					2 -> {
 						pendingExamsKey?.let { examsGuard.markLoaded(it) }
-						val week18List = mutableListOf<JSONObject>()
-						val week19List = mutableListOf<JSONObject>()
-						response.getJSONArray("data")?.forEachIndexed { i, v ->
+						val week18List = mutableListOf<JsonObject>()
+						val week19List = mutableListOf<JsonObject>()
+						response.getJsonArray("data")?.forEachIndexed { i, v ->
 							val exams = if (i == 0) week18List else week19List
-							val timetable = (v as JSONObject).getJSONObject("timetable")
+							val timetable = (v as? JsonObject)?.getJsonObject("timetable") ?: return@forEachIndexed
 							timetable.keys.sortedBy { it.toIntOrNull() ?: Int.MAX_VALUE }
 								.forEach {
-									(timetable[it] as JSONArray?)?.onEach { exam ->
-										(exam as JSONObject)["status"] =
-											getDatePosition(exam.getString("examDate"))
-										exams.add(exam)
+									(timetable[it] as? JsonArray)?.forEach { exam ->
+										val examObj = exam as? JsonObject ?: return@forEach
+										exams.add(
+											examObj.withPut(
+												"status",
+												getDatePosition(examObj.getString("examDate").orEmpty())
+											)
+										)
 									}
 								}
 						}
@@ -446,14 +456,14 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 					3 -> {
 						termGuard.markLoaded(Unit)
 						_term.value =
-							response.getJSONObject("data").getString("acadYearSemester")
+							response.getJsonObject("data")?.getString("acadYearSemester").orEmpty()
 					}
 
 					4 -> {
 						pendingWeekTerm?.let { weekGuard.markLoaded(it) }
-						_week.value = response.getJSONObject("data").getString("nowWeekly")
+						_week.value = response.getJsonObject("data")?.getString("nowWeekly").orEmpty()
 						_totalWeek.value =
-							response.getJSONObject("data").getJSONArray("weeklyList").size
+							response.getJsonObject("data")?.getJsonArray("weeklyList")?.size ?: 0
 						if (isExamWeek(_week.value)) {
 							updateNextClassMarkdown(lastBeforeSize, lastIsAfterEmpty)
 						}
@@ -462,14 +472,14 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 					5 -> {
 						pendingExamWeekTerm?.let { examWeekGuard.markLoaded(it) }
 						_finalExamWeek.value =
-							response.getJSONArray("data").filterIsInstance<JSONObject>()
+							response.getJsonArray("data")?.jsonObjects().orEmpty()
 								.firstOrNull { it.getString("examWeekName") == "18-19周期末考" }
 								?.getString("examWeekId") ?: ""
 					}
 
 					6 -> {
-						val newCourses = response.getJSONObject("data").getJSONArray("rows")
-							.filterIsInstance<JSONObject>()
+						val newCourses = response.getJsonObject("data")?.getJsonArray("rows")
+							?.jsonObjects().orEmpty()
 						_selectedCourses.value += newCourses
 						_selectedCourses.value
 							.firstOrNull { it.getString("courseName") == examSubject }?.let {
@@ -579,7 +589,7 @@ internal fun isExamWeek(week: String): Boolean {
 }
 
 internal fun buildExamNextInfo(
-	exams: List<JSONObject>,
+	exams: List<JsonObject>,
 	noExamTodayTitle: String,
 	noExamTitle: String,
 	nextExamLabel: String,

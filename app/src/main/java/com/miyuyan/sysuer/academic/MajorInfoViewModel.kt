@@ -7,18 +7,24 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.SectionData
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.hasNonNull
+import com.miyuyan.sysuer.api.jsonObjects
 
 class MajorInfoViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
-	private val _categories = mutableStateListOf<JSONObject>()
-	val categories: SnapshotStateList<JSONObject> = _categories
+	private val _categories = mutableStateListOf<JsonObject>()
+	val categories: SnapshotStateList<JsonObject> = _categories
 	private val _majorList = mutableStateMapOf<Int, SnapshotStateList<SectionData>>()
 	val majorList: SnapshotStateMap<Int, SnapshotStateList<SectionData>> = _majorList
 	private val pages = mutableMapOf<Int, Int>()
@@ -29,22 +35,23 @@ class MajorInfoViewModel(application: Application) : AndroidViewModel(applicatio
 	init {
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
-				if (response.getInteger("code") == 200 && response.get("data") != null) {
+				if (response.getInteger("code") == 200 && response.hasNonNull("data")) {
 					when (code) {
 						0 -> {
 							categoriesGuard.markLoaded(Unit)
 							_categories.clear()
-							_categories.addAll(response.getJSONArray("data").filterIsInstance<JSONObject>())
+							_categories.addAll(response.getJsonArray("data")?.jsonObjects().orEmpty())
 						}
 						else -> {
 							val tabIndex = code - 1
 							tabInitialGuards.getOrPut(tabIndex) { LoadGuard() }.markLoaded(Unit)
-							val data = response.getJSONObject("data")
-							totals[tabIndex] = data.getInteger("total")
+							val data = response.getJsonObject("data")
+							totals[tabIndex] = data?.getInteger("total") ?: 0
 							println("code $code")
-							data.getJSONArray("rows").forEach { item ->
+							data?.getJsonArray("rows")?.forEach { rawItem ->
+								val item = rawItem as? JsonObject ?: return@forEach
 								_majorList.getOrPut(tabIndex) { mutableStateListOf() }
-									.add(SectionData(title = (item as JSONObject).getString("name"),
+									.add(SectionData(title = item.getString("name"),
 									                 rows = extractValue(application,
 									                                     item,
 									                                     intArrayOf(R.string.major_code, R.string.major_name, R.string.schooling_length, R.string.study_period, R.string.discipline_category, R.string.degree_granting_category),

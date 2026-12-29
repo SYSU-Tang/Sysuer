@@ -3,26 +3,30 @@ package com.miyuyan.sysuer.life
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.model.IportalModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class NewsViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: IportalModel = IportalModel(application)
 
 	/** 各栏目新闻列表 */
-	private val _news = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _news = MutableStateFlow<List<JsonObject>>(emptyList())
 	val news = _news.asStateFlow()
-	private val _subscriptions = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _subscriptions = MutableStateFlow<List<JsonObject>>(emptyList())
 	val subscriptions = _subscriptions.asStateFlow()
-	private val _notices = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _notices = MutableStateFlow<List<JsonObject>>(emptyList())
 	val notices = _notices.asStateFlow()
-	private val _dailyNews = MutableStateFlow<List<JSONObject>>(emptyList())
+	private val _dailyNews = MutableStateFlow<List<JsonObject>>(emptyList())
 	val dailyNews = _dailyNews.asStateFlow()
 
 	/** 搜索联想词 */
@@ -52,25 +56,25 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 			model.message.collect { [code, response] ->
 				when (code) {
 					SUGGEST_REQUEST -> {
-						val suggests = response.getJSONObject("data")?.getJSONArray("suggests")
+						val suggests = response.getJsonObject("data")?.getJsonArray("suggests")
 						_suggestions.value = suggests?.map { it.toString() } ?: emptyList()
 					}
 
 					TAB_NEWS -> {
 						loading[TAB_NEWS] = false
-						val list = response.getJSONArray("data")
+						val list = response.getJsonArray("data")
 						if (list == null) {
 							tabGuards[TAB_NEWS].markFailed(Unit)
 							return@collect
 						}
 						tabGuards[TAB_NEWS].markLoaded(Unit)
-						_news.value = list.filterIsInstance<JSONObject>()
+						_news.value = list.jsonObjects()
 						newsUiState.value = if (list.isEmpty()) UiState.Empty else UiState.Content
 					}
 
 					TAB_SUBSCRIPTION, TAB_NOTICE, TAB_DAILY -> {
 						loading[code] = false
-						val list = response.getJSONObject("data")?.getJSONArray("records")
+						val list = response.getJsonObject("data")?.getJsonArray("records")
 						if (list == null) {
 							tabGuards[code].markFailed(Unit)
 							return@collect
@@ -83,8 +87,8 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
-	private fun append(tab: Int, list: JSONArray) {
-		val items = list.filterIsInstance<JSONObject>()
+	private fun append(tab: Int, list: JsonArray) {
+		val items = list.jsonObjects()
 		val flow = when (tab) {
 			TAB_SUBSCRIPTION -> _subscriptions
 			TAB_NOTICE -> _notices
@@ -139,7 +143,7 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 	fun fetchSuggestions(keyword: String) {
 		model.enqueue(
 				"ai_service/search-server/needle/suggest",
-				JSONObject.of("aliasName", "collection_data", "keyWord", keyword).toJSONString(),
+				jsonObjectOf("aliasName" to "collection_data",  "keyWord" to keyword).toString(),
 				SUGGEST_REQUEST
 		)
 	}

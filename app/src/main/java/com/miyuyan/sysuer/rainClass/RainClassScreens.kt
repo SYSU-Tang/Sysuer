@@ -74,7 +74,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import coil.compose.AsyncImage
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.TargetHost
@@ -94,6 +93,14 @@ import com.miyuyan.sysuer.view.UiState
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
 import com.miyuyan.sysuer.theme.design.DesignButton
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.parseJsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getLong
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getJsonObject
 
 @Composable
 fun CourseScreen(
@@ -109,8 +116,8 @@ fun CourseScreen(
 	val filteredList = remember(searchQuery, courseList) {
 		if (searchQuery.isBlank()) courseList
 		else courseList.filter { item ->
-			val course = item.getJSONObject("course")
-			val teacher = item.getJSONObject("teacher")
+			val course = item.getJsonObject("course")
+			val teacher = item.getJsonObject("teacher")
 			course?.getString("name")?.contains(searchQuery, ignoreCase = true) == true || teacher
 				?.getString("name")?.contains(searchQuery, ignoreCase = true) == true
 		}
@@ -126,8 +133,8 @@ fun CourseScreen(
 		) {
 			items(filteredList.size) { index ->
 				val courseItem = filteredList[index]
-				val course = courseItem.getJSONObject("course")
-				val teacher = courseItem.getJSONObject("teacher")
+				val course = courseItem.getJsonObject("course")
+				val teacher = courseItem.getJsonObject("teacher")
 				val termColor = getTermColor(courseItem.getInteger("term"))
 				val classId = courseItem.getInteger("classroom_id")?.toString() ?: ""
 				DesignCard(
@@ -212,7 +219,7 @@ fun ExamScreen(
 	val examsUiState by viewModel.examsUiState.collectAsStateWithLifecycle()
 	var selectedExamJson by rememberSaveable { mutableStateOf<String?>(null) }
 	val selectedExam = remember(selectedExamJson) {
-		selectedExamJson?.let { JSONObject.parseObject(it) }
+		selectedExamJson?.let { parseJsonObject(it) }
 	}
 	var examStarted by rememberSaveable { mutableStateOf(false) }
 
@@ -248,7 +255,7 @@ fun ExamScreen(
 					items(examList.size) { index ->
 						val exam = examList[index]
 						ExamItem(exam, backStack) {
-							selectedExamJson = exam.toJSONString()
+							selectedExamJson = exam.toString()
 						}
 					}
 				}
@@ -278,7 +285,7 @@ fun ExamScreen(
 
 @Composable
 fun ExamItem(
-	exam: JSONObject, backStack: MutableList<NavKey>? = null, onClick: () -> Unit
+	exam: JsonObject, backStack: MutableList<NavKey>? = null, onClick: () -> Unit
 ) {
 	val context = LocalContext.current
 	DesignElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
@@ -344,7 +351,7 @@ fun ExamItem(
 
 @Composable
 fun ExamDetailScreen(
-	examSummary: JSONObject,
+	examSummary: JsonObject,
 	backStack: MutableList<NavKey>? = null,
 	onBack: () -> Unit,
 	onStartExam: () -> Unit
@@ -422,7 +429,7 @@ fun ExamDetailScreen(
 					val sections = remember { mutableStateListOf<SectionData>() }
 					sections.clear()
 
-					val resultStatus = when (info.getJSONObject("result")?.getInteger("status")) {
+					val resultStatus = when (info.getJsonObject("result")?.getInteger("status")) {
 						0 -> "未开始"
 						1 -> "进行中"
 						2 -> "已提交"
@@ -475,7 +482,7 @@ fun ExamDetailScreen(
 					)
 					proctorRows += RowData(
 							"人脸识别",
-							if (info.getJSONObject("face_auth_status")
+							if (info.getJsonObject("face_auth_status")
 									?.getInteger("online_proctor") == 1
 							) "开启"
 							else "关闭"
@@ -505,7 +512,7 @@ fun ExamDetailScreen(
 							title = "监考规则与限制", rows = proctorRows
 					)
 
-					val user = info.getJSONObject("user")
+					val user = info.getJsonObject("user")
 					val identityRows = remember { mutableStateListOf<RowData>() }
 					identityRows += RowData("姓名", user?.getString("user_name") ?: "未知")
 					identityRows += RowData("学号", user?.getString("school_number") ?: "未知")
@@ -555,7 +562,7 @@ fun ExamDetailScreen(
 
 @Composable
 fun ExamPaperScreen(
-	examSummary: JSONObject, onBack: () -> Unit
+	examSummary: JsonObject, onBack: () -> Unit
 ) {
 	val viewModel: RainClassViewModel = viewModel()
 	val problemList by viewModel.problemList.collectAsStateWithLifecycle()
@@ -626,7 +633,7 @@ fun ExamPaperScreen(
 }
 
 @Composable
-fun ProblemItem(problem: JSONObject, answer: String, onAnswerChange: (String) -> Unit) {
+fun ProblemItem(problem: JsonObject, answer: String, onAnswerChange: (String) -> Unit) {
 	Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 		Row(verticalAlignment = Alignment.CenterVertically) {
 			Text(

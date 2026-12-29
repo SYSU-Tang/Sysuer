@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.alibaba.fastjson2.JSONObject
 import com.haibin.calendarview.compose.CalendarColors
 import com.haibin.calendarview.compose.CalendarDay
 import com.haibin.calendarview.compose.CalendarDayState
@@ -77,6 +76,10 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getBooleanValue
 
 // ================================================================================================
 // 场地：校区 → 场馆 → 时段详情（下钻，不下沉为导航节点）
@@ -144,7 +147,7 @@ fun GymFieldTab(
 /** 场地卡片：图片 + 标题，对应 item_field.xml */
 @Composable
 private fun GymFieldCard(
-	item: JSONObject,
+	item: JsonObject,
 	cookie: String,
 	authorization: String,
 	onClick: () -> Unit,
@@ -322,7 +325,7 @@ private fun GymCalendarDayCell(
 
 /** 时段单元格：按 Type 区分表头 / 场地名 / 可预约格 / 占位，对应 item_field_detail.xml */
 @Composable
-private fun GymSlotCell(cell: JSONObject, selected: Boolean, onClick: () -> Unit) {
+private fun GymSlotCell(cell: JsonObject, selected: Boolean, onClick: () -> Unit) {
 	val type = cell.getInteger("Type")
 	val capacity = cell.getInteger("AvailableCapacity")
 	val selectable = type == 1 && capacity != null && capacity > 0
@@ -435,7 +438,7 @@ fun GymReservationTab(viewModel: GymViewModel) {
 						),
 						footerMenus = mutableStateListOf(
 								MenuItem(cancelLabel) {
-									viewModel.deleteReservation(item.getString("Identity"))
+									item.getString("Identity")?.let { viewModel.deleteReservation(it) }
 								}),
 						key = item.getString("Identity") ?: index.toString(),
 				))

@@ -7,6 +7,8 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.fleeksoft.ksoup.Ksoup
+import com.fleeksoft.ksoup.nodes.Document
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.TargetUrl
 import com.miyuyan.sysuer.model.TiceModel
@@ -19,7 +21,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jsoup.Jsoup
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 
 class PhysicalFitnessTestResultViewModel(application: Application) : AndroidViewModel(application) {
@@ -37,12 +42,30 @@ class PhysicalFitnessTestResultViewModel(application: Application) : AndroidView
 	private val nameResIds =
 		listOf(R.string.total_score, R.string.total_gym_credit, R.string.swimming_status)
 
+	private val httpClient: OkHttpClient by lazy {
+		model.http.client.newBuilder()
+			.connectTimeout(5, TimeUnit.SECONDS)
+			.readTimeout(5, TimeUnit.SECONDS)
+			.build()
+	}
+
+	private fun fetchDocument(url: String, cookieString: String): Document {
+		val request = Request.Builder()
+			.url(url)
+			.header("Cookie", cookieString)
+			.header("User-Agent", USER_AGENT)
+			.build()
+		val html = httpClient.newCall(request).execute().use { it.body.string() }
+		return Ksoup.parse(html, url)
+	}
+
 	init {
 		fetchData()
 	}
 
 	fun fetchData() {
 		val cookieString = model.cookie
+		val loginTriggered = AtomicBoolean(false)
 
 		(0..2).forEach { tabIndex ->
 			val uiStateFlow = _uiStates.getOrPut(tabIndex) { MutableStateFlow(UiState.Loading) }
@@ -50,15 +73,14 @@ class PhysicalFitnessTestResultViewModel(application: Application) : AndroidView
 
 			viewModelScope.launch(Dispatchers.IO) {
 				try {
-					val doc = Jsoup.connect("https://tice.sysu.edu.cn/${urls[tabIndex]}")
-						.header("Cookie", cookieString)
-						.userAgent("Mozilla/5.0 (Linux; Android 15.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Mobile Safari/537.36")
-						.timeout(5000).get()
+					val doc = fetchDocument("https://tice.sysu.edu.cn/${urls[tabIndex]}", cookieString)
 
 					if (doc.getElementById("netid-login") != null) {
-						withContext(Dispatchers.Main) {
-							model.contextUtil.login(TargetUrl.TICE) {
-								fetchData()
+						if (loginTriggered.compareAndSet(false, true)) {
+							withContext(Dispatchers.Main) {
+								model.contextUtil.login(TargetUrl.TICE) {
+									fetchData()
+								}
 							}
 						}
 						return@launch
@@ -74,10 +96,7 @@ class PhysicalFitnessTestResultViewModel(application: Application) : AndroidView
 						val detailRows = mutableStateListOf<RowData>()
 						if (link.isNotBlank()) {
 							try {
-								val detailDoc = Jsoup.connect("https://tice.sysu.edu.cn$link")
-									.header("Cookie", cookieString)
-									.userAgent("Mozilla/5.0 (Linux; Android 15.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Mobile Safari/537.36")
-									.timeout(5000).get()
+								val detailDoc = fetchDocument("https://tice.sysu.edu.cn$link", cookieString)
 
 								detailDoc.select(".weui-cell").forEach { cellElement ->
 									when (tabIndex) {
@@ -149,5 +168,10 @@ class PhysicalFitnessTestResultViewModel(application: Application) : AndroidView
 
 	override fun onCleared() {
 		model.dispose()
+	}
+
+	companion object {
+		private const val USER_AGENT =
+			"Mozilla/5.0 (Linux; Android 15.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Mobile Safari/537.36"
 	}
 }

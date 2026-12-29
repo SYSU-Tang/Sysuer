@@ -9,17 +9,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.SectionData
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.withPut
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 class GradeViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
-	val scores = mutableStateListOf<JSONObject>()
+	val scores = mutableStateListOf<JsonObject>()
 	val sections = mutableStateListOf<SectionData>()
 
 	var trainType: String? by mutableStateOf(null)
@@ -28,8 +33,8 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 	var yearName: String by mutableStateOf("")
 	var termIndex: Int by mutableIntStateOf(0)
 
-	val trainTypes = mutableStateListOf<JSONObject>()
-	val years = mutableStateListOf<JSONObject>()
+	val trainTypes = mutableStateListOf<JsonObject>()
+	val years = mutableStateListOf<JsonObject>()
 	val terms = application.resources.getStringArray(R.array.terms)
 
 	private var isFetchingGrade = false
@@ -61,9 +66,7 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 
 		fun setGrade() {
 			if (position in scores.indices) {
-				val updated = JSONObject.from(scores[position])
-				updated["originalScore"] = "$grade"
-				scores[position] = updated
+				scores[position] = scores[position].withPut("originalScore", "$grade")
 			}
 			model.contextUtil.toast("$grade")
 			grade = -1
@@ -81,51 +84,51 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 				when (code) {
 					1 -> {
 						scores.clear()
-						response.getJSONArray("data").forEach { scores.add(it as JSONObject) }
+						response.getJsonArray("data")?.forEach { (it as? JsonObject)?.let { obj -> scores.add(obj) } }
 					}
 
 					2 -> {
-						val pull = response.getJSONObject("data")
-						val type = pull.getJSONArray("selectTrainType")
+						val pull = response.getJsonObject("data") ?: return@collect
+						val type = pull.getJsonArray("selectTrainType")
 						trainTypes.clear()
-						type.forEach { trainTypes.add(it as JSONObject) }
+						type?.forEach { (it as? JsonObject)?.let { obj -> trainTypes.add(obj) } }
 
 						if (trainTypes.isNotEmpty()) {
-							trainTypeName = trainTypes[0].getString("dataName")
+							trainTypeName = trainTypes[0].getString("dataName").orEmpty()
 							trainType = trainTypes[0].getString("dataNumber")
 						}
 
 						years.clear()
-						val selectYearPull = pull.getJSONArray("selectYearPull")
+						val selectYearPull = pull.getJsonArray("selectYearPull")
 						if (selectYearPull != null) {
-							selectYearPull.forEach { years.add(it as JSONObject) }
+							selectYearPull.forEach { (it as? JsonObject)?.let { obj -> years.add(obj) } }
 						}
 						fetchNow()
 					}
 
 					3 -> {
-						val pull = response.getJSONObject("data")
+						val pull = response.getJsonObject("data") ?: return@collect
 						year = pull.getString("acadYear")
-						yearName = pull.getString("acadYear")
-						termIndex = pull.getInteger("acadSemester")
+						yearName = pull.getString("acadYear").orEmpty()
+						termIndex = pull.getInteger("acadSemester") ?: 0
 						fetchScore()
 					}
 
 					4 -> {
-						val pull = response.getJSONObject("data")
+						val pull = response.getJsonObject("data") ?: return@collect
 						val compulsorySelectTotal =
-							pull.getJSONArray("compulsorySelectTotal").getJSONObject(0)
-						val totalRank = compulsorySelectTotal.getString("rank")
-						val totalPoint = compulsorySelectTotal.getString("vegPoint")
-						val totalCredit = compulsorySelectTotal.getString("totalCredit")
+							pull.getJsonArray("compulsorySelectTotal")?.getJsonObject(0)
+						val totalRank = compulsorySelectTotal?.getString("rank").orEmpty()
+						val totalPoint = compulsorySelectTotal?.getString("vegPoint").orEmpty()
+						val totalCredit = compulsorySelectTotal?.getString("totalCredit").orEmpty()
 						var rank = ""
 						var point = ""
-						val compulsorySelectList = pull.getJSONArray("compulsorySelectList")
-						if (compulsorySelectList.isNotEmpty()) {
-							rank = compulsorySelectList.getJSONObject(0).getString("rank")
-							point = compulsorySelectList.getJSONObject(0).getString("vegPoint")
+						val compulsorySelectList = pull.getJsonArray("compulsorySelectList")
+						if (!compulsorySelectList.isNullOrEmpty()) {
+							rank = compulsorySelectList.getJsonObject(0)?.getString("rank").orEmpty()
+							point = compulsorySelectList.getJsonObject(0)?.getString("vegPoint").orEmpty()
 						}
-						val total = pull.getString("stuTotal")
+						val total = pull.getString("stuTotal").orEmpty()
 						sections.clear()
 
 						fun createRows(
@@ -154,7 +157,7 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 										R.string.total_point
 									),
 									listOf(
-										"$totalRank/$total=${totalRank.toFloat() / total.toFloat()}",
+										"$totalRank/$total=${(totalRank.toFloatOrNull() ?: 0f) / (total.toFloatOrNull() ?: 1f)}",
 										totalCredit,
 										totalPoint
 									)
@@ -167,7 +170,7 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 								rows = createRows(
 									intArrayOf(R.string.current_rank, R.string.current_point),
 									listOf(
-										"$rank/$total${if (rank.isNotEmpty()) "(=${rank.toFloat() / total.toFloat()})" else ""}",
+										"$rank/$total${if (rank.isNotEmpty()) "(=${(rank.toFloatOrNull() ?: 0f) / (total.toFloatOrNull() ?: 1f)})" else ""}",
 										point
 									)
 								)
@@ -178,7 +181,7 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 								title = application.getString(R.string.credit),
 								rows = extractValue(
 									application,
-									pull.getJSONObject("stuCredit"),
+									pull.getJsonObject("stuCredit") ?: JsonObject(emptyMap()),
 									intArrayOf(
 										R.string.term_credit,
 										R.string.public_compulsory_credit,
@@ -201,8 +204,8 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 					}
 
 					5 -> {
-						if (response.containsKey("data") && response.getJSONObject("data")
-								.getInteger("total") != 0
+						if (response.containsKey("data") && response.getJsonObject("data")
+								?.getInteger("total") != 0
 						) gradeManager.setGrade()
 						else gradeManager.getGrade()
 					}
@@ -265,7 +268,7 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 			val gradeMap = mapOf('A' to 100, 'B' to 90, 'C' to 80, 'D' to 70, 'F' to 60)
 			val minGrade =
 				gradeMap.getOrDefault(level[0], 0).minus((if (level.length == 2) 0 else 6))
-			gradeManager.getGrade(info.getString("scoCourseNumber"), position, minGrade)
+			info.getString("scoCourseNumber")?.let { gradeManager.getGrade(it, position, minGrade) }
 		}
 	}
 

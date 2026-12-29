@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.nav.navigateBack
@@ -47,6 +46,8 @@ import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
 
 /**
  * 学习平台作业：单个 ActivityPager 承载作业列表与设置两页（设置页暂未开发）。
@@ -130,7 +131,7 @@ private fun HomeworkList(
 }
 
 @Composable
-private fun HomeworkCard(event: JSONObject, onOpen: (String) -> Unit) {
+private fun HomeworkCard(event: JsonObject, onOpen: (String) -> Unit) {
 	var showDescription by remember { mutableStateOf(false) }
 	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		Column(

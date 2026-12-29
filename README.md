@@ -1,28 +1,26 @@
-<div style="text-align: center;">
-  <a href="https://github.com/sysu-tang/sysuer">
-    <img src="app/src/main/res/mipmap-xxxhdpi/icon.png" alt="Logo" width="192" height="192">
-  </a>
-  <h1 >Sysuer - 中大人的专属百宝箱</h1>
-  <p>
-    一款为中山大学 (SYSU) 学子打造的非官方校园生活助手。<br>
-    集教务查询、学习平台、校园生活与效率工具于一体。
-    <br />
-    <br />
-    <a href="https://github.com/sysu-tang/sysuer/releases">📥 下载 App</a>
-    ·
-    <a href="https://github.com/sysu-tang/sysuer/issues">🐛 报告 Bug</a>
-    ·
-    <a href="https://sysu-tang.github.io/sysuer-website/">🔗 官网</a>
-    ·
-    <a href="https://github.com/sysu-tang/sysuer/pulls">✨ 提交 PR</a>
-  </p>
-  <p style="text-align: center;">
-    <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android" alt="Platform">
-    <img src="https://img.shields.io/badge/Language-Java%20%7C%20Kotlin-orange?style=flat-square" alt="Language">
-    <img src="https://img.shields.io/github/license/sysu-tang/sysuer?style=flat-square" alt="License">
-    <img src="https://img.shields.io/github/stars/sysu-tang/sysuer?style=flat-square" alt="Stars">
-  </p>
-</div>
+<a href="https://github.com/sysu-tang/sysuer" style="text-align: center;">
+<img src="app/src/main/res/mipmap-xxxhdpi/icon.png" alt="Logo" width="192" height="192">
+</a>
+<h1 style="text-align: center;">Sysuer - 中大人的百宝箱</h1>
+<p style="text-align: center;">
+一款为中山大学 (SYSU) 本科生打造的校园生活助手。<br>
+集教务查询、学习平台、校园生活与效率工具于一体。
+<br />
+<br />
+<a href="https://github.com/sysu-tang/sysuer/releases">📥 下载 App</a>
+·
+<a href="https://github.com/sysu-tang/sysuer/issues">🐛 报告 Bug</a>
+·
+<a href="https://sysu-tang.github.io/sysuer-website/">🔗 官网</a>
+·
+<a href="https://github.com/sysu-tang/sysuer/pulls">✨ 提交 PR</a>
+</p>
+<p style="text-align: center;">
+<img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android" alt="Platform">
+<img src="https://img.shields.io/badge/Language-Java%20%7C%20Kotlin-orange?style=flat-square" alt="Language">
+<img src="https://img.shields.io/github/license/sysu-tang/sysuer?style=flat-square" alt="License">
+<img src="https://img.shields.io/github/stars/sysu-tang/sysuer?style=flat-square" alt="Stars">
+</p>
 
 ---
 
@@ -93,7 +91,7 @@ App 即可满足查询课表、查看考试、查看成绩、待办记录以及�
 * **构建**: Gradle Kotlin DSL
 * **界面**: Material3 Design
 * **网络**: OkHttp
-* **解析**: fastjson2
+* **解析**: kotlinx.serialization / ksoup
 * **架构**: MVVM (部分模块)
 
 ## 💻 开发与构建
@@ -125,7 +123,7 @@ cd sysuer
 
 ## ⚠️ 免责声明
 
-本项目为中山大学学生个人开发，**非中山大学官方应用**。
+本项目为中山大学学生个人开发， **非中山大学官方应用**。
 
 * 应用内所有数据直接来源于学校教务系统，本项目不保存任何用户的账号密码。
 * 请仅供学习交流使用，使用本应用产生的任何后果由用户自行承担。

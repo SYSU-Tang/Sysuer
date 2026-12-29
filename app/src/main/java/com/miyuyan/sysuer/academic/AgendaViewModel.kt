@@ -3,12 +3,17 @@ package com.miyuyan.sysuer.academic
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.PortalModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 /**
  * 日程页状态：[Content] 携带条目，其余为无数据的中间态。
@@ -21,7 +26,7 @@ sealed interface AgendaUiState {
 
 	data object Error : AgendaUiState
 
-	data class Content(val entries: List<JSONObject>) : AgendaUiState
+	data class Content(val entries: List<JsonObject>) : AgendaUiState
 }
 
 class AgendaViewModel(application: Application) : AndroidViewModel(application) {
@@ -33,14 +38,14 @@ class AgendaViewModel(application: Application) : AndroidViewModel(application) 
 		viewModelScope.launch {
 			portalModel.message.collect { [code, response] ->
 				if (code != 0) return@collect
-				val data = response.getJSONArray("data")
-				if (response.getJSONObject("meta").getInteger("statusCode") == 200 &&
+				val data = response.getJsonArray("data")
+				if (response.getJsonObject("meta")?.getInteger("statusCode") == 200 &&
 					data != null
 				) {
 					val entries = data.takeIf { it.isNotEmpty() }
-						?.getJSONObject(0)
-						?.getJSONArray("newUserScheduleDetailList")
-						?.filterIsInstance<JSONObject>()
+						?.getJsonObject(0)
+						?.getJsonArray("newUserScheduleDetailList")
+						?.jsonObjects()
 						.orEmpty()
 					_uiState.value =
 						if (entries.isEmpty()) AgendaUiState.Empty
@@ -52,17 +57,12 @@ class AgendaViewModel(application: Application) : AndroidViewModel(application) 
 
 	fun loadSchedule(day: LocalDate) {
 		_uiState.value = AgendaUiState.Loading
-		val args = JSONObject.of(
-				"startTime",
-				day,
-				"endTime",
-				day,
-				"types",
-				null,
-				"isMine",
-				"1",
-				"teamWorkDeptId",
-				null
+		val args = jsonObjectOf(
+				"startTime" to day,
+				"endTime" to day,
+				"types" to null,
+				"isMine" to "1",
+				"teamWorkDeptId" to null
 		)
 		portalModel.enqueue(
 				"newClient/api/schedule/newSchedule/getScheduleByTimeZone", "$args", 0

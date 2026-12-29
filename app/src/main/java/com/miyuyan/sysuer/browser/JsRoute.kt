@@ -39,7 +39,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONArray
 import com.miyuyan.preference.EditPreference
 import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.preference.MenuPreference
@@ -66,6 +65,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.toJsonArray
 
 /** 匹配/排除规则的编辑状态；index 为 -1 时表示新增 */
 private data class PatternEdit(val isMatch: Boolean, val index: Int, val draft: String)
@@ -513,7 +514,7 @@ fun JsDetailRoute(
 											val patterns =
 												detail.matches.map { "$it" }.toMutableList()
 											patterns.removeAt(index)
-											update(detail.copy(matches = JSONArray(patterns)))
+											update(detail.copy(matches = patterns.toJsonArray()))
 										}) {
 											Icon(Icons.Rounded.Close, contentDescription = null)
 										}
@@ -543,7 +544,7 @@ fun JsDetailRoute(
 											val patterns =
 												detail.excludes.map { "$it" }.toMutableList()
 											patterns.removeAt(index)
-											update(detail.copy(excludes = JSONArray(patterns)))
+											update(detail.copy(excludes = patterns.toJsonArray()))
 										}) {
 											Icon(Icons.Rounded.Close, contentDescription = null)
 										}
@@ -647,8 +648,8 @@ fun JsDetailRoute(
 					} else current.add(draft)
 					detail?.let {
 						update(
-							if (edit.isMatch) it.copy(matches = JSONArray(current))
-							else it.copy(excludes = JSONArray(current))
+							if (edit.isMatch) it.copy(matches = current.toJsonArray())
+							else it.copy(excludes = current.toJsonArray())
 						)
 					}
 				}

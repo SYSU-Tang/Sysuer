@@ -48,7 +48,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.alibaba.fastjson2.JSONObject
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownTable
@@ -61,6 +60,8 @@ import com.miyuyan.sysuer.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun CourseSelectionPreviewScreen(
@@ -98,14 +99,14 @@ fun CourseSelectionPreviewScreen(
             horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin)),
             verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
         ) {
-            items(courses, key = { it.getString("teachingClassId") }) { item ->
+            items(courses, key = { it.getString("teachingClassId") ?: it.hashCode() }) { item ->
                 CourseCard(
                     item = item,
                     onClick = {
                         onNavigateToDetail(
-                            item.getString("teachingClassId"),
-                            item.getString("courseNum"),
-                            item.getString("teachingClassNum"),
+                            item.getString("teachingClassId").orEmpty(),
+                            item.getString("courseNum").orEmpty(),
+                            item.getString("teachingClassNum").orEmpty(),
                         )
                     },
                     onCollect = { viewModel.likePreview(item.getString("teachingClassId")) },
@@ -130,7 +131,7 @@ fun CourseSelectionPreviewScreen(
 
 @Composable
 private fun CourseCard(
-    item: JSONObject,
+    item: JsonObject,
     onClick: () -> Unit,
     onCollect: () -> Unit,
 ) {

@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil
 import com.miyuyan.sysuer.api.LoadGuard
@@ -26,12 +25,19 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.hasNonNull
+import com.miyuyan.sysuer.api.jsonObjects
 
 @OptIn(FlowPreview::class)
 class CourseCompletionViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
-	private val _creditHours = MutableStateFlow<List<JSONObject>>(emptyList())
-	val creditHours: StateFlow<List<JSONObject>> = _creditHours.asStateFlow()
+	private val _creditHours = MutableStateFlow<List<JsonObject>>(emptyList())
+	val creditHours: StateFlow<List<JsonObject>> = _creditHours.asStateFlow()
 	private val _courseName = MutableStateFlow("")
 	val courseName: StateFlow<String> = _courseName.asStateFlow()
 	private val creditGuard = LoadGuard<Unit>()
@@ -58,26 +64,26 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 	init {
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
-				if (response.getInteger("code") == 200 && response.get("data") != null) {
+				if (response.getInteger("code") == 200 && response.hasNonNull("data")) {
 					when (code) {
 						0 -> {
 							creditGuard.markLoaded(Unit)
 							_creditUiState.value =
-								if (response.getJSONArray("data").isEmpty()) UiState.Empty else {
-									_creditHours.value = response.getJSONArray("data")
-										.filterIsInstance<JSONObject>()
+								if (response.getJsonArray("data").isNullOrEmpty()) UiState.Empty else {
+									_creditHours.value = response.getJsonArray("data")
+										?.jsonObjects().orEmpty()
 									UiState.Content
 								}
 						}
 
 						1 -> {
 							courseQueryGuard.markLoaded(activeCourseQuery)
-							val data = response.getJSONObject("data")
-							if (total == -1) total = data.getInteger("total")
+							val data = response.getJsonObject("data")
+							if (total == -1) total = data?.getInteger("total") ?: -1
 							if (total == 0) _courseUiState.value = UiState.Empty
 							else {
 								_courseUiState.value = UiState.Content
-								data.getJSONArray("rows").filterIsInstance<JSONObject>()
+								data?.getJsonArray("rows")?.jsonObjects().orEmpty()
 									.forEach { item ->
 										_courseList.add(
 												SectionData(
@@ -90,7 +96,7 @@ class CourseCompletionViewModel(application: Application) : AndroidViewModel(app
 																				CourseDetail(
 																						courseNum = item.getString(
 																								"courseNumber"
-																						)
+																						).orEmpty()
 																				)
 																		)
 																	}

@@ -45,7 +45,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.trim
 import com.miyuyan.sysuer.nav.Browser
@@ -56,6 +55,10 @@ import com.miyuyan.sysuer.view.StatePage
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 /**
  * 资讯门户：单个 ActivityPager 承载资讯、公众号、通知、今日中大四个栏目。顶栏为搜索框，
@@ -170,13 +173,13 @@ private fun SuggestionList(suggestions: List<String>, onSuggestionClick: (String
 
 @Composable
 private fun NewsGrid(
-	list: List<JSONObject>,
+	list: List<JsonObject>,
 	cookie: String,
 	authorization: String,
 	onLoadMore: () -> Unit,
 	sharedTransitionScope: SharedTransitionScope? = null,
 	animatedVisibilityScope: AnimatedVisibilityScope? = null,
-	onItemClick: (JSONObject) -> Unit,
+	onItemClick: (JsonObject) -> Unit,
 ) {
 	val state = rememberLazyStaggeredGridState()
 	val reachBottom by remember {
@@ -219,14 +222,14 @@ private fun NewsGrid(
 @Composable
 private fun NewsItem(
 	modifier: Modifier = Modifier,
-	item: JSONObject,
+	item: JsonObject,
 	cookie: String,
 	authorization: String,
 	onClick: () -> Unit
 ) {
-	val image = item.getJSONArray("coversPicList")?.let {
-		if (it.isNotEmpty() && !it.getJSONObject(0).isNullOrEmpty()) {
-			it.getJSONObject(0).getString("outLink")
+	val image = item.getJsonArray("coversPicList")?.let {
+		if (it.isNotEmpty() && !it.getJsonObject(0).isNullOrEmpty()) {
+			it.getJsonObject(0)?.getString("outLink")
 		} else ""
 	} ?: ""
 	val context = LocalContext.current
@@ -260,7 +263,7 @@ private fun NewsItem(
 				)
 				Text(
 						text = "#${
-							item.getJSONObject("source")?.getString("seedName").orEmpty()
+							item.getJsonObject("source")?.getString("seedName").orEmpty()
 						} #${item.getString("createTime", "")}",
 						style = MaterialTheme.typography.bodySmall,
 				)

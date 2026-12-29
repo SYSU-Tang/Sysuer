@@ -83,7 +83,6 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.toJSONString
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
@@ -94,6 +93,7 @@ import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil
 import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.nav.Browser
+import com.miyuyan.sysuer.api.SysuerJson
 import kotlinx.coroutines.launch
 import kotlin.reflect.full.primaryConstructor
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
@@ -420,7 +420,7 @@ private fun ServiceActionDialog(
 					isServiceCollected = !isServiceCollected
 					coroutineScope.launch {
 						if (isServiceCollected) {
-							serviceViewModel.addService(itemId, item.toJSONString())
+							serviceViewModel.addService(itemId, SysuerJson.encodeToString(item))
 							config.toast(R.string.collect_success)
 						} else {
 							serviceViewModel.deleteService(itemId)
@@ -436,7 +436,7 @@ private fun ServiceActionDialog(
 					isShortcutCollected = !isShortcutCollected
 					coroutineScope.launch {
 						if (isShortcutCollected) {
-							serviceViewModel.addDashboardShortcut(itemId, item.toJSONString(), null)
+							serviceViewModel.addDashboardShortcut(itemId, SysuerJson.encodeToString(item), null)
 								.join()
 							config.toast(R.string.add_shortcut_success)
 						} else {

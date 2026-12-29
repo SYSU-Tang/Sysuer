@@ -4,8 +4,6 @@ import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.DateTimeManager
@@ -18,6 +16,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
+import com.miyuyan.sysuer.api.toJsonArray
 
 /**
  * 自习室/研讨室查询：校区-教学楼两级联动筛选，按日期与节次范围分页查询空闲教室
@@ -41,7 +49,7 @@ class ClassroomQueryViewModel(application: Application) : AndroidViewModel(appli
 	val dateMillis = _dateMillis.asStateFlow()
 
 	/** 查询结果 */
-	val rooms = mutableStateListOf<JSONObject>()
+	val rooms = mutableStateListOf<JsonObject>()
 
 	private val _uiState = model.getUiState(RESULT_REQUEST)
 	val uiState: StateFlow<UiState> = _uiState.asStateFlow()
@@ -71,26 +79,26 @@ class ClassroomQueryViewModel(application: Application) : AndroidViewModel(appli
 				}
 				when (code) {
 					CAMPUS_REQUEST -> {
-						val data = response.getJSONArray("data") ?: return@collect
+						val data = response.getJsonArray("data") ?: return@collect
 						val (names, values) = extractValue(data, "campusName", "id")
 						_campusNames.value = names
 						_campusValues.value = values
 					}
 
 					BUILDING_REQUEST -> {
-						val data = response.getJSONArray("data") ?: return@collect
+						val data = response.getJsonArray("data") ?: return@collect
 						val (names, values) = extractValue(data, "dataName", "id")
 						_buildingNames.value = names
 						_buildingValues.value = values
 					}
 
 					RESULT_REQUEST -> {
-						val body = response.getJSONObject("data") ?: return@collect
+						val body = response.getJsonObject("data") ?: return@collect
 						if (page == 1) {
 							total = body.getIntValue("total", -1)
 							rooms.clear()
 						}
-						body.getJSONArray("rows").filterIsInstance<JSONObject>().forEach {
+						body.getJsonArray("rows")?.jsonObjects()?.forEach {
 							rooms.add(it)
 						}
 						_uiState.value =
@@ -115,7 +123,7 @@ class ClassroomQueryViewModel(application: Application) : AndroidViewModel(appli
 		}
 		model.enqueue(
 				"jwxt/schedule/agg/selfStudyClassRoom/buildingConditionPull",
-				JSONObject.of("campusIdList", JSONArray(campusSelection)).toJSONString(),
+				jsonObjectOf("campusIdList" to campusSelection.toJsonArray()).toString(),
 				BUILDING_REQUEST,
 		)
 	}
@@ -145,17 +153,17 @@ class ClassroomQueryViewModel(application: Application) : AndroidViewModel(appli
 		if (_uiState.value == UiState.Loading || _uiState.value == UiState.LoadMore) return
 		if (total >= 0 && rooms.size >= total) return
 		_uiState.value = if (page == 0) UiState.Loading else UiState.LoadMore
-		val param = JSONObject.of(
-				"dateStr", DateTimeManager.toDateString(_dateMillis.value),
-				"teachingBuildIDs", JSONArray(buildingSelection),
-				"startClassTimes", sections.start.toInt(),
-				"endClassTimes", sections.endInclusive.toInt(),
-				"classRoomTagList", JSONArray(typeSelection),
+		val param = jsonObjectOf(
+				"dateStr" to DateTimeManager.toDateString(_dateMillis.value),
+				"teachingBuildIDs" to buildingSelection.toJsonArray(),
+				"startClassTimes" to sections.start.toInt(),
+				"endClassTimes" to sections.endInclusive.toInt(),
+				"classRoomTagList" to typeSelection.toJsonArray(),
 		)
 		model.enqueue(
 				"jwxt/schedule/agg/selfStudyClassRoom/pageListStudyClassroom",
-				JSONObject.of("pageNo", ++page, "pageSize", PAGE_SIZE, "param", param)
-					.toJSONString(),
+				jsonObjectOf("pageNo" to ++page,  "pageSize" to PAGE_SIZE,  "param" to param)
+					.toString(),
 				RESULT_REQUEST,
 		)
 	}

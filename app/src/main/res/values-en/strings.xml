@@ -553,6 +553,7 @@
     <string name="course_outline">Course Outline</string>
     <string name="refresh">Refresh</string>
     <string name="open_in_browser">Open in Browser</string>
+    <string name="open_external_link_prompt">Open external link (%1$s)?</string>
     <string name="exit">Exit</string>
     <string name="route_detail">Route Detail</string>
     <string name="workday">Weekday</string>

@@ -7,13 +7,16 @@ import android.content.Intent
 import androidx.datastore.preferences.core.edit
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.alibaba.fastjson2.JSONArray
 import com.miyuyan.sysuer.api.DataStoreManager
 import com.miyuyan.sysuer.model.JwxtModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withTimeout
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonArrayOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getJsonObject
 
 /**
  * 桌面小组件数据更新：经 WebVPN 拉取学期、当前周次与今日课表写入 DataStore 后广播刷新。
@@ -29,7 +32,7 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) :
 			val networkData = withTimeout(WORK_TIMEOUT_MILLIS.milliseconds) { fetch(model) }
 				?: return Result.retry()
 			DataStoreManager.getInstance(applicationContext).edit { prefs ->
-				prefs[DataStoreManager.TODAY_CLASS] = networkData.toJSONString()
+				prefs[DataStoreManager.TODAY_CLASS] = networkData.toString()
 			}
 			val widgetName = inputData.getString("component")
 			val widgetNames: Array<String?>? = inputData.getNullableStringArray("components")
@@ -45,9 +48,9 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) :
 		}
 	}
 
-	private suspend fun fetch(model: JwxtModel): JSONArray? = coroutineScope {
+	private suspend fun fetch(model: JwxtModel): JsonArray? = coroutineScope {
 		val termResponse = model.executeAndWait("jwxt/base-info/acadyearterm/showNewAcadlist", code = 0)
-		val term = termResponse.getJSONObject("data")?.getString("acadYearSemester")
+		val term = termResponse.getJsonObject("data")?.getString("acadYearSemester")
 		val week = async {
 			model.executeAndWait(
 					"jwxt/timetable-search/classTableInfo/getDateWeekly?academicYear=$term",
@@ -62,7 +65,7 @@ class WidgetUpdateWorker(context: Context, workerParams: WorkerParameters) :
 		}
 		val weekResponse = week.await()
 		val coursesResponse = courses.await()
-		JSONArray.of(termResponse, weekResponse, coursesResponse)
+		jsonArrayOf(termResponse, weekResponse, coursesResponse)
 	}
 
 	@Throws(ClassNotFoundException::class)

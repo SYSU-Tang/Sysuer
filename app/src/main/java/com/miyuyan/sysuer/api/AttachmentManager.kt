@@ -15,8 +15,6 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import java.io.File
 import java.io.IOException
@@ -24,6 +22,8 @@ import java.io.InputStream
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
 
 /**
  * 待办附件管理:实体文件统一存放在应用私有目录 `filesDir/todo_attachments/`,
@@ -59,7 +59,7 @@ object AttachmentManager {
 	 *
 	 * @return 元数据 JSON;拷贝失败返回 null
 	 */
-	fun saveFromUri(context: Context, uri: Uri): JSONObject? {
+	fun saveFromUri(context: Context, uri: Uri): JsonObject? {
 		val resolver = context.contentResolver
 		var fileName: String? = null
 		var fileSize: Long = -1
@@ -102,7 +102,7 @@ object AttachmentManager {
 		displayName: String?,
 		mime: String?,
 		knownSize: Long,
-	): JSONObject? {
+	): JsonObject? {
 		val id = UUID.randomUUID().toString()
 		val dir = attachmentDir(context)
 		val extension = displayName?.substringAfterLast('.', "")?.takeIf {
@@ -155,7 +155,7 @@ object AttachmentManager {
 	}
 
 	/** 拍照成功后把占位文件转成附件元数据;失败/取消时清理占位文件 */
-	fun commitCameraFile(context: Context, file: File): JSONObject? {
+	fun commitCameraFile(context: Context, file: File): JsonObject? {
 		if (!(file.isFile && file.length() > 0L)) {
 			file.delete()
 			return null
@@ -184,20 +184,18 @@ object AttachmentManager {
 		mime: String?,
 		size: Long,
 		duration: Long?,
-	): JSONObject {
-		val entry = JSONObject.of(
-				"id", id,
-				"type", classifyType(displayName, mime, duration),
-				"name", displayName,
-				"mime", mime ?: "application/octet-stream",
-				"size", size,
-				"path", file.relativeTo(context.filesDir).invariantSeparatorsPath,
-		)
-		duration?.takeIf { it > 0 }?.let { entry["duration"] = it }
-		entry["addedAt"] = LocalDateTime.now()
-			.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
-		return entry
-	}
+	): JsonObject = jsonObjectOf(
+		"id" to id,
+		"type" to classifyType(displayName, mime, duration),
+		"name" to displayName,
+		"mime" to (mime ?: "application/octet-stream"),
+		"size" to size,
+		"path" to file.relativeTo(context.filesDir).invariantSeparatorsPath,
+		*listOfNotNull(
+			duration?.takeIf { it > 0 }?.let { "duration" to it },
+			"addedAt" to LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+		).toTypedArray(),
+	)
 
 	private fun classifyType(name: String, mime: String?, duration: Long?): String {
 		if ((duration ?: 0L) > 0) return "audio"
@@ -274,7 +272,7 @@ object AttachmentManager {
 	}
 
 	/** 停止录音并生成附件元数据;录音过短(如 0 字节)时清理并返回 null */
-	fun stopRecording(context: Context, recorder: MediaRecorder, file: File): JSONObject? {
+	fun stopRecording(context: Context, recorder: MediaRecorder, file: File): JsonObject? {
 		return try {
 			recorder.stop()
 			if (!file.isFile || file.length() == 0L) {
@@ -328,7 +326,7 @@ object AttachmentManager {
 	// ------------------------------------------------------------------
 
 	/** 删除附件条目对应的物理文件 */
-	fun deleteAttachment(context: Context, attachment: JSONObject) {
+	fun deleteAttachment(context: Context, attachment: JsonObject) {
 		val path = attachment.getString("path", "")
 		if (path.isNotEmpty()) {
 			val file = resolveFile(context, path)
@@ -337,15 +335,15 @@ object AttachmentManager {
 	}
 
 	/** 删除一组附件的全部物理文件(删除待办时级联清理) */
-	fun deleteAttachments(context: Context, attachments: JSONArray) {
+	fun deleteAttachments(context: Context, attachments: JsonArray) {
 		attachments.forEach { entry ->
-			(entry as? JSONObject)?.let { deleteAttachment(context, it) }
+			(entry as? JsonObject)?.let { deleteAttachment(context, it) }
 		}
 	}
 
 	/** 复制待办时深拷贝附件:每个文件复制为新 uuid,原附件文件不动 */
-	fun duplicateAttachments(context: Context, attachments: Iterable<JSONObject>): MutableList<JSONObject> {
-		val result = mutableListOf<JSONObject>()
+	fun duplicateAttachments(context: Context, attachments: Iterable<JsonObject>): MutableList<JsonObject> {
+		val result = mutableListOf<JsonObject>()
 		val dir = attachmentDir(context)
 		attachments.forEach { source ->
 			val sourceFile = resolveFile(context, source.getString("path", ""))
@@ -355,9 +353,9 @@ object AttachmentManager {
 			val target = File(dir, newName)
 			try {
 				sourceFile.copyTo(target, overwrite = false)
-				val copy = JSONObject.parseObject(source.toJSONString())
-				copy["id"] = newId
-				copy["path"] = target.relativeTo(context.filesDir).invariantSeparatorsPath
+				val copy = source
+					.withPut("id", newId)
+					.withPut("path", target.relativeTo(context.filesDir).invariantSeparatorsPath)
 				result.add(copy)
 			} catch (_: Exception) {
 				target.delete()
@@ -367,7 +365,7 @@ object AttachmentManager {
 	}
 
 	/** 用外部应用打开附件(FileProvider + ACTION_VIEW),图片/音频/文件通用 */
-	fun openWithViewer(context: Context, attachment: JSONObject) {
+	fun openWithViewer(context: Context, attachment: JsonObject) {
 		val file = resolveFile(context, attachment.getString("path", ""))
 		if (!file.isFile) return
 		val intent = Intent(Intent.ACTION_VIEW)
@@ -384,7 +382,7 @@ object AttachmentManager {
 	}
 	
 	/** 「打开为」:总是弹出应用选择器(ACTION_VIEW + chooser) */
-	fun openAttachmentAs(context: Context, attachment: JSONObject) {
+	fun openAttachmentAs(context: Context, attachment: JsonObject) {
 		val file = resolveFile(context, attachment.getString("path", ""))
 		if (!file.isFile) return
 		openFileAs(context, file, mimeOf(attachment, file))
@@ -406,7 +404,7 @@ object AttachmentManager {
 	}
 	
 	/** 分享附件:ACTION_SEND + FileProvider Uri */
-	fun shareAttachment(context: Context, attachment: JSONObject) {
+	fun shareAttachment(context: Context, attachment: JsonObject) {
 		val file = resolveFile(context, attachment.getString("path", ""))
 		if (!file.isFile) return
 		shareFile(context, file, mimeOf(attachment, file))
@@ -431,7 +429,7 @@ object AttachmentManager {
 	 *
 	 * @return 是否保存成功。低于 Q 的设备返回 false,由调用方回退到 SAF 另存为。
 	 */
-	fun saveImageToGallery(context: Context, attachment: JSONObject): Boolean {
+	fun saveImageToGallery(context: Context, attachment: JsonObject): Boolean {
 		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
 		val file = resolveFile(context, attachment.getString("path", ""))
 		if (!file.isFile) return false
@@ -472,7 +470,7 @@ object AttachmentManager {
 	}
 	
 	/** SAF 另存为:把私有文件写入用户选定的目标 Uri */
-	fun copyToUri(context: Context, attachment: JSONObject, target: Uri): Boolean {
+	fun copyToUri(context: Context, attachment: JsonObject, target: Uri): Boolean {
 		val file = resolveFile(context, attachment.getString("path", ""))
 		return file.isFile && try {
 			context.contentResolver.openOutputStream(target)?.use { output ->
@@ -486,7 +484,7 @@ object AttachmentManager {
 	private fun fileProviderUri(context: Context, file: File): Uri =
 		FileProvider.getUriForFile(context, context.packageName + AUTHORITY_SUFFIX, file)
 	
-	private fun mimeOf(attachment: JSONObject, file: File): String =
+	private fun mimeOf(attachment: JsonObject, file: File): String =
 		attachment.getString("mime", "")
 			?.takeIf { it.isNotEmpty() && it != "application/octet-stream" }
 			?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())

@@ -3,6 +3,7 @@ package com.miyuyan.sysuer.preference
 import android.content.Context
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -13,7 +14,6 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.preference.PreferenceDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +56,7 @@ class PreferenceStore private constructor(
 	)
 
 	@Volatile
-	private var snapshot: Preferences = runBlocking { dataStore.data.first() }
+	private var snapshot: Preferences = runBlocking(Dispatchers.IO) { dataStore.data.first() }
 
 	private val _data = MutableStateFlow(snapshot)
 
@@ -166,8 +166,12 @@ class PreferenceStore private constructor(
 			context: Context,
 			name: String,
 			migrations: () -> List<DataMigration<Preferences>> = { emptyList() },
-		): PreferenceStore = stores.computeIfAbsent(name) {
-			PreferenceStore(context.applicationContext, name, migrations())
+		): PreferenceStore = stores[name] ?: synchronized(stores) {
+			stores[name] ?: PreferenceStore(
+				context.applicationContext,
+				name,
+				migrations(),
+			).also { stores[name] = it }
 		}
 	}
 }

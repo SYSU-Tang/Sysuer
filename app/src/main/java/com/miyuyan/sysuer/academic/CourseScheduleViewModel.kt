@@ -4,7 +4,6 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DownloadManager
 import com.miyuyan.sysuer.model.JwxtModel
@@ -20,6 +19,12 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 /** 一门自定义课程：名称、地点与若干时间段 */
 data class CourseData(
@@ -75,7 +80,7 @@ class CourseScheduleViewModel(application: Application) : AndroidViewModel(appli
 	val realTimeTerm = MutableStateFlow("")
 	val realTimeWeekIndex = MutableStateFlow(-1)
 
-	private var selectedCourses: List<JSONObject> = emptyList()
+	private var selectedCourses: List<JsonObject> = emptyList()
 	private var pendingCourseName: String? = null
 
 	private val _uiState = model.getUiState(SCHEDULE)
@@ -104,15 +109,15 @@ class CourseScheduleViewModel(application: Application) : AndroidViewModel(appli
 		term()
 	}
 
-	private fun handleSchedule(response: JSONObject) {
+	private fun handleSchedule(response: JsonObject) {
 		val list = mutableListOf<CourseCard>()
-		response.getJSONArray("data").forEach { e: Any? ->
-			val data = e as JSONObject
+		response.getJsonArray("data")?.forEach { e ->
+			val data = e as? JsonObject ?: return@forEach
 			val day = data.getString("week")?.toIntOrNull() ?: return@forEach
 			val startClassTimes = data.getInteger("startClassTimes") ?: return@forEach
 			val endClassTimes = data.getInteger("endClassTimes") ?: return@forEach
-			data.getJSONArray("teachingInfoList").forEach { detail: Any? ->
-				val info = detail as JSONObject
+			data.getJsonArray("teachingInfoList")?.forEach { detail ->
+				val info = detail as? JsonObject ?: return@forEach
 				list.add(
 						CourseCard(
 								name = info.getString("courseName") ?: "",
@@ -134,8 +139,8 @@ class CourseScheduleViewModel(application: Application) : AndroidViewModel(appli
 		_uiState.value = if (list.isEmpty()) UiState.Empty else UiState.Content
 	}
 
-	private fun handleNewTerm(response: JSONObject) {
-		val term = response.getJSONObject("data").getString("acadYearSemester")
+	private fun handleNewTerm(response: JsonObject) {
+		val term = response.getJsonObject("data")?.getString("acadYearSemester") ?: return
 		currentTerm.value = term
 		realTimeTerm.value = term
 		availableTerms()
@@ -143,29 +148,29 @@ class CourseScheduleViewModel(application: Application) : AndroidViewModel(appli
 		getCourseSchedule(term, week.value)
 	}
 
-	private fun handleWeekRange(response: JSONObject) {
-		val start = response.getJSONObject("data")?.getString("startTime") ?: return
+	private fun handleWeekRange(response: JsonObject) {
+		val start = response.getJsonObject("data")?.getString("startTime") ?: return
 		weekStartDate.value = LocalDate.parse(start, DateTimeFormatter.ofPattern("yyyy-MM-dd"))
 	}
 
-	private fun handleTermList(response: JSONObject) {
-		terms.value = response.getJSONArray("data")
-			.map { (it as JSONObject).getString("acadYearSemester") }
+	private fun handleTermList(response: JsonObject) {
+		terms.value = response.getJsonArray("data")
+			?.mapNotNull { (it as? JsonObject)?.getString("acadYearSemester") }.orEmpty()
 	}
 
-	private fun handleWeekList(response: JSONObject) {
-		val data = response.getJSONObject("data")
-		data.getString("nowWeekly")?.toIntOrNull()?.let { week.value = it }
-		weeks.value = data.getJSONArray("weeklyList")
-			.map { (it as JSONObject).getInteger("weekly") }
+	private fun handleWeekList(response: JsonObject) {
+		val data = response.getJsonObject("data")
+		data?.getString("nowWeekly")?.toIntOrNull()?.let { week.value = it }
+		weeks.value = data?.getJsonArray("weeklyList")
+			?.mapNotNull { (it as? JsonObject)?.getInteger("weekly") }.orEmpty()
 		weekIndex.value = weeks.value.indexOf(week.value)
 		realTimeWeekIndex.value = weekIndex.value
 		getCourseSchedule(currentTerm.value, week.value)
 	}
 
-	private fun handleSelectedCourses(response: JSONObject) {
-		val rows = response.getJSONObject("data").getJSONArray("rows")
-		if (rows != null) selectedCourses = rows.filterIsInstance<JSONObject>()
+	private fun handleSelectedCourses(response: JsonObject) {
+		val rows = response.getJsonObject("data")?.getJsonArray("rows")
+		if (rows != null) selectedCourses = rows.jsonObjects()
 		val courseName = pendingCourseName
 		val matched = selectedCourses.firstOrNull { it.getString("courseName") == courseName }
 		if (matched != null) {

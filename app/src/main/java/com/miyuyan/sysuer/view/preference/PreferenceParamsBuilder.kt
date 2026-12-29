@@ -2,36 +2,45 @@ package com.miyuyan.sysuer.view.preference
 
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
-import com.alibaba.fastjson2.JSONObject
+import com.miyuyan.sysuer.api.toJsonElement
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import rikka.material.preference.MaterialSwitchPreference
 import rikka.preference.SimpleMenuPreference
 
 class PreferenceParamsBuilder(private val fragment: PreferenceFragmentCompat) {
-	private val params: JSONObject = JSONObject()
+	private val params = linkedMapOf<String, JsonElement>()
+
+	private fun putIfKeyNotNull(key: String?, value: Any?) {
+		if (key != null) {
+			params[key] = value.toJsonElement()
+		}
+	}
+
 	fun insertMenuValue(preferenceKey: String, paramsKey: String?): PreferenceParamsBuilder {
 		fragment.findPreference<SimpleMenuPreference?>(preferenceKey)?.let {
-			params[paramsKey] = it.value
+			putIfKeyNotNull(paramsKey, it.value)
 		}
 		return this
 	}
 
 	fun insertEditValue(preferenceKey: String, paramsKey: String?): PreferenceParamsBuilder {
 		fragment.findPreference<EditPreference?>(preferenceKey)?.let {
-			params[paramsKey] = it.value
+			putIfKeyNotNull(paramsKey, it.value)
 		}
 		return this
 	}
 
 	fun insertSliderValue(preferenceKey: String, paramsKey: String?): PreferenceParamsBuilder {
 		fragment.findPreference<SliderPreference?>(preferenceKey)?.takeIf { it.value != 0 }?.let {
-			params[paramsKey] = it.value
+			putIfKeyNotNull(paramsKey, it.value)
 		}
 		return this
 	}
 
 	fun insertFilterValue(preferenceKey: String, paramsKey: String?): PreferenceParamsBuilder {
 		fragment.findPreference<FilterPreference?>(preferenceKey)?.let {
-			params[paramsKey] = it.value
+			putIfKeyNotNull(paramsKey, it.value)
 		}
 		return this
 	}
@@ -40,14 +49,14 @@ class PreferenceParamsBuilder(private val fragment: PreferenceFragmentCompat) {
 		preferenceKey: String, paramsKey: String?, ifChecked: T?, ifNotChecked: T?
 	): PreferenceParamsBuilder {
 		fragment.findPreference<MaterialSwitchPreference?>(preferenceKey)?.let {
-			params[paramsKey] = if (it.isChecked) ifChecked else ifNotChecked
+			putIfKeyNotNull(paramsKey, if (it.isChecked) ifChecked else ifNotChecked)
 		}
 		return this
 	}
 
 	fun insertSwitchValue(preferenceKey: String, paramsKey: String?): PreferenceParamsBuilder {
 		fragment.findPreference<MaterialSwitchPreference?>(preferenceKey)?.let {
-			params[paramsKey] = it.isChecked
+			putIfKeyNotNull(paramsKey, it.isChecked)
 		}
 		return this
 	}
@@ -56,24 +65,23 @@ class PreferenceParamsBuilder(private val fragment: PreferenceFragmentCompat) {
 		preferenceKey: String, paramsKey: String?, defaultValue: Any? = null
 	): PreferenceParamsBuilder {
 		fragment.findPreference<Preference?>(preferenceKey)?.let {
-			when (it) {
-				is EditPreference -> params[paramsKey] = it.value
-				is SliderPreference -> params[paramsKey] = it.value
-				is FilterPreference -> params[paramsKey] = it.value
-				is MaterialSwitchPreference -> params[paramsKey] = it.isChecked
-				is SimpleMenuPreference -> params[paramsKey] = it.value
-				else -> {
-					params[paramsKey] = defaultValue
-				}
+			val value: Any? = when (it) {
+				is EditPreference -> it.value
+				is SliderPreference -> it.value
+				is FilterPreference -> it.value
+				is MaterialSwitchPreference -> it.isChecked
+				is SimpleMenuPreference -> it.value
+				else -> defaultValue
 			}
+			putIfKeyNotNull(paramsKey, value)
 		}
 		return this
 	}
 
 	fun insert(key: String?, value: Any?): PreferenceParamsBuilder {
-		params[key] = value
+		putIfKeyNotNull(key, value)
 		return this
 	}
 
-	fun build() = params
+	fun build(): JsonObject = JsonObject(params.toMap())
 }

@@ -15,8 +15,6 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager.Companion.getInstance
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.academic.AgendaActivity
 import com.miyuyan.sysuer.api.DataStoreManager
@@ -29,6 +27,14 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.parseJsonArray
+import com.miyuyan.sysuer.api.withPut
 
 class RecentClassWidget : AppWidgetProvider() {
 	var delay: Long = 0
@@ -40,14 +46,14 @@ class RecentClassWidget : AppWidgetProvider() {
 			try {
 				val cachedData = runBlocking {
 					DataStoreManager.getInstance(context.applicationContext).data.first()[DataStoreManager.TODAY_CLASS]?.let {
-						JSONArray.parseArray(
+						parseJsonArray(
 								it
 						)
-					} ?: JSONArray()
+					} ?: JsonArray(emptyList())
 				}
 				val remoteViews = RemoteViews(context.packageName, R.layout.widget_today_class)
 				cachedData.forEachIndexed { i, d ->
-					handlerMessage(i, d as JSONObject, context, remoteViews)
+					(d as? JsonObject)?.let { obj -> handlerMessage(i, obj, context, remoteViews) }
 				}
 				appWidgetIds.forEach {
 					appWidgetManager.updateAppWidget(it, remoteViews)
@@ -78,26 +84,27 @@ class RecentClassWidget : AppWidgetProvider() {
 	}
 
 	fun handlerMessage(
-		what: Int, response: JSONObject, context: Context, remoteViews: RemoteViews
+		what: Int, response: JsonObject, context: Context, remoteViews: RemoteViews
 	) {
-		if (response.get("code") == 200) {
+		if (response.getInteger("code") == 200) {
 			when (what) {
 				2 -> {
 					val finish = AtomicReference<LocalDateTime?>(null)
 					val items = RemoteViewsCompat.RemoteCollectionItems.Builder()
-					response.getJSONArray("data").forEach { e: Any? ->
-						val item = e as JSONObject
+					response.getJsonArray("data")?.forEach { e ->
+						val raw = e as? JsonObject ?: return@forEach
 						val status = getTimePosition(
-								"${item.getString("teachingDate")} ${item.getString("startTime")}",
-								"${item.getString("teachingDate")} ${item.getString("endTime")}"
+								"${raw.getString("teachingDate")} ${raw.getString("startTime")}",
+								"${raw.getString("teachingDate")} ${raw.getString("endTime")}"
 						)
-						item["status"] = status
-						item["time"] = item.get("startTime").toString() + "~" + item.get("endTime")
+						val item = raw
+							.withPut("status", status)
+							.withPut("time", "${raw.getString("startTime")}~${raw.getString("endTime")}")
 						val date = LocalDateTime.parse(
-								item.getString("teachingDate") + " " + item.getString("startTime"),
+								raw.getString("teachingDate") + " " + raw.getString("startTime"),
 								DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 						)
-						if ("RT" == item.get("useflag") && (finish.get() == null || finish.get()!!
+						if ("RT" == raw.getString("useflag") && (finish.get() == null || finish.get()!!
 								.isBefore(date))
 						) {
 							finish.set(date)
@@ -121,7 +128,7 @@ class RecentClassWidget : AppWidgetProvider() {
 
 				0 -> remoteViews.setTextViewText(
 						R.id.day, "${
-					response.getJSONObject("data").getString("acadYearSemester")
+					response.getJsonObject("data")?.getString("acadYearSemester")
 				} ${
 					LocalDateTime.now().format(DateTimeFormatter.ofPattern("MM.dd"))
 				}周${
@@ -133,7 +140,7 @@ class RecentClassWidget : AppWidgetProvider() {
 				1 -> remoteViews.setTextViewText(
 						R.id.week, context.getString(
 						R.string.week_s,
-						response.getJSONArray("data").getJSONObject(0).getString("weekTimes")
+						response.getJsonArray("data")?.getJsonObject(0)?.getString("weekTimes")
 				)
 				)
 			}

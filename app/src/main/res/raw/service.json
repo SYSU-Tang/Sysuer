@@ -642,14 +642,26 @@
       {
         "id": 1105,
         "name": "A校园公共资料",
-        "url": "https://pan.baidu.com/s/1RNVAELK9Bs-3IyyLEfkfyg?pwd=s7bp",
+        "url": "https://pan.baidu.com/s/1SDv_ea9aTyY8a99WDqXNrg?pwd=2333",
         "description": "中大A校园公共资料"
+      },
+      {
+        "id": 1113,
+        "name": "鸭大公共资料",
+        "url": "https://github.com/thinktraveller/SYSU_freshman_materials",
+        "description": "鸭大公共资料"
       },
       {
         "id": 1106,
         "name": "破壁计划",
         "url": "https://arxiv.jaison.ink/",
         "description": "中大破壁计划，非官方学习资料和真题开源社区"
+      },
+      {
+        "id": 1114,
+        "name": "考鸭",
+        "url": "https://kao.istar-geo.com/exams",
+        "description": "共享考试墙——把这场期末，过成你的主场。投喂资料、摸清考法、出题考你、沉淀错题。"
       },
       {
         "id": 1108,

@@ -31,8 +31,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -58,6 +56,14 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.asStringOrNull
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.strings
+import com.miyuyan.sysuer.api.toJsonArray
+import com.miyuyan.sysuer.api.toJsonElement
+import com.miyuyan.sysuer.api.getString
 
 class TodoManager(
 	private val context: Context,
@@ -91,9 +97,8 @@ class TodoManager(
 	)
 	private val subtaskAdapter by lazy {
 		SubtaskAdapter { adapter ->
-			todoInfo.subtask.clear()
 			dialogTodoBinding.subtaskHeader.updateAppearance(if (adapter.data.isEmpty()) ListItemLayout.POSITION_SINGLE else ListItemLayout.POSITION_FIRST)
-			todoInfo.subtask = JSONArray(adapter.data)
+			todoInfo.subtask = JsonArray(adapter.data)
 		}
 	}
 	val todoModel: TodoModel by activity.viewModels()
@@ -115,15 +120,10 @@ class TodoManager(
 					?: ""
 			}
 			tag.setOnCheckedStateChangeListener { group, checkedIds ->
-				val array = JSONArray()
-				checkedIds.forEach { id ->
-					tags.getOrNull(group.indexOfChild(group.findViewById(id)) - 1)?.name?.let {
-						array.add(
-								it
-						)
-					}
+				val selected = checkedIds.mapNotNull { id ->
+					tags.getOrNull(group.indexOfChild(group.findViewById(id)) - 1)?.name
 				}
-				todoInfo.tag = array
+				todoInfo.tag = selected.toJsonArray()
 			}
 			priorityContainer.updateAppearance(0, 2)
 			colorContainer.updateAppearance(1, 2)
@@ -211,10 +211,10 @@ class TodoManager(
 				} else group.clearCheck()
 			}
 
-			is JSONArray -> {
+			is JsonArray -> {
 				if (selection.isNotEmpty()) {
 					selection.forEach { v ->
-						val tagName = v as String
+						val tagName = v.asStringOrNull() ?: return@forEach
 						if (list.none { (it as? TagEntity)?.name == tagName }) createFilterChip(
 								tagName,
 								group,
@@ -245,7 +245,8 @@ class TodoManager(
 						}
 
 						2 -> {
-							todoModel.addTag(value); todoInfo.tag.add(value)
+							todoModel.addTag(value)
+							todoInfo.tag = JsonArray(todoInfo.tag + value.toJsonElement())
 						}
 					}
 				}
@@ -366,9 +367,9 @@ class TodoManager(
 				) { _, _ ->
 					val title = this.value
 					if (!title.isNullOrEmpty()) {
-						val subtask = JSONObject.of("title", title, "status", TodoInfo.TODO)
+						val subtask = jsonObjectOf("title" to title,  "status" to TodoInfo.TODO)
 						subtaskAdapter.add(subtask)
-						todoInfo.subtask.add(subtask)
+						todoInfo.subtask = JsonArray(todoInfo.subtask + subtask)
 					}
 				}
 				show()
@@ -619,7 +620,7 @@ class TodoManager(
 							when (toAddCode) {
 								0 -> todoInfo.todoType = null
 								1 -> todoInfo.subject = null
-								2 -> todoInfo.tag.remove(s)
+								2 -> todoInfo.tag = todoInfo.tag.strings().filter { it != s }.toJsonArray()
 							}
 						}
 						when (toAddCode) {
@@ -641,9 +642,12 @@ class TodoManager(
 						value else if (todoInfo.subject == value) todoInfo.subject = null
 
 					2 -> if (isChecked) {
-						if (value !in todoInfo.tag.map { it as String }) todoInfo.tag.add(value)
+						val current = todoInfo.tag.strings()
+						if (value !in current) {
+							todoInfo.tag = (current + value).toJsonArray()
+						}
 					} else {
-						todoInfo.tag.remove(value)
+						todoInfo.tag = todoInfo.tag.strings().filter { it != value }.toJsonArray()
 					}
 				}
 			}
@@ -674,7 +678,7 @@ class TodoManager(
 			check.isChecked = todoInfo.status == TodoInfo.DONE
 			updatePreferenceUI()
 			setupColorList()
-			subtaskAdapter.set(todoInfo.subtask.map { it as JSONObject }.toMutableList())
+			subtaskAdapter.set(todoInfo.subtask.filterIsInstance<JsonObject>().toMutableList())
 		}
 	}
 
@@ -749,8 +753,8 @@ class TodoManager(
 		}
 	}
 
-	private fun selectChipIfPresent(group: ChipGroup, value: JSONArray) {
-		val tagList = value.map { it as String }
+	private fun selectChipIfPresent(group: ChipGroup, value: JsonArray) {
+		val tagList = value.strings()
 		group.children.forEach {
 			(it as? Chip)?.let { chip ->
 				if (chip.text.toString() in tagList) chip.isChecked = true

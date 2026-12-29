@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -559,6 +560,8 @@ private fun InfoBottomSheet(rows: List<InfoRow>, onDismiss: () -> Unit) {
 	}
 }
 
+private val DECIMAL_AMOUNT_REGEX = Regex("^\\d*\\.?\\d{0,2}$")
+
 /** 房间钱包充值弹层 */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -580,7 +583,7 @@ private fun RechargeBottomSheet(onDismiss: () -> Unit, onSubmit: (Int, String) -
 			enabled = amountValid,
 			isPrimary = true,
 			onClick = {
-				val amountFen = amount.text.toDoubleOrNull()?.times(100)?.toInt() ?: 0
+				val amountFen = amount.text.toDoubleOrNull()?.let { (it * 100).roundToInt() } ?: 0
 				onSubmit(amountFen, remark)
 			},
 		),
@@ -596,11 +599,15 @@ private fun RechargeBottomSheet(onDismiss: () -> Unit, onSubmit: (Int, String) -
 		) {
 			DesignOutlinedTextField(
 				value = amount,
-				onValueChange = { amount = it },
+				onValueChange = { next ->
+					if (next.text.isEmpty() || DECIMAL_AMOUNT_REGEX.matches(next.text)) {
+						amount = next
+					}
+				},
 				label = { Text(stringResource(R.string.fee)) },
 				labelText = stringResource(R.string.fee),
 				singleLine = true,
-				keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+				keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
 				modifier = Modifier.fillMaxWidth(),
 			)
 			DesignOutlinedTextField(

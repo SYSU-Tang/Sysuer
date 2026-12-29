@@ -10,8 +10,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.model.JwxtModel
@@ -20,6 +18,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 /** 选课阶段信息：阶段名（工具栏标题）、起止时间（副标题）、是否不在选课期间 */
 data class CourseSelectionStage(
@@ -46,8 +50,8 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 	}
 
 	// ==================== 主选课 ====================
-	private val _mainCourses = mutableStateListOf<JSONObject>()
-	val mainCourses: List<JSONObject> = _mainCourses
+	private val _mainCourses = mutableStateListOf<JsonObject>()
+	val mainCourses: List<JsonObject> = _mainCourses
 	var mainPage: Int = 0
 		private set
 	var mainTotal: Int = -1
@@ -75,8 +79,8 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 	/** 体育课程排序入口是否可见 */
 	private val _showPeSort = MutableStateFlow(false)
 	val showPeSort: StateFlow<Boolean> = _showPeSort.asStateFlow()
-	private val _peCourses = mutableStateListOf<JSONObject>()
-	val peCourses: List<JSONObject> = _peCourses
+	private val _peCourses = mutableStateListOf<JsonObject>()
+	val peCourses: List<JsonObject> = _peCourses
 
 	private val _stage = MutableStateFlow(CourseSelectionStage())
 	val stage: StateFlow<CourseSelectionStage> = _stage.asStateFlow()
@@ -87,8 +91,8 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 	val mainFilterValue: StateFlow<CourseFilterValueData> = _mainFilterValue.asStateFlow()
 
 	// ==================== 选课预览 ====================
-	private val _previewCourses = mutableStateListOf<JSONObject>()
-	val previewCourses: List<JSONObject> = _previewCourses
+	private val _previewCourses = mutableStateListOf<JsonObject>()
+	val previewCourses: List<JsonObject> = _previewCourses
 	var previewPage: Int = 1
 		private set
 	var previewTotal: Int = -1
@@ -107,8 +111,8 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 	val previewFilterValue: StateFlow<CourseFilterValueData> = _previewFilterValue.asStateFlow()
 
 	// ==================== 已选课程 ====================
-	private val _selectedCourses = mutableStateListOf<JSONObject>()
-	val selectedCourses: List<JSONObject> = _selectedCourses
+	private val _selectedCourses = mutableStateListOf<JsonObject>()
+	val selectedCourses: List<JsonObject> = _selectedCourses
 	var selectedPage: Int = 1
 		private set
 	var selectedTotal: Int = -1
@@ -143,10 +147,10 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 				if (response.getInteger("code") != 200) return@collect
 				when (code) {
 					MAIN_INFO -> {
-						val data = response.getJSONObject("data")
-						if (data.containsKey("code") && data.getInteger("code") == 100) {
+						val data = response.getJsonObject("data")
+						if (data != null && data.containsKey("code") && data.getInteger("code") == 100) {
 							_stage.value = CourseSelectionStage(notInSelection = true)
-						} else if (data.containsKey("code") && data.getInteger("code") == 200) {
+						} else if (data != null && data.containsKey("code") && data.getInteger("code") == 200) {
 							term = data.getString("semesterYear")
 							val start = data.getString("startTime", "")
 							val end = data.getString("endTime", "")
@@ -157,9 +161,9 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 							courseList()
 						}
 					}
-					MAIN_COURSES -> response.getJSONObject("data")?.run {
-						mainTotal = getInteger("total")
-						getJSONArray("rows").forEach { e -> _mainCourses.add(e as JSONObject) }
+					MAIN_COURSES -> response.getJsonObject("data")?.run {
+						mainTotal = getInteger("total") ?: 0
+						getJsonArray("rows")?.forEach { e -> (e as? JsonObject)?.let { _mainCourses.add(it) } }
 						_mainIsLoading.value = false
 					}
 					MAIN_ACTION -> {
@@ -169,19 +173,20 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 					}
 					MAIN_PE -> {
 						_peCourses.clear()
-						if (response.getJSONArray("data").isEmpty()) {
+						if (response.getJsonArray("data").isNullOrEmpty()) {
 							_showPeSort.value = false
 						} else {
-							response.getJSONArray("data")
-								.sortedBy { (it as JSONObject).getInteger("volunteerNum") }
-								.forEach { e -> _peCourses.add(e as JSONObject) }
+							response.getJsonArray("data").orEmpty()
+								.filterIsInstance<JsonObject>()
+								.sortedBy { it.getInteger("volunteerNum") ?: 0 }
+								.forEach { e -> _peCourses.add(e) }
 							_showPeSort.value = true
 						}
 					}
 					PREVIEW_COURSES -> {
-						val data = response.getJSONObject("data")
-						previewTotal = data.getInteger("total")
-						data.getJSONArray("rows").forEach { e -> _previewCourses.add(e as JSONObject) }
+						val data = response.getJsonObject("data")
+						previewTotal = data?.getInteger("total") ?: 0
+						data?.getJsonArray("rows")?.forEach { e -> (e as? JsonObject)?.let { _previewCourses.add(it) } }
 						_previewIsLoading.value = false
 					}
 					PREVIEW_ACTION -> {
@@ -194,9 +199,9 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 						reloadPreview()
 					}
 					SELECTED_COURSES -> {
-						val data = response.getJSONObject("data")
-						selectedTotal = data.getInteger("total")
-						data.getJSONArray("rows").forEach { e -> _selectedCourses.add(e as JSONObject) }
+						val data = response.getJsonObject("data")
+						selectedTotal = data?.getInteger("total") ?: 0
+						data?.getJsonArray("rows")?.forEach { e -> (e as? JsonObject)?.let { _selectedCourses.add(it) } }
 						selectedIsLoading.value = false
 					}
 					SELECTED_ACTION -> {
@@ -347,16 +352,15 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 	}
 
 	/** 按新的顺序提交体育志愿 */
-	fun submitPeOrder(courses: List<JSONObject>) {
-		val data = JSONArray()
-		courses.forEachIndexed { i, v ->
-			data.add(
-					JSONObject.of(
-							"studentFilterID", v.getString("studentFilterID"),
-							"volunteerNum", i + 1,
-					)
-			)
-		}
+	fun submitPeOrder(courses: List<JsonObject>) {
+		val data = JsonArray(
+			courses.mapIndexed { i, v ->
+				buildJsonObject {
+					put("studentFilterID", v.getString("studentFilterID"))
+					put("volunteerNum", i + 1)
+				}
+			}
+		)
 		sortPE("$data")
 	}
 
@@ -507,13 +511,13 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 		}
 	}
 
-	private fun handleFilterOptions(index: Int, response: JSONObject) {
-		val data = response.getJSONArray("data") ?: return
+	private fun handleFilterOptions(index: Int, response: JsonObject) {
+		val data = response.getJsonArray("data") ?: return
 		val nameFields = arrayOf("campusName", "dataName", "minorName", "dataName", "dataName")
 		val codeFields = arrayOf("id", "dataNumber", "sectionNumber", "dataNumber", "dataNumber")
 		val options = mutableListOf<FilterOption>()
-		data.forEach { a: Any? ->
-			val item = a as JSONObject
+		data.forEach { a ->
+			val item = a as? JsonObject ?: return@forEach
 			options.add(FilterOption(item.getString(nameFields[index]), item.getString(codeFields[index])))
 		}
 		_filterOptions.value = _filterOptions.value.toMutableList().also { it[index] = options }

@@ -6,8 +6,6 @@ api = "13.1.5"
 backdrop = "2.0.2"
 editorBom = "0.24.7"
 editor = "0.24.7"
-fastjson2 = "2.0.67.android8"
-fastjson2Kotlin = "2.0.67"
 firebaseAnalytics = "24.0.0"
 glide = "5.0.10"
 coil = "2.7.0"
@@ -69,7 +67,6 @@ multiplatformMarkdownRenderer = "0.47.0"
 multiplatformMarkdownRendererM3 = "0.47.0"
 material3 = "1.5.0"
 runtimeLivedata = "1.13.1"
-jsoup = "1.24.1"
 room3Runtime = "3.0.3"
 preferenceKtx = "1.2.1"
 materialIconsExtended = "1.7.8"
@@ -101,8 +98,6 @@ core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = 
 backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
 editor = { module = "io.github.rosemoe:editor", version.ref = "editor" }
 editor-bom = { module = "io.github.rosemoe:editor-bom", version.ref = "editorBom" }
-fastjson2 = { module = "com.alibaba.fastjson2:fastjson2", version.ref = "fastjson2" }
-fastjson2-kotlin = { module = "com.alibaba.fastjson2:fastjson2-kotlin", version.ref = "fastjson2Kotlin" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics", version.ref = "firebaseAnalytics" }
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
 google-services = { module = "com.google.gms:google-services", version.ref = "googleServices" }
@@ -183,7 +178,6 @@ multiplatform-markdown-renderer = { group = "com.mikepenz", name = "multiplatfor
 multiplatform-markdown-renderer-m3 = { group = "com.mikepenz", name = "multiplatform-markdown-renderer-m3", version.ref = "multiplatformMarkdownRendererM3" }
 androidx-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 androidx-runtime-livedata = { group = "androidx.compose.runtime", name = "runtime-livedata", version.ref = "runtimeLivedata" }
-jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 androidx-room3-runtime = { group = "androidx.room3", name = "room3-runtime", version.ref = "room3Runtime" }
 androidx-preference-ktx = { group = "androidx.preference", name = "preference-ktx", version.ref = "preferenceKtx" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }

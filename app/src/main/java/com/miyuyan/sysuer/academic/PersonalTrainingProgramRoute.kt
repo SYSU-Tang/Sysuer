@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.nav.CourseDetail
@@ -25,6 +24,9 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
 import com.miyuyan.sysuer.nav.PersonalTrainingProgram as PersonalTrainingProgramKey
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 @Composable
 fun PersonalTrainingProgramRoute(
@@ -128,10 +130,10 @@ fun PersonalTrainingProgramRoute(
 			courseTable?.let { data ->
 				courseCategoryKeys.zip(courseTotalKeys).forEach { [key, totalKey] ->
 					val courses =
-						data.getJSONArray(key)?.filterIsInstance<JSONObject>() ?: emptyList()
+						data.getJsonArray(key)?.jsonObjects() ?: emptyList()
 					val sections = mutableStateListOf<SectionData>()
 					val summary =
-						data.getJSONArray(totalKey)?.filterIsInstance<JSONObject>()?.firstOrNull()
+						data.getJsonArray(totalKey)?.jsonObjects()?.firstOrNull()
 					if (summary != null) {
 						sections.add(
 							SectionData(
@@ -196,13 +198,13 @@ fun PersonalTrainingProgramRoute(
 									course.getString(
 										"courseId"
 									)
-								}_${course.getString("courseNumber")}",
+								}_${course.getString("courseNumber").orEmpty()}",
 								footerMenus = mutableStateListOf(MenuItem(title = courseDraftTitle) {
-									println("courseId: ${course.getString("courseId")} courseNum: ${course.getString("courseNumber")}")
+									println("courseId: ${course.getString("courseId")} courseNum: ${course.getString("courseNumber").orEmpty()}")
 									backStack.add(
 										CourseDetail(
 											course.getString("courseId"),
-											course.getString("courseNumber")
+											course.getString("courseNumber").orEmpty()
 										)
 									)
 								})
@@ -218,7 +220,7 @@ fun PersonalTrainingProgramRoute(
 	val practiceSections = remember(courseTable) {
 		mutableStateListOf<SectionData>().also { list ->
 			courseTable?.let { data ->
-				data.getJSONArray("practiceList")?.filterIsInstance<JSONObject>()
+				data.getJsonArray("practiceList")?.jsonObjects()
 					?.forEach { course ->
 						list.add(
 							SectionData(
@@ -261,12 +263,12 @@ fun PersonalTrainingProgramRoute(
 									course.getString(
 										"courseId"
 									)
-								}_${course.getString("courseNumber")}",
+								}_${course.getString("courseNumber").orEmpty()}",
 								footerMenus = mutableStateListOf(MenuItem(title = courseDraftTitle) {
 									backStack.add(
 										CourseDetail(
 											course.getString("courseId"),
-											course.getString("courseNumber")
+											course.getString("courseNumber").orEmpty()
 										)
 									)
 								})
@@ -305,7 +307,7 @@ fun PersonalTrainingProgramRoute(
 		mutableStateListOf<SectionData>().also { list ->
 			courseTable?.let { data ->
 				val periods =
-					data.getJSONArray("creditPeriod")?.filterIsInstance<JSONObject>() ?: emptyList()
+					data.getJsonArray("creditPeriod")?.jsonObjects() ?: emptyList()
 				periods.filter { it.getString("id") != "999" }.forEach { period ->
 					list.add(
 						SectionData(
@@ -352,12 +354,12 @@ fun PersonalTrainingProgramRoute(
 			list.add(R.string.basic_info)
 			courseCategoryKeys.forEachIndexed { i, key ->
 				val courses =
-					courseTable?.getJSONArray(key)?.filterIsInstance<JSONObject>() ?: emptyList()
+					courseTable?.getJsonArray(key)?.jsonObjects() ?: emptyList()
 				if (courses.isNotEmpty()) {
 					list.add(courseCategoryNames[i])
 				}
 			}
-			if (courseTable?.getJSONArray("practiceList")?.isEmpty() == false) {
+			if (courseTable?.getJsonArray("practiceList")?.isEmpty() == false) {
 				list.add(R.string.practice_course)
 			}
 			list.add(R.string.credit_requirement)

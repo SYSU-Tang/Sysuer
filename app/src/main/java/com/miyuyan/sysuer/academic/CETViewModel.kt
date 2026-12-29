@@ -3,19 +3,23 @@ package com.miyuyan.sysuer.academic
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class CETViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
 
-	private val _scores = MutableStateFlow<List<JSONObject>>(emptyList())
-	val scores: StateFlow<List<JSONObject>> = _scores.asStateFlow()
+	private val _scores = MutableStateFlow<List<JsonObject>>(emptyList())
+	val scores: StateFlow<List<JsonObject>> = _scores.asStateFlow()
 	private val _uiState = model.getUiState(0)
 	val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
@@ -26,10 +30,10 @@ class CETViewModel(application: Application) : AndroidViewModel(application) {
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
 				if (response.getInteger("code") == 200 && code == 0) {
-					val data = response.getJSONObject("data")
+					val data = response.getJsonObject("data")
 					if (data != null) {
-						total = data.getInteger("total")
-						val newRows = data.getJSONArray("rows").filterIsInstance<JSONObject>()
+						total = data.getInteger("total") ?: 0
+						val newRows = data.getJsonArray("rows")?.jsonObjects().orEmpty()
 						_scores.value = _scores.value.plus(newRows)
 						_uiState.value = if (total == 0) UiState.Empty else UiState.Content
 					} else {

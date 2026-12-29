@@ -8,8 +8,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import com.alibaba.fastjson2.JSON
 import com.miyuyan.sysuer.api.AccountManager
+import com.miyuyan.sysuer.api.SysuerJson
 import com.miyuyan.sysuer.api.TargetHost
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +63,7 @@ class GMBridge(context: Context, private val urlProvider: (() -> String?)? = nul
 			"password" -> netId?.second
 			else -> null
 		}
-		val encoded = netIdValue?.let { JSON.toJSONString(it) }
+		val encoded = netIdValue?.let { SysuerJson.encodeToString(it) }
 		encoded ?: runBlocking {
 			dataStore.data.first()[stringPreferencesKey("${scriptName}_$key")]
 		} ?: defaultValue
@@ -92,7 +92,7 @@ class GMBridge(context: Context, private val urlProvider: (() -> String?)? = nul
 			dataStore.data.first().asMap().keys.filter { it.name.startsWith(prefix) }
 				.map { it.name.removePrefix(prefix) }
 		}
-		JSON.toJSONString(keys)
+		SysuerJson.encodeToString(keys)
 	} catch (_: Exception) {
 		"[]"
 	}

@@ -640,14 +640,26 @@
       {
         "id": 1105,
         "name": "A Campus Public Resources",
-        "url": "https://pan.baidu.com/s/1RNVAELK9Bs-3IyyLEfkfyg?pwd=s7bp",
+        "url": "https://pan.baidu.com/s/1SDv_ea9aTyY8a99WDqXNrg?pwd=2333",
         "description": "Public resources for A campus students, including transference guides, self-recovery guides, and common resources"
+      },
+      {
+        "id": 1113,
+        "name": "SYSU Freshman Materials",
+        "url": "https://github.com/thinktraveller/SYSU_freshman_materials",
+        "description": "SYSU Freshman Materials, non-official learning materials and true exam source"
       },
       {
         "id": 1106,
         "name": "SYSU Breakthrough Plan",
         "url": "https://arxiv.jaison.ink/",
         "description": "Sun Yat-sen University Breakthrough Plan, non-official learning materials and true exam source community"
+      },
+      {
+        "id": 1114,
+        "name": "KaoDuck",
+        "url": "https://kao.istar-geo.com/exams",
+        "description": "Shared Exam Wall, a platform for sharing and solving exams, with features such as posting, commenting, and voting"
       },
       {
         "id": 1108,

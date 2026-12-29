@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.toStringOrDefault
 import com.miyuyan.sysuer.nav.navigateBack
@@ -22,6 +21,11 @@ import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 @Composable
 fun PersonalInformationRoute(
@@ -62,10 +66,10 @@ fun PersonalInformationRoute(
 
         infoList.map { item ->
             val sections = mutableStateListOf<SectionData>()
-            item.getJSONArray("fields")?.filterIsInstance<JSONObject>()?.forEach { field ->
+            item.getJsonArray("fields")?.jsonObjects()?.forEach { field ->
                 dict[field.getString("zdmc")] = field.getString("zdzwm")
             }
-            val data = item.getJSONObject("data")
+            val data = item.getJsonObject("data")
             if (data != null && data.isNotEmpty()) {
                 val rows = mutableStateListOf<RowData>()
                 data.forEach { [k, v] ->
@@ -74,11 +78,11 @@ fun PersonalInformationRoute(
                 sections.add(SectionData(title = item.getString("zdflmc"), rows = rows))
             } else {
                 var count = 1
-                item.getJSONArray("dataList")?.filterIsInstance<JSONObject>()?.forEach { j ->
+                item.getJsonArray("dataList")?.jsonObjects()?.forEach { j ->
                     val rows = mutableStateListOf<RowData>()
                     j.forEach { [k, v] ->
                         val value = when (k) {
-                            "gx", "gxrzzmm", "qdxl" -> (v as? JSONObject)?.getString("label")
+                            "gx", "gxrzzmm", "qdxl" -> (v as? JsonObject)?.getString("label")
                             else -> "$v"
                         }
                         rows.add(RowData(dict.getOrDefault(k, k), value))

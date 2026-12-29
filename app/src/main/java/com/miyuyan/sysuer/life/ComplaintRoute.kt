@@ -66,7 +66,6 @@ import androidx.navigation3.runtime.NavKey
 import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import com.alibaba.fastjson2.JSONObject
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownTable
@@ -90,6 +89,8 @@ import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 import com.miyuyan.sysuer.theme.design.DesignButton
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
 
 /**
  * 校园投诉：单个 ActivityPager 承载投诉表单（验证码/附件上传）、回应查询与信访广场三页。
@@ -171,7 +172,7 @@ fun ComplaintRoute(
 @Composable
 private fun ComplaintFormPage(
 	viewModel: ComplaintViewModel,
-	attachments: List<JSONObject>,
+	attachments: List<JsonObject>,
 	onBrowse: (String) -> Unit,
 	onPickFile: () -> Unit,
 ) {
@@ -377,7 +378,7 @@ private fun ComplaintFormPage(
 
 @Composable
 private fun AttachmentRow(
-	attachment: JSONObject,
+	attachment: JsonObject,
 	host: String,
 	onBrowse: (String) -> Unit,
 	onRemove: () -> Unit,
@@ -414,7 +415,7 @@ private fun AttachmentRow(
 @Composable
 private fun ResponsePage(
 	viewModel: ComplaintViewModel,
-	responses: List<JSONObject>,
+	responses: List<JsonObject>,
 	state: UiState,
 ) {
 	var queryPhone by rememberSaveable { mutableStateOf("") }
@@ -466,7 +467,7 @@ private fun ResponsePage(
 
 @Composable
 private fun SquarePage(
-	squares: List<JSONObject>,
+	squares: List<JsonObject>,
 	state: UiState,
 	onRetry: () -> Unit,
 ) {
@@ -476,7 +477,7 @@ private fun SquarePage(
 }
 
 @Composable
-private fun SquareGrid(items: List<JSONObject>) {
+private fun SquareGrid(items: List<JsonObject>) {
 	val horizontalMargin = dimensionResource(R.dimen.horizontal_margin)
 	val bottomOverlay = LocalBottomOverlayPadding.current
 	LazyVerticalStaggeredGrid(
@@ -498,7 +499,7 @@ private fun SquareGrid(items: List<JSONObject>) {
 }
 
 @Composable
-private fun SquareCard(item: JSONObject) {
+private fun SquareCard(item: JsonObject) {
 	DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 		SelectionContainer {
 			Column(
@@ -507,7 +508,7 @@ private fun SquareCard(item: JSONObject) {
 						.padding(dimensionResource(R.dimen.content_padding)),
 			) {
 				Text(
-						text = item.getString("name"),
+						text = item.getString("name").orEmpty(),
 						style = MaterialTheme.typography.titleMediumEmphasized,
 				)
 				Text(

@@ -5,8 +5,8 @@ import androidx.room3.ColumnTypeConverters
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
-import com.alibaba.fastjson2.JSONArray
 import com.miyuyan.sysuer.api.StringJSONArrayConverter
+import kotlinx.serialization.json.JsonArray
 
 @Entity(tableName = "todos") data class TodoEntity(@field:PrimaryKey(autoGenerate = true)
 												   val id: Int = 0,
@@ -29,11 +29,11 @@ import com.miyuyan.sysuer.api.StringJSONArrayConverter
                                                    @field:ColumnInfo(name = "todo_type")
 												   var todoType: String? = null,
                                                    @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-												   var subtask: JSONArray = JSONArray(),
+												   var subtask: JsonArray = JsonArray(emptyList()),
                                                    @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-												   var attachment: JSONArray = JSONArray(),
+												   var attachment: JsonArray = JsonArray(emptyList()),
                                                    @field:ColumnTypeConverters(StringJSONArrayConverter::class)
-												   var tag: JSONArray = JSONArray(),
+												   var tag: JsonArray = JsonArray(emptyList()),
                                                    var subject: String? = null,
                                                    var location: String? = null,
                                                    var color: String? = null,

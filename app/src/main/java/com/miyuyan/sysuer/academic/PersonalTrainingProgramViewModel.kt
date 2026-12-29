@@ -8,18 +8,23 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.JwxtModel
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class PersonalTrainingProgramViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
-	private val _basicInfo = MutableLiveData<JSONObject?>()
-	val basicInfo: LiveData<JSONObject?> = _basicInfo
-	private val _courseTable = MutableLiveData<JSONObject?>()
-	val courseTable: LiveData<JSONObject?> = _courseTable
-	private val _creditList = MutableLiveData<List<JSONObject>>(emptyList())
-	val creditList: LiveData<List<JSONObject>> = _creditList
+	private val _basicInfo = MutableLiveData<JsonObject?>()
+	val basicInfo: LiveData<JsonObject?> = _basicInfo
+	private val _courseTable = MutableLiveData<JsonObject?>()
+	val courseTable: LiveData<JsonObject?> = _courseTable
+	private val _creditList = MutableLiveData<List<JsonObject>>(emptyList())
+	val creditList: LiveData<List<JsonObject>> = _creditList
 	var programId: String? by mutableStateOf(null)
 	
 	init {
@@ -28,16 +33,16 @@ class PersonalTrainingProgramViewModel(application: Application) : AndroidViewMo
 				if (response.getInteger("code") == 200) {
 					when (code) {
 						0 -> {
-							val data = response.getJSONArray("data").getJSONObject(0)
-							programId = data.getString("TEACHPLANNUMBER") ?: ""
+							val data = response.getJsonArray("data")?.getJsonObject(0)
+							programId = data?.getString("TEACHPLANNUMBER") ?: ""
 						}
-						1 -> _courseTable.value = response.getJSONObject("data")
+						1 -> _courseTable.value = response.getJsonObject("data")
 						2 -> {
-							_basicInfo.value = response.getJSONObject("data")
+							_basicInfo.value = response.getJsonObject("data")
 							fetchCredit()
 						}
 						3 -> {
-							_creditList.value = response.getJSONArray("data").filterIsInstance<JSONObject>()
+							_creditList.value = response.getJsonArray("data")?.jsonObjects().orEmpty()
 							fetchCourseTable()
 						}
 					}

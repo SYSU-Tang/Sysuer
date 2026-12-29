@@ -1,9 +1,9 @@
 package com.miyuyan.sysuer.model
 
 import android.content.Context
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.AuthorizationManager
 import com.miyuyan.sysuer.api.TargetHost
+import kotlinx.serialization.json.JsonObject
 
 class RainClassModel(context: Context) : BaseModel(context) {
 	override val authorizationManager: AuthorizationManager =
@@ -12,7 +12,7 @@ class RainClassModel(context: Context) : BaseModel(context) {
 		}
 
 	override fun checkResponseStatus(
-		code: Int, content: String, json: JSONObject?
+		code: Int, content: String, json: JsonObject?
 	): ResponseStatus {
 		if (code == 401) return ResponseStatus.NEEDS_LOGIN
 		return super.checkResponseStatus(code, content, json)

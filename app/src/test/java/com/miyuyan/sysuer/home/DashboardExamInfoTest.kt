@@ -1,6 +1,6 @@
 package com.miyuyan.sysuer.home
 
-import com.alibaba.fastjson2.JSONObject
+import com.miyuyan.sysuer.api.jsonObjectOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,23 +19,23 @@ class DashboardExamInfoTest {
 
 	@Test
 	fun buildExamNextInfo_prefersTodayThenUpcomingThenEmpty() {
-		val today = JSONObject.of(
-			"examSubjectName", "高等数学",
-			"classroomNumber", "东B201",
-			"durationTime", "09:00~11:00",
-			"examDate", "2027-01-10",
-			"status", "in",
+		val today = jsonObjectOf(
+			"examSubjectName" to "高等数学",
+			"classroomNumber" to "东B201",
+			"durationTime" to "09:00~11:00",
+			"examDate" to "2027-01-10",
+			"status" to "in",
 		)
-		val upcoming = JSONObject.of(
-			"examSubjectName", "大学英语",
-			"classroomNumber", "西A102",
-			"durationTime", "14:00~16:00",
-			"examDate", "2027-01-12",
-			"status", "after",
+		val upcoming = jsonObjectOf(
+			"examSubjectName" to "大学英语",
+			"classroomNumber" to "西A102",
+			"durationTime" to "14:00~16:00",
+			"examDate" to "2027-01-12",
+			"status" to "after",
 		)
-		val finished = JSONObject.of(
-			"examSubjectName", "线性代数",
-			"status", "before",
+		val finished = jsonObjectOf(
+			"examSubjectName" to "线性代数",
+			"status" to "before",
 		)
 
 		val inExam = buildExamNextInfo(

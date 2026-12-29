@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.model.JwxtModel
@@ -16,6 +15,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 class TrainingProgramViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
@@ -83,9 +88,10 @@ class TrainingProgramViewModel(application: Application) : AndroidViewModel(appl
 						1 -> {
 							val names = mutableListOf<String>()
 							val ids = mutableListOf<String>()
-							response.getJSONArray("data").forEach { e: Any? ->
-								ids.add((e as JSONObject).getString("departmentNumber"))
-								names.add(e.getString("departmentName"))
+							response.getJsonArray("data")?.forEach { raw ->
+								val e = raw as? JsonObject ?: return@forEach
+								ids.add(e.getString("departmentNumber").orEmpty())
+								names.add(e.getString("departmentName").orEmpty())
 							}
 							_collegeNames.value = names
 							_collegeIds.value = ids
@@ -94,9 +100,10 @@ class TrainingProgramViewModel(application: Application) : AndroidViewModel(appl
 						2 -> {
 							val names = mutableListOf<String>()
 							val ids = mutableListOf<String>()
-							response.getJSONArray("data").forEach { e: Any? ->
-								ids.add((e as JSONObject).getString("dataNumber"))
-								names.add(e.getString("dataName"))
+							response.getJsonArray("data")?.forEach { raw ->
+								val e = raw as? JsonObject ?: return@forEach
+								ids.add(e.getString("dataNumber").orEmpty())
+								names.add(e.getString("dataName").orEmpty())
 							}
 							_gradeNames.value = names
 							_gradeIds.value = ids
@@ -109,9 +116,10 @@ class TrainingProgramViewModel(application: Application) : AndroidViewModel(appl
 						3 -> {
 							val names = mutableListOf<String>()
 							val ids = mutableListOf<String>()
-							response.getJSONArray("data").forEach { e: Any? ->
-								ids.add((e as JSONObject).getString("dataNumber"))
-								names.add(e.getString("dataName"))
+							response.getJsonArray("data")?.forEach { raw ->
+								val e = raw as? JsonObject ?: return@forEach
+								ids.add(e.getString("dataNumber").orEmpty())
+								names.add(e.getString("dataName").orEmpty())
 							}
 							_typeNames.value = names
 							_typeIds.value = ids
@@ -123,20 +131,21 @@ class TrainingProgramViewModel(application: Application) : AndroidViewModel(appl
 						4 -> {
 							val names = mutableListOf<String>()
 							val ids = mutableListOf<String>()
-							response.getJSONArray("data").forEach { e: Any? ->
-								ids.add((e as JSONObject).getString("code"))
-								names.add(e.getString("name"))
+							response.getJsonArray("data")?.forEach { raw ->
+								val e = raw as? JsonObject ?: return@forEach
+								ids.add(e.getString("code").orEmpty())
+								names.add(e.getString("name").orEmpty())
 							}
 							_professionNames.value = names
 							_professionIds.value = ids
 						}
 
 						5 -> {
-							val responseData = response.getJSONObject("data")
-							resultTotal = responseData.getInteger("total")
+							val responseData = response.getJsonObject("data")
+							resultTotal = responseData?.getInteger("total") ?: 0
 							val newSections = _resultSections.value
-							responseData.getJSONArray("rows").forEach { o: Any? ->
-								val obj = o as JSONObject
+							responseData?.getJsonArray("rows")?.forEach { o ->
+								val obj = o as? JsonObject ?: return@forEach
 								val keys = intArrayOf(
 										R.string.profession,
 										R.string.grade,
@@ -152,7 +161,7 @@ class TrainingProgramViewModel(application: Application) : AndroidViewModel(appl
 										SectionData(
 												title = obj.getString("name"),
 												key = "PersonalTrainingProgram_${
-													o.getString("teachPlanNumber")
+													obj.getString("teachPlanNumber")
 												}",
 												rows = extractValue(
 														application, obj, keys, arrayOf(
@@ -264,15 +273,11 @@ class TrainingProgramViewModel(application: Application) : AndroidViewModel(appl
 	}
 
 	private fun fetchResults() {
-		val params = JSONObject.of(
-				"manageUnitNum",
-				_selectedCollegeId.value,
-				"grade",
-				_selectedGradeId.value,
-				"professionCode",
-				_selectedProfessionId.value,
-				"trainTypeCode",
-				_selectedTypeId.value
+		val params = jsonObjectOf(
+				"manageUnitNum" to _selectedCollegeId.value,
+				"grade" to _selectedGradeId.value,
+				"professionCode" to _selectedProfessionId.value,
+				"trainTypeCode" to _selectedTypeId.value
 		)
 		model.enqueue(
 				"jwxt/training-programe/training-programe/undergradute/profession-info",

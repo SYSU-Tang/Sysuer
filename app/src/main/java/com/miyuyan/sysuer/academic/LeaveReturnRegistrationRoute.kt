@@ -36,6 +36,8 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
 
 @Composable
 fun LeaveReturnRegistrationRoute(

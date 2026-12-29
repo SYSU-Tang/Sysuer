@@ -4,7 +4,6 @@ import android.content.Context
 import android.text.TextUtils
 import android.util.Log
 import android.widget.ImageView
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.rainClass.QrCode
 import okhttp3.Cookie
@@ -29,6 +28,8 @@ import java.util.regex.Pattern
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class LoginManager(private val context: Context) {
 	val authorizationJar: AuthorizationJar = AuthorizationJar(context)
@@ -65,19 +66,19 @@ class LoginManager(private val context: Context) {
 		captcha: String? = null
 	): String {
 		try {
-			val bodyJson = JSONObject.of(
-				"authType", "webLocalAuth",
-				"dataField", JSONObject.of(
-					"username", username ?: "",
-					"password", password ?: "",
-					"publicKeyId", publicKeyId ?: ""
-				).also { json ->
-					if (!captcha.isNullOrEmpty()) json["vcode"] = captcha
-				}
+			val dataField = buildJsonObject {
+				put("username", username ?: "")
+				put("password", password ?: "")
+				put("publicKeyId", publicKeyId ?: "")
+				if (!captcha.isNullOrEmpty()) put("vcode", captcha)
+			}
+			val bodyJson = jsonObjectOf(
+				"authType" to "webLocalAuth",
+				"dataField" to dataField,
 			)
 			return client.newCall(
 				Request.Builder().post(
-					bodyJson.toJSONString().toRequestBody(
+					bodyJson.toString().toRequestBody(
 						"application/json".toMediaTypeOrNull()
 					)
 				).url("https://cas.sysu.edu.cn/esc-sso/api/v3/auth/doLogin").build()
@@ -98,12 +99,10 @@ class LoginManager(private val context: Context) {
 			).execute()
 			val body = response.body.string()
 			if (response.header("Content-Type", "")?.contains("application/json") == true) {
-				val json = JSONObject.parse(body)
-				when (val code = json.getString("code")) {
+				val json = parseJsonObject(body)
+				when (val code = json?.getString("code")) {
 				"0" -> request(
-					if (json.containsKey("data")) json.getJSONObject("data")
-						.getString("redirect")
-					else json.getString("redirect"),
+					(if (json.containsKey("data")) json.getJsonObject("data")?.getString("redirect") else json.getString("redirect")).orEmpty(),
 					depth = depth + 1
 				)
 
@@ -142,14 +141,12 @@ class LoginManager(private val context: Context) {
 	 * @return 重定向 URL
 	 */
 	private fun redirect(response: String?): String? {
-		val json = JSONObject.parse(response)
+		val json = parseJsonObject(response)
 		return when {
-			"0" == json.getString("code") -> if (json.containsKey("data")) json
-				.getJSONObject("data").getString("redirect")
-			else json.getString("redirect")
+			"0" == json?.getString("code") -> if (json.containsKey("data")) json.getJsonObject("data")?.getString("redirect") else json.getString("redirect")
 
 			else -> {
-				onError(json.getString("code"), response)
+				onError(json?.getString("code"), response)
 				null
 			}
 		}
@@ -160,31 +157,31 @@ class LoginManager(private val context: Context) {
 		val password = AESCBCEncrypter.encryptByCBC(
 				password, AES_KEY, AES_IV
 		)!!
-		val data = JSONObject.of(
-			"email", username,
-			"password", password,
-			"remember", "1",
-			"code", "",
-			"mobile", "",
-			"type", "login",
-			"encryption", 1
-		).toJSONString()
+		val data = jsonObjectOf(
+			"email" to username,
+			"password" to password,
+			"remember" to "1",
+			"code" to "",
+			"mobile" to "",
+			"type" to "login",
+			"encryption" to 1
+		).toString()
 		val response = client.newCall(
 				Request.Builder().post(data.toRequestBody("application/json".toMediaTypeOrNull()))
 					.url("https://openapiv5.ketangpai.com//UserApi/login").build()
 		).execute()
 		val type = response.header("Content-Type", "")
 		if (type?.contains("application/json") == true) {
-			val result = JSONObject.parse(response.body.string())
-			val code = result.getString("code")
-			val status = result.getInteger("status")
+			val result = parseJsonObject(response.body.string())
+			val code = result?.getString("code")
+			val status = result?.getInteger("status")
 			return if ("1000" == code || status == 1) {
 				authorizationJar.setToken(
-						"www.ketangpai.com", result.getJSONObject("data").getString("token")
+						"www.ketangpai.com", result?.getJsonObject("data")?.getString("token")
 				)
 				true
 			} else {
-				onError(code, "登录失败：" + result.getString("msg"))
+				onError(code, "登录失败：" + result?.getString("msg"))
 				false
 			}
 		}
@@ -195,19 +192,19 @@ class LoginManager(private val context: Context) {
 		CompletableFuture.supplyAsync {
 			val loginMessage = QrCode(imageView).run() ?: return@supplyAsync false
 			try {
-				val body = JSONObject.of(
-						"UserID", loginMessage.getString("UserID"),
-						"Auth", loginMessage.getString("Auth")
-				).toJSONString()
+				val body = jsonObjectOf(
+						"UserID" to loginMessage.getString("UserID"),
+						"Auth" to loginMessage.getString("Auth")
+				).toString()
 				val text = client.newCall(
 						Request.Builder()
 							.post(body.toRequestBody("application/json".toMediaTypeOrNull()))
 							.url("https://www.yuketang.cn/pc/web_login").build()
 				).execute().body.string()
 				println(text)
-				val response = JSONObject.parse(text)
+				val response = parseJsonObject(text)
 				println(response)
-				if (response.containsKey("success") && response.getBoolean("success")) return@supplyAsync true
+				if (response != null && response.containsKey("success") && response.getBoolean("success") == true) return@supplyAsync true
 			} catch (e: IOException) {
 				Log.e("LoginManager", e.message, e)
 			}
@@ -273,12 +270,12 @@ class LoginManager(private val context: Context) {
 			if (service.contains("webvpn")) {
 				casAuthorizationManager.isAccessible = false
 				val publicKey =
-					JSONObject.parse(this.publicKey).getJSONObject("data").getJSONObject("param")
+					parseJsonObject(this.publicKey)?.getJsonObject("data")?.getJsonObject("param")
 				val redirect = redirect(
 						doLogin(
 								username,
-								encrypt(publicKey.getString("publicKey"), password),
-								publicKey.getString("publicKeyId")
+								encrypt(publicKey?.getString("publicKey"), password),
+								publicKey?.getString("publicKeyId")
 						)
 				)
 				if (redirect == null) return false
@@ -304,12 +301,12 @@ class LoginManager(private val context: Context) {
 				}
 			} else {
 				val publicKey =
-					JSONObject.parse(this.publicKey).getJSONObject("data").getJSONObject("param")
+					parseJsonObject(this.publicKey)?.getJsonObject("data")?.getJsonObject("param")
 				val redirect = redirect(
 						doLogin(
 								username,
-								encrypt(publicKey.getString("publicKey"), password),
-								publicKey.getString("publicKeyId"),
+								encrypt(publicKey?.getString("publicKey"), password),
+								publicKey?.getString("publicKeyId"),
 								captcha
 						)
 				)
@@ -428,7 +425,7 @@ class LoginManager(private val context: Context) {
 
 	@Throws(IOException::class)
 	private fun getPayToken(service: String?): String {
-		return JSONObject.parse(
+		return parseJsonObject(
 				client.newCall(
 						Request.Builder()
 							.url("https://pay.sysu.edu.cn/client/api/client/auth/netId/login")
@@ -438,7 +435,7 @@ class LoginManager(private val context: Context) {
 									}\"}").toRequestBody("application/json".toMediaTypeOrNull())
 							).build()
 				).execute().body.string()
-		).getString("data")
+		)?.getString("data").orEmpty()
 	}
 
 	@get:Throws(IOException::class)
@@ -454,7 +451,7 @@ class LoginManager(private val context: Context) {
 		}
 
 	@Throws(IOException::class)
-	private fun getZHNYAuthoritarian(service: String?): String = JSONObject.parse(
+	private fun getZHNYAuthoritarian(service: String?): String = parseJsonObject(
 			client.newCall(
 					Request.Builder().url(
 								"https://zhny.sysu.edu.cn/kbp/auth/third/h5/casLogin/${
@@ -462,7 +459,7 @@ class LoginManager(private val context: Context) {
 								}"
 						).build()
 			).execute().body.string()
-	).getString("data")
+	)?.getString("data").orEmpty()
 
 	@Throws(Exception::class)
 	private fun encrypt(

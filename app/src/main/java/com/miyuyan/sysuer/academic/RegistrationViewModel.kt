@@ -5,21 +5,26 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.JwxtModel
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.hasNonNull
+import com.miyuyan.sysuer.api.jsonObjects
 
 class RegistrationViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
 
-	private val _registerInfo = MutableLiveData<JSONObject?>()
-	val registerInfo: LiveData<JSONObject?> = _registerInfo
+	private val _registerInfo = MutableLiveData<JsonObject?>()
+	val registerInfo: LiveData<JsonObject?> = _registerInfo
 
-	private val _payList = MutableLiveData<List<JSONObject>>(emptyList())
-	val payList: LiveData<List<JSONObject>> = _payList
+	private val _payList = MutableLiveData<List<JsonObject>>(emptyList())
+	val payList: LiveData<List<JsonObject>> = _payList
 
-	private val _historyList = MutableLiveData<List<JSONObject>>(emptyList())
-	val historyList: LiveData<List<JSONObject>> = _historyList
+	private val _historyList = MutableLiveData<List<JsonObject>>(emptyList())
+	val historyList: LiveData<List<JsonObject>> = _historyList
 
 	private var historyPage = 0
 	private var historyTotal = 0
@@ -29,14 +34,14 @@ class RegistrationViewModel(application: Application) : AndroidViewModel(applica
 	init {
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
-				if (response.getInteger("code") == 200 && response.get("data") != null) {
+				if (response.getInteger("code") == 200 && response.hasNonNull("data")) {
 					when (code) {
-						0 -> _registerInfo.value = response.getJSONObject("data")
-						1 -> _payList.value = response.getJSONArray("data").filterIsInstance<JSONObject>()
+						0 -> _registerInfo.value = response.getJsonObject("data")
+						1 -> _payList.value = response.getJsonArray("data")?.jsonObjects().orEmpty()
 						2 -> {
-							val data = response.getJSONObject("data")
-							historyTotal = data.getInteger("total")
-							val newRows = data.getJSONArray("rows").filterIsInstance<JSONObject>()
+							val data = response.getJsonObject("data")
+							historyTotal = data?.getInteger("total") ?: 0
+							val newRows = data?.getJsonArray("rows")?.jsonObjects().orEmpty()
 							_historyList.value = _historyList.value?.plus(newRows)
 						}
 					}

@@ -1,12 +1,13 @@
 package com.miyuyan.sysuer.browser.data
 
 import android.util.Log
-import com.alibaba.fastjson2.JSONArray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
+import com.miyuyan.sysuer.api.toJsonArray
+import kotlinx.serialization.json.JsonArray
 
 object ScriptParser {
 	private val client = OkHttpClient()
@@ -27,14 +28,14 @@ object ScriptParser {
 		val updateURL: String?
 		val downloadURL: String?
 		val supportURL: String?
-		val matches = JSONArray()
-		val includes = JSONArray()
-		val excludes = JSONArray()
-		val requires = JSONArray()
-		val resources = JSONArray()
-		val connects = JSONArray()
-		val grants = JSONArray()
-		val antifeatures = JSONArray()
+		val matches = mutableListOf<String>()
+		val includes = mutableListOf<String>()
+		val excludes = mutableListOf<String>()
+		val requires = mutableListOf<String>()
+		val resources = mutableListOf<String>()
+		val connects = mutableListOf<String>()
+		val grants = mutableListOf<String>()
+		val antifeatures = mutableListOf<String>()
 		var runAt: String? = "document-idle"
 		var noframes = false
 		
@@ -118,14 +119,14 @@ object ScriptParser {
 		                        downloadURL = downloadURL,
 		                        supportURL = supportURL,
 		                        script = content,
-		                        matches = matches,
-		                        includes = includes,
-		                        excludes = excludes,
-		                        requires = requires,
-		                        resources = resources,
-		                        connects = connects,
-		                        grants = grants,
-		                        antifeatures = antifeatures,
+		                        matches = matches.toJsonArray(),
+		                        includes = includes.toJsonArray(),
+		                        excludes = excludes.toJsonArray(),
+		                        requires = requires.toJsonArray(),
+		                        resources = resources.toJsonArray(),
+		                        connects = connects.toJsonArray(),
+		                        grants = grants.toJsonArray(),
+		                        antifeatures = antifeatures.toJsonArray(),
 		                        runAt = runAt,
 		                        noframes = noframes)
 	}

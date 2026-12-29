@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.CommonUtil.trim
@@ -66,6 +65,8 @@ import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignRadioButton
 import com.miyuyan.sysuer.theme.design.DesignFloatingToolbarHost
 import com.miyuyan.sysuer.theme.design.DesignSlider
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
 
 /**
  * 教学评价（评教）：单个 [ActivityPager] 承载「评价任务 → 被评课程 → 问卷」三级下钻。
@@ -147,7 +148,7 @@ fun EvaluationRoute(
 
 /** 评价任务列表：瀑布流卡片，滚动到底自动加载下一页 */
 @Composable
-private fun TaskPage(viewModel: EvaluationViewModel, onOpen: (JSONObject) -> Unit) {
+private fun TaskPage(viewModel: EvaluationViewModel, onOpen: (JsonObject) -> Unit) {
 	val state by viewModel.taskState.collectAsStateWithLifecycle()
 	val context = LocalContext.current
 	val open = stringResource(R.string.open)
@@ -159,8 +160,8 @@ private fun TaskPage(viewModel: EvaluationViewModel, onOpen: (JSONObject) -> Uni
 						SectionData(
 								title = trim(item.getString("rwmc")),
 								// 已评满显示已提交图标，否则显示窗口图标（同旧版）
-								icon = if ((item.getString("pjsl").toIntOrNull()
-										?: 0) <= (item.getString("ypsl").toIntOrNull() ?: 0)
+								icon = if ((item.getString("pjsl")?.toIntOrNull()
+										?: 0) <= (item.getString("ypsl")?.toIntOrNull() ?: 0)
 								) R.drawable.submit else R.drawable.window,
 								rows = extractValue(
 										context, item, intArrayOf(
@@ -194,7 +195,7 @@ private fun TaskPage(viewModel: EvaluationViewModel, onOpen: (JSONObject) -> Uni
 
 /** 课程列表：瀑布流卡片 + 分页，评价状态按 lsjgzt 映射为本地化文案 */
 @Composable
-private fun CoursePage(viewModel: EvaluationViewModel, onOpen: (JSONObject) -> Unit) {
+private fun CoursePage(viewModel: EvaluationViewModel, onOpen: (JsonObject) -> Unit) {
 	val state by viewModel.courseState.collectAsStateWithLifecycle()
 	val context = LocalContext.current
 	val open = stringResource(R.string.open)

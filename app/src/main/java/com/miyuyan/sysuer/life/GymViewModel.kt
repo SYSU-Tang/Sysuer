@@ -9,8 +9,6 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.runtime.snapshots.SnapshotStateSet
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.api.LoadGuard
@@ -34,6 +32,18 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.regex.Pattern
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.withPut
+import com.miyuyan.sysuer.api.withRemoved
+import com.miyuyan.sysuer.api.jsonArrayOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 /**
  * 体育场馆预订页面的状态持有者。
@@ -71,7 +81,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	// ============================================================================================
 
 	/** 当前层级的列表：0 层为校区，1 层为场馆 */
-	val fields: SnapshotStateList<JSONObject> = mutableStateListOf()
+	val fields: SnapshotStateList<JsonObject> = mutableStateListOf()
 
 	private val _fieldState = MutableStateFlow(UiState.Unstarted)
 	val fieldState: StateFlow<UiState> = _fieldState.asStateFlow()
@@ -91,14 +101,14 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	// ============================================================================================
 
 	/** 时段网格的扁平单元格，每 [columnCount] 个渲染成一行 */
-	val slots: SnapshotStateList<JSONObject> = mutableStateListOf()
+	val slots: SnapshotStateList<JsonObject> = mutableStateListOf()
 
 	/** 每行的单元格个数（1 列场地名 + N 列时段），0 表示尚无数据 */
 	private val _columnCount = MutableStateFlow(0)
 	val columnCount: StateFlow<Int> = _columnCount.asStateFlow()
 
 	/** UserRole -> 费用模板 */
-	val fees: SnapshotStateMap<String, JSONObject> = mutableStateMapOf()
+	val fees: SnapshotStateMap<String, JsonObject> = mutableStateMapOf()
 
 	/** 已选中的时段单元格下标 */
 	val selected: SnapshotStateSet<Int> = mutableStateSetOf()
@@ -129,7 +139,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	fun selectionSummary(): Pair<String, Int>? {
 		if (selected.isEmpty()) return null
 		val studentFee = fees["学生"] ?: return null
-		val creditFee = studentFee.getInteger("CreditFee") * selected.size
+		val creditFee = (studentFee.getInteger("CreditFee") ?: 0) * selected.size
 		val text = selected.sorted().joinToString("+") { index ->
 			val cell = slots.getOrNull(index)
 			if (cell == null) "" else "${cell.getString("Venue")} ${cell.getString("Duration")}"
@@ -164,12 +174,13 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	/** 提交当前选择；需在已选状态下调用 */
 	fun submit() {
 		val summary = selectionSummary() ?: return
-		val items = JSONArray()
-		selected.sorted().forEach { index ->
-			slots.getOrNull(index)?.getJSONObject("VenueBooking")?.let { items.add(it) }
-		}
+		val items = JsonArray(
+			selected.sorted().mapNotNull { index ->
+				slots.getOrNull(index)?.getJsonObject("VenueBooking")
+			}
+		)
 		val venueName = slots.getOrNull(selected.first())
-			?.getJSONObject("VenueBooking")?.getString("VenueName")
+			?.getJsonObject("VenueBooking")?.getString("VenueName")
 		reserve(items, venueName, summary.second)
 	}
 
@@ -226,33 +237,33 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 		}
 	}
 
-	private fun reserve(items: JSONArray, venueName: String?, creditFee: Int) {
+	private fun reserve(items: JsonArray, venueName: String?, creditFee: Int) {
 		val uuid = generateUUID()
 		val time =
 			LocalDateTime.now().atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneOffset.UTC)
 				.toString()
-		val payload = JSONObject.of(
-			"Identity", uuid,
-			"BookingId", genToken(uuid, hash),
-			"VenueTypeId", type,
-			"VenueBookings", items,
-			"Participants", JSONArray.of(),
-			"Status", "Accepted",
-			"Description", venueName,
-			"CreatedAt", time,
-			"UpdatedAt", time,
-			"ActionedBy", userId,
-			"IsCash", false,
-			"Charge", creditFee
+		val payload = jsonObjectOf(
+			"Identity" to uuid,
+			"BookingId" to genToken(uuid, hash),
+			"VenueTypeId" to type,
+			"VenueBookings" to items,
+			"Participants" to JsonArray(emptyList()),
+			"Status" to "Accepted",
+			"Description" to venueName,
+			"CreatedAt" to time,
+			"UpdatedAt" to time,
+			"ActionedBy" to userId,
+			"IsCash" to false,
+			"Charge" to creditFee
 		)
-		model.enqueue("api/BookingRequestVenue", payload.toJSONString(), Code.RESERVE)
+		model.enqueue("api/BookingRequestVenue", payload.toString(), Code.RESERVE)
 	}
 
 	// ============================================================================================
 	// 我的预约
 	// ============================================================================================
 
-	val reservations: SnapshotStateList<JSONObject> = mutableStateListOf()
+	val reservations: SnapshotStateList<JsonObject> = mutableStateListOf()
 
 	private val _reservationState = MutableStateFlow(UiState.Unstarted)
 	val reservationState: StateFlow<UiState> = _reservationState.asStateFlow()
@@ -304,7 +315,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	// 消费流水（分页）
 	// ============================================================================================
 
-	val orders: SnapshotStateList<JSONObject> = mutableStateListOf()
+	val orders: SnapshotStateList<JsonObject> = mutableStateListOf()
 
 	private val _orderState = MutableStateFlow(UiState.Unstarted)
 	val orderState: StateFlow<UiState> = _orderState.asStateFlow()
@@ -353,10 +364,10 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	// 账户
 	// ============================================================================================
 
-	private val _account = MutableStateFlow<JSONObject?>(null)
-	val account: StateFlow<JSONObject?> = _account.asStateFlow()
+	private val _account = MutableStateFlow<JsonObject?>(null)
+	val account: StateFlow<JsonObject?> = _account.asStateFlow()
 
-	val certificates: SnapshotStateList<JSONObject> = mutableStateListOf()
+	val certificates: SnapshotStateList<JsonObject> = mutableStateListOf()
 
 	private val _accountState = MutableStateFlow(UiState.Unstarted)
 	val accountState: StateFlow<UiState> = _accountState.asStateFlow()
@@ -377,7 +388,7 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 				when (code) {
 					Code.CAMPUS, Code.VENUE -> {
 						fields.clear()
-						response.getJSONArray("data")?.forEach { fields.add(it as JSONObject) }
+						response.getJsonArray("data")?.forEach { (it as? JsonObject)?.let { obj -> fields.add(obj) } }
 						_fieldState.value =
 							if (fields.isEmpty()) UiState.Empty else UiState.Content
 					}
@@ -386,22 +397,23 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
 					Code.FEE -> {
 						fees.clear()
-						response.getJSONArray("data")?.forEach {
-							fees[(it as JSONObject).getString("UserRole")] = it
+						response.getJsonArray("data")?.forEach {
+							val fee = it as? JsonObject ?: return@forEach
+							fee.getString("UserRole")?.let { role -> fees[role] = fee }
 						}
 						loadMe()
 					}
 
 					Code.SWIMMER -> {
-						val data = response.getJSONArray("data")
-						userId = data?.takeUnless { it.isEmpty() }?.getJSONObject(0)
+						val data = response.getJsonArray("data")
+						userId = data?.takeUnless { it.isEmpty() }?.getJsonObject(0)
 							?.getString("UserId")
 						getType()
 					}
 
 					Code.VENUE_TYPE -> {
-						type = response.getJSONArray("data")?.takeUnless { it.isEmpty() }
-							?.getJSONObject(0)?.getString("TypeIdentity")
+						type = response.getJsonArray("data")?.takeUnless { it.isEmpty() }
+							?.getJsonObject(0)?.getString("TypeIdentity")
 					}
 
 					Code.RESERVE -> {
@@ -415,8 +427,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 					Code.RESERVATIONS -> {
 						pendingReservationsKey?.let { reservationsGuard.markLoaded(it) }
 						reservations.clear()
-						response.getJSONArray("data")?.forEach {
-							reservations.add(it as JSONObject)
+						response.getJsonArray("data")?.forEach {
+							(it as? JsonObject)?.let { obj -> reservations.add(obj) }
 						}
 						_reservationState.value =
 							if (reservations.isEmpty()) UiState.Empty else UiState.Content
@@ -424,8 +436,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
 					Code.ORDERS -> {
 						pendingOrdersKey?.let { ordersGuard.markLoaded(it) }
-						response.getJSONArray("Transactions")?.forEach {
-							orders.add(it as JSONObject)
+						response.getJsonArray("Transactions")?.forEach {
+							(it as? JsonObject)?.let { obj -> orders.add(obj) }
 						}
 						total = response.getIntValue("TotalCount")
 						_orderState.value =
@@ -442,8 +454,8 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 
 					Code.SWIMMER_ACCOUNT -> {
 						certificates.clear()
-						response.getJSONArray("data")?.forEach {
-							certificates.add(it as JSONObject)
+						response.getJsonArray("data")?.forEach {
+							(it as? JsonObject)?.let { obj -> certificates.add(obj) }
 						}
 					}
 				}
@@ -452,47 +464,50 @@ class GymViewModel(application: Application) : AndroidViewModel(application) {
 	}
 
 	/** 把「场地 × 时段」二维表铺成一维单元格，并记录可预约总数 */
-	private fun handleSlots(response: JSONObject) {
+	private fun handleSlots(response: JsonObject) {
 		slots.clear()
 		selected.clear()
 		var capacity = 0
 		var columns = -1
 		println(response)
-		response.getJSONArray("data").filterIsInstance<JSONObject>().forEach { item ->
-			val timeslots = item.getJSONArray("Timeslots") ?: return@forEach
+		response.getJsonArray("data")?.jsonObjects()?.forEach { item ->
+			val timeslots = item.getJsonArray("Timeslots") ?: return@forEach
 			if (columns == -1) {
 				// 表头：首格为「时间」，其余为各时段起止
-				slots.add(JSONObject.of("Name", str(R.string.time), "Type", 2))
+				slots.add(jsonObjectOf("Name" to str(R.string.time),  "Type" to 2))
 				timeslots.forEach { slot ->
-					val time = slot as JSONObject
+					val time = slot as? JsonObject ?: return@forEach
 					slots.add(
-							JSONObject.of(
-									"Name",
-									"${time.getString("Start")}\n${time.getString("End")}",
-									"Type",
-									2
+							jsonObjectOf(
+									"Name" to "${time.getString("Start")}\n${time.getString("End")}",
+									"Type" to 2
 							)
 					)
 				}
 				columns = timeslots.size + 1
 			}
-			val venueName = Pattern.compile("(.+)-").matcher(item.getString("VenueName")).replaceAll("")
-			slots.add(JSONObject().fluentPut("VenueName", venueName).fluentPut("Type", 0))
+			val venueName = Pattern.compile("(.+)-").matcher(item.getString("VenueName").orEmpty()).replaceAll("")
+			slots.add(jsonObjectOf("VenueName" to venueName, "Type" to 0))
 			timeslots.forEach { slot ->
-				val time = slot as JSONObject
-				val venueBooking = item.clone()
-				venueBooking.remove("Timeslots")
-				venueBooking["TimeSlots"] = JSONArray.of(
-						time.clone().fluentPut("Date", "${time.getString("Date")}T00:00:00.000Z").apply { remove("AvailableCapacity") })
+				val time = slot as? JsonObject ?: return@forEach
+				val timeSlot = time
+					.withPut("Date", "${time.getString("Date")}T00:00:00.000Z")
+					.withRemoved("AvailableCapacity")
+				val venueBooking = item
+					.withRemoved("Timeslots")
+					.withPut("TimeSlots", jsonArrayOf(timeSlot))
 				slots.add(
-						time.clone().fluentPut("VenueBooking", venueBooking).fluentPut("Type", 1)
-							.fluentPut("Venue", venueName).fluentPut("Duration", "${time.getString("Start")}~${time.getString("End")}")
+						time
+							.withPut("VenueBooking", venueBooking)
+							.withPut("Type", 1)
+							.withPut("Venue", venueName)
+							.withPut("Duration", "${time.getString("Start")}~${time.getString("End")}")
 				)
 				time.getInteger("AvailableCapacity")?.let { capacity += it }
 			}
 			// 补齐整行，保证网格不错位
 			if (columns > 0 && slots.size % columns != 0) {
-				repeat(columns - slots.size % columns) { slots.add(JSONObject.of("Type", 3)) }
+				repeat(columns - slots.size % columns) { slots.add(jsonObjectOf("Type" to 3)) }
 			}
 		}
 		pendingSlotsKey?.let { slotsGuard.markLoaded(it) }

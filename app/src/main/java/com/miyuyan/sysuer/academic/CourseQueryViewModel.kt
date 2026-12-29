@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.SectionData
@@ -13,6 +12,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class CourseQueryViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
@@ -129,7 +137,7 @@ class CourseQueryViewModel(application: Application) : AndroidViewModel(applicat
 					if (code == RESULT_REQUEST) _uiState.value = UiState.Error
 					return@collect
 				}
-				val data = response.getJSONArray("data") ?: return@collect
+				val data = response.getJsonArray("data") ?: return@collect
 				when (code) {
 					YEAR_TERM_REQUEST -> {
 						_yearTerms.value = extractValue(data, "acadYearSemester").filterNotNull()
@@ -174,12 +182,12 @@ class CourseQueryViewModel(application: Application) : AndroidViewModel(applicat
 					}
 
 					RESULT_REQUEST -> {
-						val body = response.getJSONObject("data") ?: return@collect
+						val body = response.getJsonObject("data") ?: return@collect
 						if (page == 1) {
 							total = body.getIntValue("total", 0)
 							sections.clear()
 						}
-						body.getJSONArray("rows").filterIsInstance<JSONObject>().forEach { item ->
+						body.getJsonArray("rows")?.jsonObjects()?.forEach { item ->
 							val rows = extractValue(item, resultNames, resultKeys)
 							// 上课信息中时间与地点以",/ "分隔，换成更易读的排版
 							rows.getOrNull(10)?.value =
@@ -259,28 +267,26 @@ class CourseQueryViewModel(application: Application) : AndroidViewModel(applicat
 		)
 	}
 
-	private fun buildParams(): JSONObject {
-		val params = JSONObject()
-		if (weekDay > 0f) params["weekDay"] = weekDay.toInt().toString()
-		if (beginWeek > 0f) params["beginWeek"] = beginWeek.toInt().toString()
-		if (endWeek > 0f) params["endWeek"] = endWeek.toInt().toString()
-		if (beginLesson > 0f) params["beginLesson"] = beginLesson.toInt().toString()
-		if (endLesson > 0f) params["endLesson"] = endLesson.toInt().toString()
-		if (yearTerm?.isNotBlank() == true) params["yearTerm"] = yearTerm
-		if (endYear?.isNotBlank() == true) params["endYearTerm"] = endYear
-		if (classLevelValue?.isNotBlank() == true) params["classLevelNumber"] = classLevelValue
-		if (campusValue?.isNotBlank() == true) params["openingSchoolNumber"] = campusValue
-		if (courseType?.isNotBlank() == true) params["courseCategoryNumber"] = courseType
-		if (buildingValue?.isNotBlank() == true) params["teachingBuildingID"] = buildingValue
-		if (teachingType?.isNotBlank() == true) params["teachingTypeNumber"] = teachingType
-		if (classroomValue?.isNotBlank() == true) params["classRoomID"] = classroomValue
-		if (departmentValue?.isNotBlank() == true) params["openingUnitNumber"] = departmentValue
-		if (courseName?.isNotBlank() == true) params["courseName"] = courseName
-		if (teacher?.isNotBlank() == true) params["teachingNum"] = teacher
-		if (classNumber?.isNotBlank() == true) params["classNumber"] = classNumber
-		if (className?.isNotBlank() == true) params["className"] = className
-		if (courseNumber?.isNotBlank() == true) params["courseNumber"] = courseNumber
-		return params
+	private fun buildParams(): JsonObject = buildJsonObject {
+		if (weekDay > 0f) put("weekDay", weekDay.toInt().toString())
+		if (beginWeek > 0f) put("beginWeek", beginWeek.toInt().toString())
+		if (endWeek > 0f) put("endWeek", endWeek.toInt().toString())
+		if (beginLesson > 0f) put("beginLesson", beginLesson.toInt().toString())
+		if (endLesson > 0f) put("endLesson", endLesson.toInt().toString())
+		if (yearTerm?.isNotBlank() == true) put("yearTerm", yearTerm)
+		if (endYear?.isNotBlank() == true) put("endYearTerm", endYear)
+		if (classLevelValue?.isNotBlank() == true) put("classLevelNumber", classLevelValue)
+		if (campusValue?.isNotBlank() == true) put("openingSchoolNumber", campusValue)
+		if (courseType?.isNotBlank() == true) put("courseCategoryNumber", courseType)
+		if (buildingValue?.isNotBlank() == true) put("teachingBuildingID", buildingValue)
+		if (teachingType?.isNotBlank() == true) put("teachingTypeNumber", teachingType)
+		if (classroomValue?.isNotBlank() == true) put("classRoomID", classroomValue)
+		if (departmentValue?.isNotBlank() == true) put("openingUnitNumber", departmentValue)
+		if (courseName?.isNotBlank() == true) put("courseName", courseName)
+		if (teacher?.isNotBlank() == true) put("teachingNum", teacher)
+		if (classNumber?.isNotBlank() == true) put("classNumber", classNumber)
+		if (className?.isNotBlank() == true) put("className", className)
+		if (courseNumber?.isNotBlank() == true) put("courseNumber", courseNumber)
 	}
 
 	override fun onCleared() {

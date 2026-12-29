@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
@@ -50,7 +49,6 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import com.alibaba.fastjson2.JSONObject
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
 import com.miyuyan.sysuer.academic.AcademyNotificationRoute
@@ -63,8 +61,8 @@ import com.miyuyan.sysuer.academic.CourseCompletionRoute
 import com.miyuyan.sysuer.academic.CourseDetailRoute
 import com.miyuyan.sysuer.academic.CourseQueryRoute
 import com.miyuyan.sysuer.academic.CourseScheduleRoute
-import com.miyuyan.sysuer.academic.CourseSelectionRoute
 import com.miyuyan.sysuer.academic.CourseSelectedRoute
+import com.miyuyan.sysuer.academic.CourseSelectionRoute
 import com.miyuyan.sysuer.academic.DormRoute
 import com.miyuyan.sysuer.academic.EvaluationRoute
 import com.miyuyan.sysuer.academic.ExamRoute
@@ -79,51 +77,49 @@ import com.miyuyan.sysuer.academic.PersonalInformationRoute
 import com.miyuyan.sysuer.academic.PersonalTrainingProgramRoute
 import com.miyuyan.sysuer.academic.PhysicalFitnessTestResultRoute
 import com.miyuyan.sysuer.academic.RegistrationRoute
-import com.miyuyan.sysuer.academic.SchoolCalendarRoute
 import com.miyuyan.sysuer.academic.RoomQueryRoute
+import com.miyuyan.sysuer.academic.SchoolCalendarRoute
 import com.miyuyan.sysuer.academic.SchoolEnrollmentRoute
 import com.miyuyan.sysuer.academic.SchoolWorkWarningRoute
 import com.miyuyan.sysuer.academic.TrainingProgramRoute
 import com.miyuyan.sysuer.api.PreferenceViewModel
 import com.miyuyan.sysuer.api.ShortcutReader
+import com.miyuyan.sysuer.api.getBooleanValue
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getString
 import com.miyuyan.sysuer.browser.BrowserRoute
 import com.miyuyan.sysuer.browser.JsDetailRoute
 import com.miyuyan.sysuer.browser.JsListRoute
 import com.miyuyan.sysuer.browser.RichTextRoute
 import com.miyuyan.sysuer.extra.AboutRoute
 import com.miyuyan.sysuer.extra.DevelopRoute
-import com.miyuyan.sysuer.extra.SettingRoute
 import com.miyuyan.sysuer.extra.PrivacyRoute
+import com.miyuyan.sysuer.extra.SettingRoute
 import com.miyuyan.sysuer.extra.UpdateRoute
 import com.miyuyan.sysuer.home.DashboardViewModel
 import com.miyuyan.sysuer.home.ServiceConfig
-import com.miyuyan.sysuer.life.NetPayRoute
-import com.miyuyan.sysuer.life.NewsRoute
 import com.miyuyan.sysuer.life.EnergyRoute
 import com.miyuyan.sysuer.life.GymRoute
+import com.miyuyan.sysuer.life.NetPayRoute
+import com.miyuyan.sysuer.life.NewsRoute
 import com.miyuyan.sysuer.life.PayRoute
 import com.miyuyan.sysuer.life.SchoolBusRoute
-import com.miyuyan.sysuer.todo.TodoRoute
-import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.nav.About
 import com.miyuyan.sysuer.nav.AcademyNotification
 import com.miyuyan.sysuer.nav.Agenda
 import com.miyuyan.sysuer.nav.AssistantEvaluation
 import com.miyuyan.sysuer.nav.AssistantInfo
-import com.miyuyan.sysuer.nav.ClassroomQuery
-import com.miyuyan.sysuer.nav.CET
 import com.miyuyan.sysuer.nav.Browser
-import com.miyuyan.sysuer.nav.DetailPanePlaceholder
-import com.miyuyan.sysuer.nav.JsDetail
-import com.miyuyan.sysuer.nav.JsList
+import com.miyuyan.sysuer.nav.CET
+import com.miyuyan.sysuer.nav.ClassroomQuery
 import com.miyuyan.sysuer.nav.CourseCompletion
 import com.miyuyan.sysuer.nav.CourseDetail
-import com.miyuyan.sysuer.nav.Developer
-import com.miyuyan.sysuer.nav.Setting
 import com.miyuyan.sysuer.nav.CourseQuery
-import com.miyuyan.sysuer.nav.CourseSelected
 import com.miyuyan.sysuer.nav.CourseSchedule
+import com.miyuyan.sysuer.nav.CourseSelected
 import com.miyuyan.sysuer.nav.CourseSelection
+import com.miyuyan.sysuer.nav.DetailPanePlaceholder
+import com.miyuyan.sysuer.nav.Developer
 import com.miyuyan.sysuer.nav.Dorm
 import com.miyuyan.sysuer.nav.EnergyFee
 import com.miyuyan.sysuer.nav.Evaluation
@@ -133,6 +129,8 @@ import com.miyuyan.sysuer.nav.GradeForLevel
 import com.miyuyan.sysuer.nav.GymReservation
 import com.miyuyan.sysuer.nav.Home
 import com.miyuyan.sysuer.nav.Homework
+import com.miyuyan.sysuer.nav.JsDetail
+import com.miyuyan.sysuer.nav.JsList
 import com.miyuyan.sysuer.nav.LeaveReturnRegistration
 import com.miyuyan.sysuer.nav.LeaveReturnRegistrationDetail
 import com.miyuyan.sysuer.nav.LeaveSlip
@@ -153,6 +151,7 @@ import com.miyuyan.sysuer.nav.SchoolBus
 import com.miyuyan.sysuer.nav.SchoolCalendar
 import com.miyuyan.sysuer.nav.SchoolEnrollment
 import com.miyuyan.sysuer.nav.SchoolWorkWarning
+import com.miyuyan.sysuer.nav.Setting
 import com.miyuyan.sysuer.nav.StudentPartTime
 import com.miyuyan.sysuer.nav.SysuerNavDisplay
 import com.miyuyan.sysuer.nav.Todo
@@ -165,9 +164,12 @@ import com.miyuyan.sysuer.theme.SysuerTheme
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import com.miyuyan.sysuer.theme.design.DialogAction
 import com.miyuyan.sysuer.theme.design.DialogActionRole
+import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
+import com.miyuyan.sysuer.todo.TodoRoute
 import com.miyuyan.sysuer.widget.TomorrowClassWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import rikka.shizuku.Shizuku
 import java.io.File
 
@@ -695,7 +697,7 @@ class MainActivity : BaseActivity() {
 	}
 
 	@Composable
-	fun UpdateDialog(response: JSONObject) {
+	fun UpdateDialog(response: JsonObject) {
 		var showUpdateDialog by remember { mutableStateOf(false) }
 		var dismissed by remember { mutableStateOf(false) }
 		var title = R.string.release_version_detected
@@ -707,7 +709,7 @@ class MainActivity : BaseActivity() {
 					packageManager.getPackageInfo(
 							packageName, 0
 					)
-			) < response.getInteger("version")
+			) < (response.getInteger("version") ?: 0)
 		) {
 			path = "${
 				Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
@@ -725,9 +727,9 @@ class MainActivity : BaseActivity() {
 						"generationVersion"
 				)
 			) {
-				val minorVersion = response.getInteger("minorVersion")
-				val majorVersion = response.getInteger("majorVersion")
-				val generationVersion = response.getInteger("generationVersion")
+				val minorVersion = response.getInteger("minorVersion") ?: 0
+				val majorVersion = response.getInteger("majorVersion") ?: 0
+				val generationVersion = response.getInteger("generationVersion") ?: 0
 				val isBeta = response.getBooleanValue("isBeta", true)
 				if (generationVersion > BuildConfig.VERSION_GENERATION || (generationVersion == BuildConfig.VERSION_GENERATION && majorVersion > BuildConfig.VERSION_MAJOR) || (generationVersion == BuildConfig.VERSION_GENERATION && majorVersion == BuildConfig.VERSION_MAJOR && minorVersion > BuildConfig.VERSION_MINOR) && isBeta) {
 					val versionName = "${generationVersion}.${majorVersion}.${minorVersion}-beta"

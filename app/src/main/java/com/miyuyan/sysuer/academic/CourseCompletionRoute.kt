@@ -29,6 +29,8 @@ import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
 import com.miyuyan.sysuer.theme.design.DesignSearchBar
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getFloatValue
 
 @Composable
 fun CourseCompletionRoute(

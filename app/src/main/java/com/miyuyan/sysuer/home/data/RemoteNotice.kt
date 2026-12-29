@@ -1,13 +1,20 @@
 package com.miyuyan.sysuer.home.data
 
-import com.alibaba.fastjson2.JSON
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getLong
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.jsonObjects
+import com.miyuyan.sysuer.api.parseJsonElement
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 const val REMOTE_NOTICE_URL = "https://sysu-tang.github.io/sysuer-website/notice.json"
 const val NOTICE_REFRESH_INTERVAL_MILLIS = 30L * 60L * 1000L
@@ -146,16 +153,9 @@ internal fun parseNoticeTimeMillis(
 	}
 }
 
-private fun JSONObject.optionalLong(key: String): Long? {
-	if (!containsKey(key) || get(key) == null) return null
-	return when (val v = get(key)) {
-		is Number -> v.toLong()
-		is String -> v.trim().toLongOrNull()
-		else -> null
-	}
-}
+private fun JsonObject.optionalLong(key: String): Long? = getLong(key)
 
-private fun parseNoticeActionObject(obj: JSONObject, legacyFlat: Boolean = false): NoticeAction? {
+private fun parseNoticeActionObject(obj: JsonObject, legacyFlat: Boolean = false): NoticeAction? {
 	val url = obj.getString("url")?.trim().orEmpty()
 	val rawType = if (legacyFlat) obj.getString("actionType") ?: obj.getString("type")
 	else obj.getString("type") ?: obj.getString("actionType")
@@ -178,12 +178,12 @@ private fun parseNoticeActionObject(obj: JSONObject, legacyFlat: Boolean = false
 	return action.takeIf { it.isExecutable() }
 }
 
-private fun parseNoticeActions(obj: JSONObject): List<NoticeAction> {
-	val actionsArray = obj.getJSONArray("actions")
+private fun parseNoticeActions(obj: JsonObject): List<NoticeAction> {
+	val actionsArray = obj.getJsonArray("actions")
 	if (actionsArray != null && actionsArray.isNotEmpty()) {
-		return actionsArray.filterIsInstance<JSONObject>().mapNotNull { parseNoticeActionObject(it) }
+		return actionsArray.jsonObjects().mapNotNull { parseNoticeActionObject(it) }
 	}
-	val actionObj = obj.getJSONObject("action")
+	val actionObj = obj.getJsonObject("action")
 	if (actionObj != null) {
 		return listOfNotNull(parseNoticeActionObject(actionObj))
 	}
@@ -195,15 +195,13 @@ fun parseRemoteNotices(
 	zoneId: ZoneId = ZoneId.systemDefault(),
 ): List<RemoteNotice> {
 	if (rawJson.isBlank()) return emptyList()
-	val array: JSONArray = runCatching {
-		when (val parsed = JSON.parse(rawJson)) {
-			is JSONArray -> parsed
-			is JSONObject -> parsed.getJSONArray("notices") ?: JSONArray()
-			else -> JSONArray()
-		}
-	}.getOrNull() ?: return emptyList()
+	val array: JsonArray = when (val parsed = parseJsonElement(rawJson)) {
+		is JsonArray -> parsed
+		is JsonObject -> parsed.getJsonArray("notices") ?: JsonArray(emptyList())
+		else -> return emptyList()
+	}
 
-	return array.filterIsInstance<JSONObject>().mapNotNull { obj ->
+	return array.jsonObjects().mapNotNull { obj ->
 		val id = obj.getString("id")?.trim().orEmpty()
 		val title = obj.getString("title")?.trim().orEmpty()
 		if (id.isEmpty() || title.isEmpty()) return@mapNotNull null

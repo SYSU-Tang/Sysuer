@@ -3,7 +3,6 @@ package com.miyuyan.sysuer.academic
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.XgxtModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -13,6 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 data class DropdownOption(
 	val label: String,
@@ -23,8 +29,8 @@ class LeaveReturnRegistrationDetailViewModel(application: Application) :
 	AndroidViewModel(application) {
 	private val model: XgxtModel = XgxtModel(application)
 
-	private val _detailInfo = MutableStateFlow<JSONObject?>(null)
-	val detailInfo: StateFlow<JSONObject?> = _detailInfo.asStateFlow()
+	private val _detailInfo = MutableStateFlow<JsonObject?>(null)
+	val detailInfo: StateFlow<JsonObject?> = _detailInfo.asStateFlow()
 
 	private val _uiState = MutableStateFlow(UiState.Loading)
 	val uiState: StateFlow<UiState> = _uiState.asStateFlow()
@@ -86,7 +92,7 @@ class LeaveReturnRegistrationDetailViewModel(application: Application) :
 				if (response.getInteger("code") == 200) {
 					when (code) {
 						0 -> {
-							_detailInfo.value = response.getJSONObject("data")?.also { data ->
+							_detailInfo.value = response.getJsonObject("data")?.also { data ->
 								val sflx = data.getString("sflx", "0")
 								_isStay.value = sflx
 								_leaveDate.value = data.getString("yjlxsj", "")
@@ -143,9 +149,9 @@ class LeaveReturnRegistrationDetailViewModel(application: Application) :
 		}
 	}
 
-	private fun parseDropdownOptions(response: JSONObject): List<DropdownOption> {
-		val array = response.getJSONArray("data") ?: return emptyList()
-		return array.filterIsInstance<JSONObject>().map { obj ->
+	private fun parseDropdownOptions(response: JsonObject): List<DropdownOption> {
+		val array = response.getJsonArray("data") ?: return emptyList()
+		return array.jsonObjects().map { obj ->
 			val label = obj.getString("label", "")
 			val value = obj.getString("value", "")
 			DropdownOption(label, value)
@@ -219,36 +225,26 @@ class LeaveReturnRegistrationDetailViewModel(application: Application) :
 	fun save(id: String) {
 		viewModelScope.launch {
 			if (_isStay.value == "0") {
-				val json = JSONObject.of(
-						"cjlfxgzId",
-						id,
-						"sflx",
-						"0",
-						"yjlxsj",
-						_leaveDate.value,
-						"yjfxsj",
-						_returnDate.value,
-						"qxlx",
-						_destinationType.value,
-						"jtgj",
-						_transportation.value,
-						"wcd",
-						JSONObject.of(
-								"gj", _country.value, "sf", _province.value, "cs", _city.value
+				val json = jsonObjectOf(
+						"cjlfxgzId" to id,
+						"sflx" to "0",
+						"yjlxsj" to _leaveDate.value,
+						"yjfxsj" to _returnDate.value,
+						"qxlx" to _destinationType.value,
+						"jtgj" to _transportation.value,
+						"wcd" to jsonObjectOf(
+								"gj" to _country.value, "sf" to _province.value, "cs" to _city.value
 						),
-						"wcdgj",
-						_country.value,
-						"wcdsf",
-						_province.value,
-						"wcdcs",
-						_city.value
+						"wcdgj" to _country.value,
+						"wcdsf" to _province.value,
+						"wcdcs" to _city.value
 				)
-				model.enqueue("jjrlfx/api/sm-jjrlfx/student/register", json.toJSONString(), 6)
+				model.enqueue("jjrlfx/api/sm-jjrlfx/student/register", json.toString(), 6)
 			} else {
-				val json = JSONObject.of(
-						"cjlfxgzId", id, "sflx", "1", "lxyy", _stayReason.value
+				val json = jsonObjectOf(
+						"cjlfxgzId" to id, "sflx" to "1", "lxyy" to _stayReason.value
 				)
-				model.enqueue("jjrlfx/api/sm-jjrlfx/student/register", json.toJSONString(), 6)
+				model.enqueue("jjrlfx/api/sm-jjrlfx/student/register", json.toString(), 6)
 			}
 		}
 	}

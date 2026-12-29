@@ -8,14 +8,20 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.model.PjxtModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.jsonObjects
+import com.miyuyan.sysuer.api.strings
 
 /**
  * 教学评价（评教）的状态持有者。
@@ -26,7 +32,7 @@ import kotlinx.coroutines.launch
  * 请求码集中定义，三级数据与作答状态以 Snapshot / StateFlow 暴露给 UI。
  *
  * 提交报文（pjidlist / pjjglist / pjzt 及其内层 pjxxlist）与旧实现逐字段保持一致，
- * 作答状态直接写回原始 JSONArray，避免拼装环节产生差异。
+ * 作答状态直接写回原始 JsonArray，避免拼装环节产生差异。
  */
 class EvaluationViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -45,10 +51,10 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 	// ============================================================================================
 
 	/** 第一级：评价任务 */
-	val tasks = mutableStateListOf<JSONObject>()
+	val tasks = mutableStateListOf<JsonObject>()
 
 	/** 第二级：任务下的被评课程 */
-	val courses = mutableStateListOf<JSONObject>()
+	val courses = mutableStateListOf<JsonObject>()
 
 	/** 第三级：课程问卷（按被评人分组的题目） */
 	val subjects = mutableStateListOf<EvalSubject>()
@@ -106,13 +112,13 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 				}
 				when (code) {
 					Code.TASKS -> {
-						val result = response.getJSONObject("result") ?: return@collect
+						val result = response.getJsonObject("result") ?: return@collect
 						if (taskPage == 1) {
 							taskTotal = result.getIntValue("total", -1)
 							tasks.clear()
 						}
-						val page = result.getJSONArray("list")
-							?.filterIsInstance<JSONObject>() ?: emptyList()
+						val page = result.getJsonArray("list")
+							?.jsonObjects() ?: emptyList()
 						taskLastCount = page.size
 						page.forEach { tasks.add(it) }
 						_taskState.value =
@@ -120,13 +126,13 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 					}
 
 					Code.COURSES -> {
-						val result = response.getJSONObject("result") ?: return@collect
+						val result = response.getJsonObject("result") ?: return@collect
 						if (coursePage == 1) {
 							courseTotal = result.getIntValue("total", -1)
 							courses.clear()
 						}
-						val page = result.getJSONArray("list")
-							?.filterIsInstance<JSONObject>() ?: emptyList()
+						val page = result.getJsonArray("list")
+							?.jsonObjects() ?: emptyList()
 						courseLastCount = page.size
 						page.forEach { courses.add(it) }
 						_courseState.value =
@@ -134,7 +140,7 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 					}
 
 					Code.QUESTIONNAIRE ->
-						parseQuestionnaire(response.getJSONObject("result"))
+						parseQuestionnaire(response.getJsonObject("result"))
 
 					Code.SAVE -> model.contextUtil.toast(
 							R.string.save_successful
@@ -181,7 +187,7 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 	}
 
 	/** 选定任务，加载其课程列表（第一页） */
-	fun loadCourses(task: JSONObject) {
+	fun loadCourses(task: JsonObject) {
 		rwid = task.getString("rwid", "")
 		firstwjid = task.getString("firstwjid")
 		pjrdm = task.getString("pjrdm")
@@ -217,7 +223,7 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 	 * 参数取自课程对象的字段，与旧 Fragment 的 arguments 一致；缺省字段沿用旧的
 	 * "null" 字面量拼接，保证请求 URL 与迁移前完全相同。
 	 */
-	fun openQuestionnaire(course: JSONObject) {
+	fun openQuestionnaire(course: JsonObject) {
 		subjects.clear()
 		_questionnaireState.value = UiState.Loading
 		val pjzt = if (course.getString("lsjgzt") == "2") "1" else ""
@@ -250,39 +256,37 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 	// ============================================================================================
 
 	/** 作答报文，结构同旧实现：{"pjidlist":[],"pjjglist":[],"pjzt":"2"} */
-	private val answers = JSONObject.parseObject(
-			"{\"pjidlist\":[],\"pjjglist\":[],\"pjzt\": \"2\"}"
-	)
+	private val pjjgList = mutableListOf<MutableMap<String, Any?>>()
 
-	private fun parseQuestionnaire(result: JSONObject?) {
+	private fun parseQuestionnaire(result: JsonObject?) {
 		subjects.clear()
-		answers.getJSONArray("pjjglist").clear()
-		result?.getJSONArray("assessedObjList")?.forEach outer@{ assessedObj ->
-			val assessed = assessedObj as? JSONObject ?: return@outer
-			assessed.getJSONArray("bpdxList")?.forEach { obj ->
-				val bpdx = obj as? JSONObject ?: return@forEach
-				val pjjg = bpdx.clone().apply {
+		pjjgList.clear()
+		result?.getJsonArray("assessedObjList")?.forEach outer@{ assessedObj ->
+			val assessed = assessedObj as? JsonObject ?: return@outer
+			assessed.getJsonArray("bpdxList")?.forEach { obj ->
+				val bpdx = obj as? JsonObject ?: return@forEach
+				val pjxxItems = mutableListOf<MutableMap<String, Any?>>()
+				val pjjg: MutableMap<String, Any?> = LinkedHashMap<String, Any?>(bpdx).apply {
 					remove("dtjgList")
-					put("pjxxlist", JSONArray())
+					put("pjxxlist", pjxxItems)
 				}
-				answers.getJSONArray("pjjglist").add(pjjg)
+				pjjgList.add(pjjg)
 				val questions = mutableListOf<EvalQuestion>()
-				bpdx.getJSONArray("dtjgList")?.forEach { topic ->
-					val question = topic as? JSONObject ?: return@forEach
-					val pjxxlist = JSONObject.parseObject(
-							"{\"sjly\": \"1\"," +
-									"\"stlx\": \"${question.getString("tmlx", "1")}\"," +
-									"\"wjid\": \"${bpdx.getString("wjid")}\"," +
-									"\"wjssrwid\": \"${bpdx.getString("wjssrwid")}\"," +
-									"\"wjstctid\": \"\"," +
-									"\"wjstid\": \"${question.getString("tmid")}\"," +
-									"\"xxdalist\": []}"
+				bpdx.getJsonArray("dtjgList")?.forEach { topic ->
+					val question = topic as? JsonObject ?: return@forEach
+					val tmxxda = (question.getJsonArray("tmxxda")?.strings() ?: emptyList()).toMutableList()
+					val pjxxlist: MutableMap<String, Any?> = linkedMapOf(
+						"sjly" to "1",
+						"stlx" to question.getString("tmlx", "1"),
+						"wjid" to bpdx.getString("wjid").orEmpty(),
+						"wjssrwid" to bpdx.getString("wjssrwid").orEmpty(),
+						"wjstctid" to "",
+						"wjstid" to question.getString("tmid").orEmpty(),
+						"xxdalist" to tmxxda,
 					)
-					val tmxxda = question.getJSONArray("tmxxda") ?: JSONArray()
-					pjxxlist["xxdalist"] = tmxxda
-					pjjg.getJSONArray("pjxxlist").add(pjxxlist)
-					val options = question.getJSONArray("tmxxlist")
-							?.filterIsInstance<JSONObject>() ?: emptyList()
+					pjxxItems.add(pjxxlist)
+					val options = question.getJsonArray("tmxxlist")
+							?.jsonObjects() ?: emptyList()
 					when (question.getString("tmlx")) {
 						// 1 选项题：一个题目、多个候选项
 						"1" -> questions.add(
@@ -306,9 +310,9 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 						// 6 文本题：每个候选项一个输入框。与旧实现一致，
 						// pjxxlist 的 wjstctid / wjstid / xxdalist 会被最后一项覆盖
 						"6" -> options.forEach { tmxx ->
-							val xxda = tmxx.getJSONArray("xxda") ?: JSONArray()
-							pjxxlist["wjstctid"] = tmxx.getString("tmxxid")
-							pjxxlist["wjstid"] = tmxx.getString("tmid")
+							val xxda = (tmxx.getJsonArray("xxda")?.strings() ?: emptyList()).toMutableList()
+							pjxxlist["wjstctid"] = tmxx.getString("tmxxid").orEmpty()
+							pjxxlist["wjstid"] = tmxx.getString("tmid").orEmpty()
 							pjxxlist["xxdalist"] = xxda
 							questions.add(
 									EvalQuestion(
@@ -336,8 +340,12 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 	fun submit() = postEvaluation("1", Code.SUBMIT)
 
 	private fun postEvaluation(pjzt: String, code: Int) {
-		answers["pjzt"] = pjzt
-		model.enqueue("evaluationPattern/submitSaveEvaluation", "$answers", code)
+		val payload = jsonObjectOf(
+			"pjidlist" to emptyList<String>(),
+			"pjjglist" to pjjgList,
+			"pjzt" to pjzt,
+		)
+		model.enqueue("evaluationPattern/submitSaveEvaluation", payload.toString(), code)
 	}
 
 	/** 重置全部作答 */
@@ -374,12 +382,12 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 /** 题型，对应接口字段 tmlx */
 enum class QuestionType { SingleChoice, Rank, Text }
 
-/** 一道题目；作答状态为 Compose 可观察字段，写入时同步回原始 [answer] JSONArray */
+/** 一道题目；作答状态为 Compose 可观察字段，写入时同步回原始 [answer] JsonArray */
 class EvalQuestion(
 	val title: String?,
 	val type: QuestionType,
-	val options: List<JSONObject> = emptyList(),
-	private val answer: JSONArray,
+	val options: List<JsonObject> = emptyList(),
+	private val answer: MutableList<String>,
 ) {
 	/** 选项题选中下标，-1 表示未作答 */
 	val selectedIndex: MutableIntState = mutableIntStateOf(
@@ -403,13 +411,13 @@ class EvalQuestion(
 	)
 
 	private val currentOption: String?
-		get() = if (answer.isEmpty()) null else answer.getString(0)
+		get() = answer.firstOrNull()
 
 	private val currentRankValue: Int
-		get() = if (answer.isEmpty()) DEFAULT_RANK else answer.getString(0)?.toIntOrNull() ?: DEFAULT_RANK
+		get() = answer.firstOrNull()?.toIntOrNull() ?: DEFAULT_RANK
 
 	private val currentText: String
-		get() = if (answer.isEmpty()) "" else answer.getString(0).orEmpty()
+		get() = answer.firstOrNull().orEmpty()
 
 	/** 选中选项；重复点击同一项视为取消作答 */
 	fun selectOption(index: Int) {
@@ -458,7 +466,8 @@ class EvalQuestion(
 	 * 数组为空时改用 add，避免越界同时保持单元素报文。
 	 */
 	private fun setFirst(value: String?) {
-		if (answer.isEmpty()) answer.add(value) else answer[0] = value
+		val v = value ?: ""
+		if (answer.isEmpty()) answer.add(v) else answer[0] = v
 	}
 
 	companion object {

@@ -20,6 +20,7 @@ import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun PrivacyRoute(

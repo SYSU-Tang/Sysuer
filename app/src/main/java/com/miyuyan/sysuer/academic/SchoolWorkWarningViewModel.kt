@@ -8,12 +8,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.SectionData
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 class SchoolWorkWarningViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
@@ -27,13 +30,14 @@ class SchoolWorkWarningViewModel(application: Application) : AndroidViewModel(ap
 	init {
 		viewModelScope.launch {
 			model.message.collect { [_, response] ->
-				if (response.getInteger("code") == 200) response.getJSONObject("data")?.let {
-					if (total == -1) total = it.getInteger("total")
+				if (response.getInteger("code") == 200) response.getJsonObject("data")?.let {
+					if (total == -1) total = it.getInteger("total") ?: -1
 					var order = sections.size
-					it.getJSONArray("rows").forEach { a: Any? ->
+					it.getJsonArray("rows")?.forEach { a ->
+						val item = a as? JsonObject ?: return@forEach
 						sections.add(SectionData("${++order}",
 						                         R.drawable.warning,
-						                         extractValue(a as JSONObject,
+						                         extractValue(item,
 						                                      arrayOf("预警结果", "预警操作学期", "预警学期", "生成预警档案时间", "档案ID", "警告程度"),
 						                                      arrayOf("alarmResultName", "alarmOperationTerm", "alarmTerm", "createTime", "archivceID", "alarmResult"))))
 					}

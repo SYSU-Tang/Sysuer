@@ -3,13 +3,16 @@ package com.miyuyan.sysuer.extra
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.TargetHost
 import com.miyuyan.sysuer.model.PayModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.hasNonNull
 
 class PrivacyViewModel(application: Application) : AndroidViewModel(application) {
 	val model: PayModel = PayModel(application)
@@ -20,8 +23,8 @@ class PrivacyViewModel(application: Application) : AndroidViewModel(application)
 	private val _password = MutableStateFlow("")
 	val password: StateFlow<String> = _password.asStateFlow()
 
-	private val _personData = MutableStateFlow<JSONObject?>(null)
-	val personData: StateFlow<JSONObject?> = _personData.asStateFlow()
+	private val _personData = MutableStateFlow<JsonObject?>(null)
+	val personData: StateFlow<JsonObject?> = _personData.asStateFlow()
 
 	init {
 		viewModelScope.launch {
@@ -33,9 +36,9 @@ class PrivacyViewModel(application: Application) : AndroidViewModel(application)
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
 				if (response.getInteger("code") == 200) {
-					if (response.get("data") != null) {
+					if (response.hasNonNull("data")) {
 						if (code == PERSON_REQUEST) {
-							_personData.value = response.getJSONObject("data")
+							_personData.value = response.getJsonObject("data")
 						}
 					}
 				}

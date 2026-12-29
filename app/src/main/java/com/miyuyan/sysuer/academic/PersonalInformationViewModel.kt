@@ -5,21 +5,24 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.XgxtModel
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class PersonalInformationViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: XgxtModel = XgxtModel(application)
 
-	private val _infoList = MutableLiveData<List<JSONObject>>(emptyList())
-	val infoList: LiveData<List<JSONObject>> = _infoList
+	private val _infoList = MutableLiveData<List<JsonObject>>(emptyList())
+	val infoList: LiveData<List<JsonObject>> = _infoList
 
 	init {
 		viewModelScope.launch {
 			model.message.collect { [_, response] ->
 				if (response.containsKey("code") && response.getInteger("code") == 200) {
-					_infoList.value = response.getJSONArray("data").filterIsInstance<JSONObject>()
+					_infoList.value = response.getJsonArray("data")?.jsonObjects().orEmpty()
 				}
 			}
 		}

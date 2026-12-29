@@ -5,8 +5,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.LoadGuard
@@ -16,11 +14,19 @@ import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 class ExamViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
-	val termList: MutableStateFlow<JSONArray?> = MutableStateFlow(null)
-	val examWeekList: MutableStateFlow<JSONArray?> = MutableStateFlow(null)
+	val termList: MutableStateFlow<JsonArray?> = MutableStateFlow(null)
+	val examWeekList: MutableStateFlow<JsonArray?> = MutableStateFlow(null)
 	val term: MutableStateFlow<String?> = MutableStateFlow(null)
 	val examWeek: MutableStateFlow<String?> = MutableStateFlow(null)
 	val examWeekId: MutableStateFlow<String?> = MutableStateFlow(null)
@@ -42,20 +48,20 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 					when (code) {
 						1 -> {
 							termsGuard.markLoaded(Unit)
-							termList.value = response.getJSONArray("data")
+							termList.value = response.getJsonArray("data")
 						}
 
 						2 -> {
 							termGuard.markLoaded(Unit)
 							term.value =
-								response.getJSONObject("data").getString("acadYearSemester")
+								response.getJsonObject("data")?.getString("acadYearSemester")
 						}
 
 						3 -> {
 							pendingExamWeekTerm?.let { examWeekGuard.markLoaded(it) }
-							examWeekList.value = response.getJSONArray("data")
-							val finalExamWeek = response.getJSONArray("data")
-								.firstOrNull { (it as JSONObject).getString("examWeekName") == "18-19周期末考" } as? JSONObject
+							examWeekList.value = response.getJsonArray("data")
+							val finalExamWeek = response.getJsonArray("data")
+								?.firstOrNull { (it as? JsonObject)?.getString("examWeekName") == "18-19周期末考" } as? JsonObject
 							examWeekId.value = finalExamWeek?.getString("examWeekId")
 							examWeek.value = finalExamWeek?.getString("examWeekName")
 						}
@@ -63,39 +69,37 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 						4 -> {
 							pendingResultKey?.let { resultGuard.markLoaded(it) }
 							_sections.clear()
-							if (response.getJSONArray("data").isEmpty()) _uiState.value =
-								UiState.Empty else response.getJSONArray("data")
-								?.forEach { a: Any? ->
-									val timeTable = (a as JSONObject).getJSONObject("timetable")
-									if (timeTable.isEmpty()) _uiState.value = UiState.Empty
-									else _uiState.value = UiState.Content
-									timeTable.keys.sorted().forEach {
-										timeTable[it]?.let { item ->
-											(item as JSONArray).forEach { o: Any? ->
-												_sections.add(
-													SectionData(
-														(o as JSONObject).getString("examSubjectName"),
-														rows = extractValue(
-															application, o, intArrayOf(
-																R.string.subject,
-																R.string.exam_classroom,
-																R.string.duration,
-																R.string.date,
-																R.string.year
-															), arrayOf(
-																"examSubjectName",
-																"classroomNumber",
-																"durationTime",
-																"examDate",
-																"acadYear"
-															)
-														)
+							response.getJsonArray("data")?.forEach { a ->
+								val timeTable = (a as? JsonObject)?.getJsonObject("timetable")
+									?: return@forEach
+								timeTable.keys.sorted().forEach { key ->
+									timeTable.getJsonArray(key)?.forEach { o ->
+										val obj = o as? JsonObject ?: return@forEach
+										_sections.add(
+											SectionData(
+												obj.getString("examSubjectName"),
+												rows = extractValue(
+													application, obj, intArrayOf(
+														R.string.subject,
+														R.string.exam_classroom,
+														R.string.duration,
+														R.string.date,
+														R.string.year
+													), arrayOf(
+														"examSubjectName",
+														"classroomNumber",
+														"durationTime",
+														"examDate",
+														"acadYear"
 													)
 												)
-											}
-										}
+											)
+										)
 									}
 								}
+							}
+							_uiState.value =
+								if (_sections.isEmpty()) UiState.Empty else UiState.Content
 						}
 					}
 				} else {
@@ -136,10 +140,11 @@ class ExamViewModel(application: Application) : AndroidViewModel(application) {
 		if (key.first == null || key.second == null) return
 		if (!resultGuard.tryStart(key, force)) return
 		pendingResultKey = key
-		val data = JSONObject()
+		val data = buildJsonObject {
+			if (term.value != null) put("acadYear", term.value)
+			if (examWeekId.value != null) put("examWeekName", examWeekId.value)
+		}
 		_uiState.value = UiState.Loading
-		if (term.value != null) data["acadYear"] = term.value
-		if (examWeekId.value != null) data["examWeekName"] = examWeekId.value
 		model.enqueue("jwxt/examination-manage/classroomResource/queryStuEaxmInfo", "$data", 4)
 	}
 }

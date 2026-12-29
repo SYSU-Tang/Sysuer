@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.nav.navigateBack
@@ -22,6 +21,9 @@ import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getJsonArray
 
 @Composable
 fun DormRoute(
@@ -75,8 +77,8 @@ fun DormRoute(
     }
     val roomInfo = remember(dormInfo) {
         val snapshotList = mutableStateListOf<SectionData>()
-        dormInfo?.getJSONArray("stayRecordList")?.forEach { e: Any? ->
-            val item = e as JSONObject
+        dormInfo?.getJsonArray("stayRecordList")?.forEach { e ->
+            val item = e as? JsonObject ?: return@forEach
             snapshotList.add(
                 SectionData(
                     title = item.getString("schoolYear"),
@@ -113,8 +115,8 @@ fun DormRoute(
     }
     val feeInfo = remember(dormInfo) {
         val snapshotList = mutableStateListOf<SectionData>()
-        dormInfo?.getJSONArray("stayChargeRecordList")?.forEach { e: Any? ->
-            val item = e as JSONObject
+        dormInfo?.getJsonArray("stayChargeRecordList")?.forEach { e ->
+            val item = e as? JsonObject ?: return@forEach
             snapshotList.add(
                 SectionData(
                     title = item.getString("schoolYear"),

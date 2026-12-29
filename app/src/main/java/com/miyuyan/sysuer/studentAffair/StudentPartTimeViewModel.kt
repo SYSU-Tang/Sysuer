@@ -3,25 +3,29 @@ package com.miyuyan.sysuer.studentAffair
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.XgxtModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class StudentPartTimeViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: XgxtModel = XgxtModel(application)
 
-	private val _years = MutableStateFlow<List<JSONObject>>(emptyList())
-	val years: StateFlow<List<JSONObject>> = _years.asStateFlow()
+	private val _years = MutableStateFlow<List<JsonObject>>(emptyList())
+	val years: StateFlow<List<JsonObject>> = _years.asStateFlow()
 
-	private val _campuses = MutableStateFlow<List<JSONObject>>(emptyList())
-	val campuses: StateFlow<List<JSONObject>> = _campuses.asStateFlow()
+	private val _campuses = MutableStateFlow<List<JsonObject>>(emptyList())
+	val campuses: StateFlow<List<JsonObject>> = _campuses.asStateFlow()
 
-	private val _jobTypes = MutableStateFlow<List<JSONObject>>(emptyList())
-	val jobTypes: StateFlow<List<JSONObject>> = _jobTypes.asStateFlow()
+	private val _jobTypes = MutableStateFlow<List<JsonObject>>(emptyList())
+	val jobTypes: StateFlow<List<JsonObject>> = _jobTypes.asStateFlow()
 
 	// 筛选条件，空串代表全部
 	private val _year = MutableStateFlow(DEFAULT_YEAR)
@@ -39,11 +43,11 @@ class StudentPartTimeViewModel(application: Application) : AndroidViewModel(appl
 	private val _unitName = MutableStateFlow("")
 	val unitName = _unitName.asStateFlow()
 
-	private val _jobs = MutableStateFlow<List<JSONObject>>(emptyList())
-	val jobs: StateFlow<List<JSONObject>> = _jobs.asStateFlow()
+	private val _jobs = MutableStateFlow<List<JsonObject>>(emptyList())
+	val jobs: StateFlow<List<JsonObject>> = _jobs.asStateFlow()
 
-	private val _cv = MutableStateFlow<JSONObject?>(null)
-	val cv: StateFlow<JSONObject?> = _cv.asStateFlow()
+	private val _cv = MutableStateFlow<JsonObject?>(null)
+	val cv: StateFlow<JsonObject?> = _cv.asStateFlow()
 
 	val uiState = model.getUiState(REQUEST_JOBS)
 	val cvState = model.getUiState(REQUEST_CV)
@@ -56,23 +60,23 @@ class StudentPartTimeViewModel(application: Application) : AndroidViewModel(appl
 			model.message.collect { [code, response] ->
 				if (response.containsKey("code") && response.getInteger("code") == 200) {
 					when (code) {
-						REQUEST_JOBS -> response.getJSONObject("data")?.let { data ->
+						REQUEST_JOBS -> response.getJsonObject("data")?.let { data ->
 							total = data.getInteger("total") ?: -1
-							_jobs.value += data.getJSONArray("list").orEmpty().filterIsInstance<JSONObject>()
+							_jobs.value += data.getJsonArray("list").orEmpty().jsonObjects()
 							uiState.value = if (_jobs.value.isEmpty()) UiState.Empty else UiState.Content
 						}
 
 						REQUEST_YEARS ->
-							_years.value = response.getJSONArray("data").orEmpty().filterIsInstance<JSONObject>()
+							_years.value = response.getJsonArray("data").orEmpty().jsonObjects()
 
 						REQUEST_CAMPUSES ->
-							_campuses.value = response.getJSONArray("data").orEmpty().filterIsInstance<JSONObject>()
+							_campuses.value = response.getJsonArray("data").orEmpty().jsonObjects()
 
 						REQUEST_JOB_TYPES ->
-							_jobTypes.value = response.getJSONArray("data").orEmpty().filterIsInstance<JSONObject>()
+							_jobTypes.value = response.getJsonArray("data").orEmpty().jsonObjects()
 
 						REQUEST_CV -> {
-							_cv.value = response.getJSONObject("data")
+							_cv.value = response.getJsonObject("data")
 							cvState.value = if (_cv.value == null) UiState.Empty else UiState.Content
 						}					}
 				}

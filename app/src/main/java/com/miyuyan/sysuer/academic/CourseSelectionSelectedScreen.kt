@@ -52,7 +52,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.trim
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -61,6 +60,9 @@ import kotlinx.coroutines.launch
 import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.DesignAssistChip
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
 
 /**
  * 已选课程页：类别/状态筛选 chips + 瀑布流课程卡片，
@@ -132,7 +134,7 @@ fun CourseSelectionSelectedScreen(
 						.fillMaxSize()
 						.nestedScroll(rememberNestedScrollInteropConnection()),
 			) {
-				items(courses, key = { it.getString("teachingClassId") }) { item ->
+				items(courses, key = { it.getString("teachingClassId") ?: it.hashCode() }) { item ->
 					val status = item.getInteger("status") ?: 0
 					val isSelected = status == 3 || status == 4
 					val message = stringResource(
@@ -143,9 +145,9 @@ fun CourseSelectionSelectedScreen(
 							onOpen = {
 								println(item)                                /*{"cultureCategoryCode":"01","pubCourseTypeCode":"TY","volunteerNum":"3","crossMajor":"0","selectCount":"30","courseEnglishName":"Physical education","status":"2","teachingClassId":"2072223770943778817","teachingClassNum":"202611769","teachingClassName":"游泳+侯博文","courseNum":"PE305","courseName":"体育","courseNameEng":"Physical education","courseCateCode":"10","courseCategoryName":"公必","credit":0.5,"examFormName":"考查","courseUnitName":"体育部","baseReceiveNum":30,"addReceiveNum":0,"teachingTimePlace":"侯博文;1-8每周星期二第3节-第4节;东校园 ","sportVolunteer":"3","sumCourse":11,"sumCredit":24.5,"gbCount":4,"gxCount":1,"zbCount":4,"zxCount":2,"rykcCount":0,"kzyCount":0,"gbCredit":5.5,"gxCredit":2.0,"zbCredit":12.0,"zxCredit":5.0,"kzyCredit":0.0,"rykcCredit":0.0,"isPGCourse":"0","isThrough":"0","isInTwoTierSet":"1","courseCateList":"21,30,31","scoreRecordWayCode":"01"}*/
 								onNavigateToDetail(
-										item.getString("teachingClassId"),
-										item.getString("courseNum"),
-										item.getString("teachingClassNum"),
+										item.getString("teachingClassId").orEmpty(),
+										item.getString("courseNum").orEmpty(),
+										item.getString("teachingClassNum").orEmpty(),
 								)
 							},
 							onToggleSelect = {
@@ -153,12 +155,12 @@ fun CourseSelectionSelectedScreen(
 									if (isSelected) {
 										viewModel.unselectSelected(
 												item.getString("courseId"),
-												item.getString("teachingClassId"),
+												item.getString("teachingClassId").orEmpty(),
 												item.getString("selectedType"),
 										)
 									} else {
 										viewModel.selectSelected(
-												item.getString("teachingClassId"),
+												item.getString("teachingClassId").orEmpty(),
 												item.getString("selectedType"),
 												item.getString("courseCateCode"),
 										)
@@ -195,7 +197,7 @@ fun CourseSelectionSelectedScreen(
 /** 一条已选课程卡片 */
 @Composable
 private fun CourseSelectedCard(
-	item: JSONObject,
+	item: JsonObject,
 	onOpen: () -> Unit,
 	onToggleSelect: () -> Unit,
 	onTogglePNP: () -> Unit,
@@ -204,7 +206,7 @@ private fun CourseSelectedCard(
 	val isSelected = status == 3 || status == 4
 	val canPNP =
 		status == 4 && item.getString("isInTwoTierSet") == "1" && item.getString("courseCateList")
-			.split(",").contains(item.getString("courseCateCode"))
+			?.split(",")?.contains(item.getString("courseCateCode")) == true
 	val isPNP = item.getString("isTwoTier").isNullOrEmpty() || item.getString("isTwoTier") == "0"
 	val infoLabels = stringArrayResource(R.array.course_info_labels)
 	val seatLabels = stringArrayResource(R.array.seat_info_labels).drop(1)

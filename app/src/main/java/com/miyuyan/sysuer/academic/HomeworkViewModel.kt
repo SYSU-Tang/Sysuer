@@ -4,7 +4,6 @@ import android.app.Application
 import androidx.compose.runtime.mutableStateListOf
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.api.TargetUrl
 import com.miyuyan.sysuer.model.LmsModel
 import com.miyuyan.sysuer.view.RecyclerStateViewModel
@@ -15,9 +14,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 /** 一条作业日程：所属课程弹窗名 + 事件详情 */
-data class HomeworkItem(val course: String, val event: JSONObject)
+data class HomeworkItem(val course: String, val event: JsonObject)
 
 /**
  * 学习平台作业：拉取 Moodle 近期日程并按事件逐条展示，登录失效时重新登录后自动重试
@@ -39,15 +44,15 @@ class HomeworkViewModel(application: Application) : AndroidViewModel(application
 			model.message.collect { [code, response] ->
 				if (code != LmsModel.EVENTS_REQUEST) return@collect
 				var hasError = false
-				response.getJSONArray("data")?.filterIsInstance<JSONObject>()?.forEach { item ->
+				response.getJsonArray("data")?.jsonObjects()?.forEach { item ->
 					if (item.getBoolean("error") == true) {
 						hasError = true
 						_snackbarMessage.tryEmit(
-								item.getJSONObject("exception")?.getString("message") ?: ""
+								item.getJsonObject("exception")?.getString("message") ?: ""
 						)
 					} else {
-						item.getJSONObject("data")?.getJSONArray("events")
-							?.filterIsInstance<JSONObject>()?.forEach { event ->
+						item.getJsonObject("data")?.getJsonArray("events")
+							?.jsonObjects()?.forEach { event ->
 								items.add(HomeworkItem(event.getString("popupname") ?: "", event))
 							}
 					}

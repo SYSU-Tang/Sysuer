@@ -3,8 +3,6 @@ package com.miyuyan.sysuer.life
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.FileManager.FileRequestBody
 import com.miyuyan.sysuer.model.XinfangModel
@@ -14,6 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.MultipartBody
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class ComplaintViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: XinfangModel = XinfangModel(application)
@@ -22,14 +27,14 @@ class ComplaintViewModel(application: Application) : AndroidViewModel(applicatio
 	val host: String
 		get() = model.host
 
-	private val _attachments = MutableStateFlow<List<JSONObject>>(emptyList())
-	val attachments: StateFlow<List<JSONObject>> = _attachments.asStateFlow()
+	private val _attachments = MutableStateFlow<List<JsonObject>>(emptyList())
+	val attachments: StateFlow<List<JsonObject>> = _attachments.asStateFlow()
 
-	private val _squares = MutableStateFlow<List<JSONObject>>(emptyList())
-	val squares: StateFlow<List<JSONObject>> = _squares.asStateFlow()
+	private val _squares = MutableStateFlow<List<JsonObject>>(emptyList())
+	val squares: StateFlow<List<JsonObject>> = _squares.asStateFlow()
 
-	private val _responses = MutableStateFlow<List<JSONObject>>(emptyList())
-	val responses: StateFlow<List<JSONObject>> = _responses.asStateFlow()
+	private val _responses = MutableStateFlow<List<JsonObject>>(emptyList())
+	val responses: StateFlow<List<JsonObject>> = _responses.asStateFlow()
 
 	val squareState = model.getUiState(REQUEST_SQUARE)
 	val responseState = model.getUiState(REQUEST_RESPONSE)
@@ -38,15 +43,15 @@ class ComplaintViewModel(application: Application) : AndroidViewModel(applicatio
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
 				when (code) {
-					REQUEST_UPLOAD -> if (response.getBoolean("ok")) {
-						_attachments.value += response.getJSONArray("data").orEmpty()
-							.filterIsInstance<JSONObject>()
+					REQUEST_UPLOAD -> if (response.getBoolean("ok") == true) {
+						_attachments.value += response.getJsonArray("data").orEmpty()
+							.jsonObjects()
 					}
 
 					REQUEST_SQUARE -> {
-						if (response.getBoolean("ok")) {
+						if (response.getBoolean("ok") == true) {
 							_squares.value =
-								response.getJSONArray("data").orEmpty().filterIsInstance<JSONObject>()
+								response.getJsonArray("data").orEmpty().jsonObjects()
 							squareState.value =
 								if (_squares.value.isEmpty()) UiState.Empty else UiState.Content
 						} else {
@@ -55,16 +60,16 @@ class ComplaintViewModel(application: Application) : AndroidViewModel(applicatio
 						}
 					}
 
-					REQUEST_SUBMIT -> if (response.getBoolean("ok")) {
+					REQUEST_SUBMIT -> if (response.getBoolean("ok") == true) {
 						model.contextUtil.toast(R.string.submit_successful)
 					} else model.contextUtil.toast(
 						response.getString("msg") ?: getApplication<Application>().getString(R.string.submit_fail)
 					)
 
 					REQUEST_RESPONSE -> {
-						if (response.getBoolean("ok")) {
+						if (response.getBoolean("ok") == true) {
 							_responses.value =
-								response.getJSONArray("data").orEmpty().filterIsInstance<JSONObject>()
+								response.getJsonArray("data").orEmpty().jsonObjects()
 							responseState.value =
 								if (_responses.value.isEmpty()) UiState.Empty else UiState.Content
 						} else {
@@ -97,7 +102,7 @@ class ComplaintViewModel(application: Application) : AndroidViewModel(applicatio
 	fun submit(formFields: Map<String, String>) {
 		complaint.submitForm(
 			java.util.HashMap(formFields),
-			attachments = JSONArray(_attachments.value)
+			attachments = JsonArray(_attachments.value)
 		)
 	}
 
@@ -112,7 +117,7 @@ class ComplaintViewModel(application: Application) : AndroidViewModel(applicatio
 
 	fun queryResponse(phone: String?) {
 		responseState.value = UiState.Loading
-		model.enqueue("jsp_api/jsjb_list", JSONObject.of("mobile", phone).toJSONString(), REQUEST_RESPONSE)
+		model.enqueue("jsp_api/jsjb_list", jsonObjectOf("mobile" to phone).toString(), REQUEST_RESPONSE)
 	}
 
 	override fun onCleared() {

@@ -19,11 +19,14 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.jsoup.Jsoup
-import org.jsoup.nodes.Document
+import com.fleeksoft.ksoup.Ksoup
+import com.fleeksoft.ksoup.nodes.Document
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 import java.io.IOException
 import java.net.URL
+import java.util.concurrent.TimeUnit
 
 /** 校历图片分组：一组标题（学年/学期）对应一组校历图片链接 */
 data class CalendarSection(val title: String, val images: List<String>)
@@ -76,10 +79,22 @@ class SchoolCalendarViewModel(application: Application) : AndroidViewModel(appli
 		}
 	}
 
+	private val httpClient: OkHttpClient by lazy {
+		OkHttpClient.Builder()
+			.connectTimeout(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS)
+			.readTimeout(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS)
+			.build()
+	}
+
 	private suspend fun fetchDocument(): Document? = withContext(Dispatchers.IO) {
+		val request = Request.Builder().url(CALENDAR_URL).build()
 		repeat(RETRY_COUNT) {
 			try {
-				return@withContext Jsoup.connect(CALENDAR_URL).timeout(TIMEOUT_MILLIS).get()
+				val html = httpClient.newCall(request).execute().use { response ->
+					if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+					response.body.string()
+				}
+				return@withContext Ksoup.parse(html, CALENDAR_URL)
 			} catch (_: IOException) {
 			}
 		}

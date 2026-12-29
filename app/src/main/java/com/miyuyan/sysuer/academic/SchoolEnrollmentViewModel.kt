@@ -5,28 +5,32 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.model.JwxtModel
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class SchoolEnrollmentViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
-	private val _basicInfo = MutableLiveData<JSONObject?>()
-	val basicInfo: LiveData<JSONObject?> = _basicInfo
-	private val _familyList = MutableLiveData<List<JSONObject>>(emptyList())
-	val familyList: LiveData<List<JSONObject>> = _familyList
-	private val _experienceList = MutableLiveData<List<JSONObject>>(emptyList())
-	val experienceList: LiveData<List<JSONObject>> = _experienceList
-	private val _exchangeList = MutableLiveData<List<JSONObject>>(emptyList())
-	val exchangeList: LiveData<List<JSONObject>> = _exchangeList
-	private val _changeList = MutableLiveData<List<JSONObject>>(emptyList())
-	val changeList: LiveData<List<JSONObject>> = _changeList
-	private val _minorList = MutableLiveData<List<JSONObject>>(emptyList())
-	val minorList: LiveData<List<JSONObject>> = _minorList
-	private val _registerList = MutableLiveData<List<JSONObject>>(emptyList())
-	val registerList: LiveData<List<JSONObject>> = _registerList
-	private val _punishList = MutableLiveData<List<JSONObject>>(emptyList())
-	val punishList: LiveData<List<JSONObject>> = _punishList
+	private val _basicInfo = MutableLiveData<JsonObject?>()
+	val basicInfo: LiveData<JsonObject?> = _basicInfo
+	private val _familyList = MutableLiveData<List<JsonObject>>(emptyList())
+	val familyList: LiveData<List<JsonObject>> = _familyList
+	private val _experienceList = MutableLiveData<List<JsonObject>>(emptyList())
+	val experienceList: LiveData<List<JsonObject>> = _experienceList
+	private val _exchangeList = MutableLiveData<List<JsonObject>>(emptyList())
+	val exchangeList: LiveData<List<JsonObject>> = _exchangeList
+	private val _changeList = MutableLiveData<List<JsonObject>>(emptyList())
+	val changeList: LiveData<List<JsonObject>> = _changeList
+	private val _minorList = MutableLiveData<List<JsonObject>>(emptyList())
+	val minorList: LiveData<List<JsonObject>> = _minorList
+	private val _registerList = MutableLiveData<List<JsonObject>>(emptyList())
+	val registerList: LiveData<List<JsonObject>> = _registerList
+	private val _punishList = MutableLiveData<List<JsonObject>>(emptyList())
+	val punishList: LiveData<List<JsonObject>> = _punishList
 	private val pages = IntArray(8)
 	private val totals = IntArray(8)
 
@@ -34,7 +38,7 @@ class SchoolEnrollmentViewModel(application: Application) : AndroidViewModel(app
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
 				if (response.getInteger("code") == 200) {
-					val data = response.getJSONObject("data") ?: return@collect
+					val data = response.getJsonObject("data") ?: return@collect
 					when (code) {
 						0 -> {
 							_basicInfo.value = data
@@ -55,12 +59,12 @@ class SchoolEnrollmentViewModel(application: Application) : AndroidViewModel(app
 	}
 
 	private fun appendRows(
-		data: JSONObject,
-		liveData: MutableLiveData<List<JSONObject>>,
+		data: JsonObject,
+		liveData: MutableLiveData<List<JsonObject>>,
 		tab: Int,
 	) {
-		totals[tab] = data.getInteger("total")
-		val newRows = data.getJSONArray("rows").filterIsInstance<JSONObject>()
+		totals[tab] = data.getInteger("total") ?: 0
+		val newRows = data.getJsonArray("rows")?.jsonObjects().orEmpty()
 		liveData.value = liveData.value?.plus(newRows)
 		if ((liveData.value?.size ?: 0) < totals[tab]) fetchTab(tab)
 		else if (tab < 7) fetchTab(tab + 1)

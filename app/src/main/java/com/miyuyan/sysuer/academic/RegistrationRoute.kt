@@ -29,6 +29,7 @@ import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
+import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun RegistrationRoute(
@@ -117,7 +118,7 @@ fun RegistrationRoute(
 		val sections = mutableStateListOf<SectionData>()
 		years.clear()
 		historyList.forEach { item ->
-			years.add(item.getString("academicYearTerm").split("-")[0])
+			item.getString("academicYearTerm")?.split("-")?.firstOrNull()?.let { years.add(it) }
 			sections.add(
 					SectionData(
 							title = item.getString("academicYearTerm"),

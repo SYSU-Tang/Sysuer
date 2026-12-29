@@ -7,8 +7,6 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONException
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.model.NetPayModel
 import com.miyuyan.sysuer.view.MenuItem
@@ -23,7 +21,7 @@ import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Response
-import org.jsoup.Jsoup.parse
+import com.fleeksoft.ksoup.Ksoup.parse
 import java.io.IOException
 import java.net.URL
 import java.net.URLEncoder
@@ -31,6 +29,13 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
+import com.miyuyan.sysuer.api.asStringOrNull
+import com.miyuyan.sysuer.api.parseJsonObject
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getBoolean
 
 class NetPayViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = NetPayModel(application)
@@ -109,7 +114,7 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 					0, 1, 6 -> {
 						// 站点无数据时返回单个 <tr class='empty'>（“没有查询到您需要的记录。”），
 						// 必须过滤掉，否则 row[N] 直接越界崩溃
-						val rows = parse(data.getString("data"))
+						val rows = parse(data.getString("data").orEmpty())
 							.selectFirst("tbody")?.select("tr")
 							?.filter { !it.hasClass("empty") }
 						if (rows.isNullOrEmpty()) {
@@ -376,9 +381,9 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 	 * 提交支付网关表单：按表单 action 跳转（网银单 → fee.sysu.edu.cn，
 	 * 校内转账单 → cwxt.sysu.edu.cn），字段值 URL 编码后拼成表单 body。
 	 */
-	private fun gotoPay(action: String, data: JSONObject) {
+	private fun gotoPay(action: String, data: JsonObject) {
 		val body = data.entries.joinToString("&") { (key, value) ->
-			"${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value as? String ?: "", "UTF-8")}"
+			"${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value.asStringOrNull() ?: "", "UTF-8")}"
 		}
 		OkHttpClient.Builder().followRedirects(false).build().newCall(
 				model.http.generateRequest(
@@ -424,15 +429,12 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 	 * 未付款成功时第二段是跳支付网关的 <form>，取表单 action 与 hidden 字段后交给 onForm；
 	 * 失败时没有分隔线，整段是 {"success":false,...} 错误 JSON。
 	 */
-	private fun handleOrderResponse(text: String, onForm: (String, JSONObject) -> Unit) {
+	private fun handleOrderResponse(text: String, onForm: (String, JsonObject) -> Unit) {
 		val sep = text.indexOf("==============================")
 		if (sep < 0) {
 			// 无分隔线：整段是错误 JSON（如参数不合法/会话过期）
-			var failed = true
-			try {
-				failed = JSONObject.parse(text).getBoolean("success") == false
-			} catch (_: JSONException) {
-			}
+			val parsed = parseJsonObject(text)
+			val failed = parsed == null || parsed.getBoolean("success") == false
 			viewModelScope.launch { if (failed) toast(R.string.order_fail) }
 			return
 		}
@@ -442,8 +444,9 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 			viewModelScope.launch { toast(R.string.order_fail) }
 			return
 		}
-		val data = JSONObject()
-		form.select("input").forEach { data[it.attr("name")] = it.attr("value") }
+		val data = buildJsonObject {
+			form.select("input").forEach { put(it.attr("name"), it.attr("value")) }
+		}
 		onForm(formEl.attr("action"), data)
 	}
 

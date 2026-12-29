@@ -59,7 +59,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.trim
 import kotlinx.coroutines.Job
@@ -73,6 +72,9 @@ import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 import com.miyuyan.sysuer.theme.design.DesignAssistChip
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
 
 /**
  * 主选课页：选课轮次/课程类别/筛选 chips + 瀑布流课程卡片，
@@ -136,7 +138,7 @@ fun CourseSelectionScreen(
 					.fillMaxSize()
 					.nestedScroll(rememberNestedScrollInteropConnection()),
 		) {
-			items(courses, key = { it.getString("teachingClassId") }) { item ->
+			items(courses, key = { it.getString("teachingClassId") ?: it.hashCode() }) { item ->
 				val selectedStatus = item.getInteger("selectedStatus") ?: 0
 				val isSelected = selectedStatus == 3 || selectedStatus == 4
 				val isLike = item.getInteger("collectionStatus") == 1
@@ -151,9 +153,9 @@ fun CourseSelectionScreen(
 						isLike = isLike,
 						onOpen = {
 							onNavigateToDetail(
-									item.getString("courseId"),
-									item.getString("courseNum"),
-									item.getString("clazzNum"),
+									item.getString("courseId").orEmpty(),
+									item.getString("courseNum").orEmpty(),
+									item.getString("clazzNum").orEmpty(),
 							)
 						},
 						onToggleSelect = {
@@ -163,7 +165,7 @@ fun CourseSelectionScreen(
 							withConfirm(message) {
 								if (isSelected) {
 									viewModel.unselectCourse(
-											item.getString("courseId"),
+											item.getString("courseId").orEmpty(),
 											item.getString("teachingClassId"),
 									)
 								} else {
@@ -345,7 +347,7 @@ internal fun PeSortDialog(
 	onDismiss: () -> Unit,
 ) {
 	val courses = remember {
-		mutableStateListOf<JSONObject>().apply { addAll(viewModel.peCourses) }
+		mutableStateListOf<JsonObject>().apply { addAll(viewModel.peCourses) }
 	}
 	DesignBottomSheet(
 		onDismissRequest = onDismiss,
@@ -418,7 +420,7 @@ internal fun PeSortDialog(
 /** 一条候选课程卡片 */
 @Composable
 private fun CourseCard(
-	item: JSONObject,
+	item: JsonObject,
 	isSelected: Boolean,
 	isLike: Boolean,
 	onOpen: () -> Unit,

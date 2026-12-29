@@ -114,8 +114,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.toColorInt
 import androidx.lifecycle.LifecycleCoroutineScope
 import coil.compose.AsyncImage
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.preference.EditPreference
 import com.miyuyan.preference.LocalPreferenceCount
 import com.miyuyan.preference.LocalPreferenceIndex
@@ -154,6 +152,8 @@ import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import com.miyuyan.sysuer.theme.design.DesignTextButton
 import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
 
 class TodoManager(
 	private val context: Context,
@@ -403,7 +403,7 @@ class TodoManager(
 		var priority by mutableIntStateOf(initialTodo.priority.coerceIn(0, 4))
 		var todoType by mutableStateOf(initialTodo.todoType)
 		var subject by mutableStateOf(initialTodo.subject)
-		var selectedTags by mutableStateOf(initialTodo.tag.map { it as String })
+		var selectedTags by mutableStateOf(initialTodo.tag.strings())
 		var isDone by mutableStateOf(initialTodo.status == TodoInfo.DONE)
 		var dueDate by mutableStateOf(initialTodo.dueDate)
 		var dueTime by mutableStateOf(initialTodo.dueTime)
@@ -414,20 +414,20 @@ class TodoManager(
 		var selectedColor by mutableStateOf(initialTodo.color)
 		var location by mutableStateOf(initialTodo.location)
 		val subtasks =
-			mutableStateListOf<JSONObject>().apply { addAll(initialTodo.subtask.map { it as JSONObject }) }
+			mutableStateListOf<JsonObject>().apply { addAll(initialTodo.subtask.filterIsInstance<JsonObject>()) }
 		val attachments =
-			mutableStateListOf<JSONObject>().apply { addAll(initialTodo.attachment.map { it as JSONObject }) }
+			mutableStateListOf<JsonObject>().apply { addAll(initialTodo.attachment.filterIsInstance<JsonObject>()) }
 
 		/**
 		 * 本次编辑会话新增的附件 id。新增态(含「复制待办」带过来的附件)所有文件都是本会话产物,
 		 * 取消/移除时可直接删;编辑态只清理本会话新增的,原待办文件等保存成功后再删。
 		 */
 		private val sessionAddedIds = mutableSetOf<String>().apply {
-			if (isAdd) addAll(initialTodo.attachment.mapNotNull { (it as? JSONObject)?.getString("id") })
+			if (isAdd) addAll(initialTodo.attachment.mapNotNull { (it as? JsonObject)?.getString("id") })
 		}
 
 		/** 编辑态中被移除的原有附件,保存成功后统一删文件,避免取消编辑时误删库中仍在引用的数据 */
-		private val removedEntries = mutableListOf<JSONObject>()
+		private val removedEntries = mutableListOf<JsonObject>()
 
 		var showDatePicker by mutableStateOf(false)
 		var showTimePicker by mutableStateOf(false)
@@ -445,11 +445,11 @@ class TodoManager(
 
 		fun addSubtask(title: String) {
 			if (title.isNotEmpty()) {
-				subtasks.add(JSONObject.of("title", title, "status", TodoInfo.TODO))
+				subtasks.add(jsonObjectOf("title" to title,  "status" to TodoInfo.TODO))
 			}
 		}
 
-		fun addAttachment(entry: JSONObject) {
+		fun addAttachment(entry: JsonObject) {
 			attachments.add(entry)
 			sessionAddedIds.add(entry.getString("id", ""))
 		}
@@ -501,9 +501,9 @@ class TodoManager(
 				status = if (isDone) TodoInfo.DONE else TodoInfo.TODO,
 				priority = priority,
 				todoType = todoType,
-				subtask = JSONArray(subtasks.toList()),
-				attachment = JSONArray(attachments.toList()),
-				tag = JSONArray(selectedTags),
+					subtask = JsonArray(subtasks.toList()),
+				attachment = JsonArray(attachments.toList()),
+				tag = selectedTags.toJsonArray(),
 				subject = subject,
 				location = location,
 				color = selectedColor,
@@ -636,7 +636,7 @@ class TodoManager(
 		}
 
 		/** 停止录音并回调生成的附件条目(录音过短时为 null) */
-		fun finish(onResult: (JSONObject?) -> Unit) {
+		fun finish(onResult: (JsonObject?) -> Unit) {
 			val pair = recorderPair ?: return
 			if (isRecording) {
 				elapsedMs += (System.currentTimeMillis() - startedAt).coerceAtLeast(0)
@@ -700,7 +700,7 @@ class TodoManager(
 
 		// ---------- 附件:四个获取入口 ----------
 		// 附件导入统一走 IO 协程拷贝进私有目录,完成后加入状态列表
-		fun importAttachment(build: () -> JSONObject?) {
+		fun importAttachment(build: () -> JsonObject?) {
 			lifecycleScope.launch {
 				val entry = withContext(Dispatchers.IO) { build() }
 				if (entry != null) todoState.addAttachment(entry)
@@ -1195,7 +1195,7 @@ class TodoManager(
 							},
 							onPickFile = { pickFileLauncher.launch("*/*") },
 							onRemove = { index: Int -> todoState.removeAttachment(index) },
-							onOpen = { entry: JSONObject ->
+							onOpen = { entry: JsonObject ->
 								AttachmentManager.openWithViewer(context, entry)
 							},
 					)
@@ -1662,7 +1662,7 @@ class TodoManager(
 	 */
 	@Composable
 	fun AttachmentSection(
-		attachments: SnapshotStateList<JSONObject>,
+		attachments: SnapshotStateList<JsonObject>,
 		/** 非空时在附件分组内插入一条录音中/已暂停条目 */
 		recordingSession: RecordingSession? = null,
 		onOpenRecording: () -> Unit = {},
@@ -1671,12 +1671,12 @@ class TodoManager(
 		onRecord: () -> Unit,
 		onPickFile: () -> Unit,
 		onRemove: (Int) -> Unit,
-		onOpen: (JSONObject) -> Unit,
+		onOpen: (JsonObject) -> Unit,
 	) {
 		val context = this.context
-		var previewImage by remember { mutableStateOf<JSONObject?>(null) }
+		var previewImage by remember { mutableStateOf<JsonObject?>(null) }
 		// SAF 另存为:低于 Q 的设备没有免权限相册写入,改用系统「另存为」选择器
-		var pendingSave by remember { mutableStateOf<JSONObject?>(null) }
+		var pendingSave by remember { mutableStateOf<JsonObject?>(null) }
 		val saveToLauncher = rememberLauncherForActivityResult(
 				ActivityResultContracts.CreateDocument("image/*")
 		) { uri ->
@@ -1829,7 +1829,7 @@ class TodoManager(
 	}
 
 	/** 按附件类型/扩展名选择图标(图片缩略图不可用或非图片时使用) */
-	private fun attachmentTypeIcon(entry: JSONObject, type: String): ImageVector {
+	private fun attachmentTypeIcon(entry: JsonObject, type: String): ImageVector {
 		if (type == "audio") return Icons.Rounded.Mic
 		return when (entry.getString("name", "").substringAfterLast('.', "").lowercase()) {
 			"pdf" -> Icons.Rounded.PictureAsPdf
@@ -1856,7 +1856,7 @@ class TodoManager(
 	fun AttachmentRecordingSheet(
 		session: RecordingSession,
 		onMinimize: () -> Unit,
-		onFinished: (JSONObject?) -> Unit,
+		onFinished: (JsonObject?) -> Unit,
 		onDismiss: () -> Unit,
 	) {
 		DesignBottomSheet(
@@ -1974,7 +1974,7 @@ class TodoManager(
 
 	@Composable
 	fun SubtaskSection(
-		subtasks: SnapshotStateList<JSONObject>,
+		subtasks: SnapshotStateList<JsonObject>,
 		onAdd: () -> Unit,
 		onDelete: (Int) -> Unit,
 	) {
@@ -2029,7 +2029,7 @@ class TodoManager(
 						colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
 						leadingContent = {
 							DesignCheckbox(checked = isDone, onCheckedChange = {
-								item["status"] = if (it) TodoInfo.TODO else TodoInfo.DONE
+								subtasks[index] = subtasks[index].withPut("status", if (it) TodoInfo.TODO else TodoInfo.DONE)
 								isDone = it
 							})
 						},
@@ -2045,7 +2045,7 @@ class TodoManager(
 					DesignTextField(
 							value = itemTitle,
 							onValueChange = {
-								item["title"] = it
+								subtasks[index] = subtasks[index].withPut("title", it)
 								itemTitle = it
 							},
 							colors = TextFieldDefaults.colors(
@@ -2263,10 +2263,10 @@ class TodoManager(
 										val duplicated = withContext(Dispatchers.IO) {
 											AttachmentManager.duplicateAttachments(
 													context,
-													todo.attachment.filterIsInstance<JSONObject>()
+													todo.attachment.jsonObjects()
 											)
 										}
-										copyTodo = todo.copy(attachment = JSONArray(duplicated))
+										copyTodo = todo.copy(attachment = JsonArray(duplicated))
 										showAddDialog = true
 									}
 								},

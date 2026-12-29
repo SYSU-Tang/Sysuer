@@ -16,7 +16,6 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.application
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.DateTimeManager
@@ -33,6 +32,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import okhttp3.MultipartBody
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.withPut
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class LeaveSlipViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -45,8 +54,8 @@ class LeaveSlipViewModel(application: Application) : AndroidViewModel(applicatio
 
 	private val model = JwxtModel(application)
 	val sections: SnapshotStateList<SectionData> = mutableStateListOf()
-	val leaveReasons: SnapshotStateList<JSONObject> = mutableStateListOf()
-	val attachment: MutableLiveData<JSONObject?> = MutableLiveData()
+	val leaveReasons: SnapshotStateList<JsonObject> = mutableStateListOf()
+	val attachment: MutableLiveData<JsonObject?> = MutableLiveData()
 	val attachmentRows: SnapshotStateList<RowData> = mutableStateListOf()
 	private var page by mutableIntStateOf(0)
 	private var total by mutableIntStateOf(-1)
@@ -55,7 +64,7 @@ class LeaveSlipViewModel(application: Application) : AndroidViewModel(applicatio
 	val resetTrigger: Int get() = resetVersion
 	private val _submitSuccess = MutableLiveData<Boolean>()
 	val submitSuccess: LiveData<Boolean> = _submitSuccess
-	val leaveData: JSONObject = JSONObject.of("whetherStuApply", "1")
+	var leaveData: JsonObject = jsonObjectOf("whetherStuApply" to "1")
 	var leaveDays: String by mutableStateOf("")
 	var leaveType: String by mutableStateOf("")
 	var leaveTypeName: String by mutableStateOf("")
@@ -75,12 +84,13 @@ class LeaveSlipViewModel(application: Application) : AndroidViewModel(applicatio
 			model.message.collect { [code, response] ->
 				if (response.getInteger("code") == 200) when (code) {
 					0 -> {
-						response.getJSONObject("data")?.let {
-							if (total == -1) total = it.getInteger("total")
+						response.getJsonObject("data")?.let {
+							if (total == -1) total = it.getInteger("total") ?: -1
 							_uiState.value = if (total == 0) UiState.Empty else UiState.Content
-							it.getJSONArray("rows").forEach { item: Any? ->
+							it.getJsonArray("rows")?.forEach { rawItem ->
+								val item = rawItem as? JsonObject ?: return@forEach
 								val title =
-									"${(item as JSONObject).getString("askLeaveReasonName")} · ${
+									"${item.getString("askLeaveReasonName")} · ${
 										item.getString("askLeaveTypeName")
 									}"
 								sections.add(
@@ -90,7 +100,7 @@ class LeaveSlipViewModel(application: Application) : AndroidViewModel(applicatio
 														application.getString(R.string.print_leave_slip),
 														iconVector = Icons.Rounded.Print
 												) {
-													printLeaveSlip(item.getString("askLeaveId"))
+													item.getString("askLeaveId")?.let { printLeaveSlip(it) }
 												}), rows = extractValue(
 												application, item, intArrayOf(
 												R.string.leave_reason,
@@ -155,25 +165,25 @@ class LeaveSlipViewModel(application: Application) : AndroidViewModel(applicatio
 
 					1 -> {
 						leaveReasons.addAll(
-								response.getJSONArray("data").filterIsInstance<JSONObject>()
+								response.getJsonArray("data")?.jsonObjects().orEmpty()
 						)
 					}
 
 					2 -> {
-						val data = response.getJSONObject("data")
+						val data = response.getJsonObject("data")
 						attachment.value = data
 						attachmentRows.clear()
 						attachmentRows.add(
 								RowData(
-										data.getString("filePath"), data.getString("fileName")
+										data?.getString("filePath"), data?.getString("fileName")
 								) {
 									openBrowser(
 											"https://jwxt.sysu.edu.cn/jwxt/reports-register/askLeaveAgg/downloadFile?filePath=${
-												data.getString(
+												data?.getString(
 														"filePath"
 												)
 											}&fileName=${
-												data.getString("fileName")
+												data?.getString("fileName")
 											}"
 									)
 								})
@@ -187,8 +197,10 @@ class LeaveSlipViewModel(application: Application) : AndroidViewModel(applicatio
 					}
 
 					4 -> {
-						leaveData["semester"] =
-							response.getJSONObject("data").getString("acadYearSemester")
+						leaveData = leaveData.withPut(
+							"semester",
+							response.getJsonObject("data")?.getString("acadYearSemester")
+						)
 					}
 				}
 			}
@@ -254,20 +266,23 @@ class LeaveSlipViewModel(application: Application) : AndroidViewModel(applicatio
 		val endDateFormat = DateTimeManager.toDateString(endMillis)
 		val startTime = if (startPeriod == 0) "08:00:00" else "14:00:00"
 		val endTime = if (endPeriod == 0) "12:00:00" else "18:00:00"
-		leaveData["askLeaveTypeCode"] = leaveType
-		leaveData["askLeaveTypeName"] = leaveTypeName
-		leaveData["askLeaveDaysCount"] = days
-		leaveData["askLeaveBeginDate"] = "$startDateFormat $startTime"
-		leaveData["askLeaveEndDate"] = "$endDateFormat $endTime"
-		leaveData["askLeaveReasonCode"] = leaveReason
-		leaveData["askLeaveReasonExplanation"] = leaveReasonDescription
-		attachment.value?.let {
-			leaveData["fileName"] = it.getString("fileName")
-			leaveData["filePath"] = it.getString("filePath")
+		val payload = buildJsonObject {
+			leaveData.forEach { (k, v) -> put(k, v) }
+			put("askLeaveTypeCode", leaveType)
+			put("askLeaveTypeName", leaveTypeName)
+			put("askLeaveDaysCount", days)
+			put("askLeaveBeginDate", "$startDateFormat $startTime")
+			put("askLeaveEndDate", "$endDateFormat $endTime")
+			put("askLeaveReasonCode", leaveReason)
+			put("askLeaveReasonExplanation", leaveReasonDescription)
+			attachment.value?.let {
+				put("fileName", it.getString("fileName"))
+				put("filePath", it.getString("filePath"))
+			}
 		}
-//		println(leaveData.toJSONString())
+		leaveData = payload
 		model.enqueue(
-				"jwxt/reports-register/askLeaveAgg/applyLeave", leaveData.toJSONString(), 3
+				"jwxt/reports-register/askLeaveAgg/applyLeave", payload.toString(), 3
 		)
 	}
 

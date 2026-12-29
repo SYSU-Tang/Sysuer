@@ -6,24 +6,31 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.core.text.isDigitsOnly
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.model.JwxtModel
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.jsonObjects
 
 class GradeForLevelViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: JwxtModel = JwxtModel(application)
 	private val _sections = mutableStateListOf<SectionData>()
 	val sections: SnapshotStateList<SectionData> = _sections
-	private val _trainTypeOptions = mutableStateListOf<JSONObject>()
-	val trainTypeOptions: SnapshotStateList<JSONObject> = _trainTypeOptions
-	private val _yearOptions = mutableStateListOf<JSONObject>()
-	val yearOptions: SnapshotStateList<JSONObject> = _yearOptions
-	private val _courseTypeOptions = mutableStateListOf<JSONObject>()
-	val courseTypeOptions: SnapshotStateList<JSONObject> = _courseTypeOptions
+	private val _trainTypeOptions = mutableStateListOf<JsonObject>()
+	val trainTypeOptions: SnapshotStateList<JsonObject> = _trainTypeOptions
+	private val _yearOptions = mutableStateListOf<JsonObject>()
+	val yearOptions: SnapshotStateList<JsonObject> = _yearOptions
+	private val _courseTypeOptions = mutableStateListOf<JsonObject>()
+	val courseTypeOptions: SnapshotStateList<JsonObject> = _courseTypeOptions
 	var trainType: String? = null
 	var year: String? = null
 	var courseType: String? = null
@@ -41,26 +48,27 @@ class GradeForLevelViewModel(application: Application) : AndroidViewModel(applic
 				if (response.getInteger("code") == 200) {
 					when (code) {
 						0 -> _trainTypeOptions.addAll(
-								response.getJSONArray("data").filterIsInstance<JSONObject>()
+								response.getJsonArray("data")?.jsonObjects().orEmpty()
 						)
 
 						1 -> _yearOptions.addAll(
-								response.getJSONArray("data").filterIsInstance<JSONObject>()
+								response.getJsonArray("data")?.jsonObjects().orEmpty()
 						)
 
 						2 -> _courseTypeOptions.addAll(
-								response.getJSONArray("data").filterIsInstance<JSONObject>()
+								response.getJsonArray("data")?.jsonObjects().orEmpty()
 						)
 
 						3 -> {
 							if (total == -1) total =
-								response.getJSONObject("data").getInteger("total")
+								response.getJsonObject("data")?.getInteger("total") ?: 0
 							if (total == 0) uiState.value = UiState.Empty else uiState.value =
 								UiState.Content
-							response.getJSONObject("data").getJSONArray("rows").forEach { item ->
+							response.getJsonObject("data")?.getJsonArray("rows")?.forEach { rawItem ->
+								val item = rawItem as? JsonObject ?: return@forEach
 								sections.add(
 										SectionData(
-												title = (item as JSONObject).getString("courseName"),
+												title = item.getString("courseName"),
 												rows = extractValue(
 														application, item, intArrayOf(
 														R.string.gpa,
@@ -135,17 +143,16 @@ class GradeForLevelViewModel(application: Application) : AndroidViewModel(applic
 	}
 
 	fun hasMore(): Boolean = (page - 1) * 10 < total
-	private val args: JSONObject
-		get() {
-			val args = JSONObject()
-			if (!trainType.isNullOrEmpty()) args["categoryCode"] = trainType
-			if (!year.isNullOrEmpty()) args["schoolSemester"] = year
-			if (!courseType.isNullOrEmpty()) args["courseTypeCode"] = courseType
-			if (!courseName.isNullOrEmpty()) args["courseName"] = courseName
-			if (!courseNumber.isNullOrEmpty()) args["courseNum"] = courseNumber
-			if (!minGrade.isNullOrEmpty() && minGrade?.isDigitsOnly() == true) args["finalAchievement"] =
-				minGrade?.toInt()
-			return args
+	private val args: JsonObject
+		get() = buildJsonObject {
+			if (!trainType.isNullOrEmpty()) put("categoryCode", trainType)
+			if (!year.isNullOrEmpty()) put("schoolSemester", year)
+			if (!courseType.isNullOrEmpty()) put("courseTypeCode", courseType)
+			if (!courseName.isNullOrEmpty()) put("courseName", courseName)
+			if (!courseNumber.isNullOrEmpty()) put("courseNum", courseNumber)
+			if (!minGrade.isNullOrEmpty() && minGrade?.isDigitsOnly() == true) {
+				put("finalAchievement", minGrade?.toInt())
+			}
 		}
 
 	override fun onCleared() {

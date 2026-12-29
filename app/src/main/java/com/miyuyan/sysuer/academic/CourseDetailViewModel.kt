@@ -8,8 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONArray
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.CommonUtil.trim
@@ -22,6 +20,12 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 class CourseDetailViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
@@ -40,15 +44,15 @@ class CourseDetailViewModel(application: Application) : AndroidViewModel(applica
 	private var outlineLoaded = false
 	private var outline2Loaded = false
 	private var loadedKey: Pair<String?, String?>? = null
-	private var outlineInfo: JSONObject? = null
-	private var outline2Data: JSONObject? = null
+	private var outlineInfo: JsonObject? = null
+	private var outline2Data: JsonObject? = null
 
 	init {
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
 //			println("code: $code response: $response")
 				if (response.getInteger("code") == 200) {
-					val data = response.getJSONObject("data")
+					val data = response.getJsonObject("data")
 					if (data != null) when (code) {
 						1 -> handleOutlineInfo(data)
 
@@ -81,21 +85,21 @@ class CourseDetailViewModel(application: Application) : AndroidViewModel(applica
 		else fetchCourseOutline2()
 	}
 
-	private fun handleOutlineInfo(data: JSONObject) {
-		val info = data.getJSONObject("outlineInfo") ?: return
+	private fun handleOutlineInfo(data: JsonObject) {
+		val info = data.getJsonObject("outlineInfo") ?: return
 		outlineInfo = info
 		courseId.value = info.getString("courseId")
 		courseInfoId.value = info.getString("outlineCourseInfoId")
 		courseName.value = info.getString("courseName")
 		outlineLoaded = true
-		val scheduleList = data.getJSONArray("scheduleList")
+		val scheduleList = data.getJsonArray("scheduleList")
 		if (scheduleList != null) {
 			updateOutlineSections(scheduleList)
 		}
 		if (!outline2Loaded) fetchCourseOutline2()
 	}
 
-	private fun handleOutline2(data: JSONObject) {
+	private fun handleOutline2(data: JsonObject) {
 		outline2Data = data
 		classNum.value = data.getString("courseNumber")
 		outline2Loaded = true
@@ -105,10 +109,10 @@ class CourseDetailViewModel(application: Application) : AndroidViewModel(applica
 		if (!outlineLoaded) fetchCourseOutline()
 	}
 
-	private fun handleOutlineIdQuery(data: JSONObject) {
-		val rows = data.getJSONArray("rows")
+	private fun handleOutlineIdQuery(data: JsonObject) {
+		val rows = data.getJsonArray("rows")
 		if (rows != null && rows.isNotEmpty()) {
-			val id = rows.getJSONObject(0).getString("id")
+			val id = rows.getJsonObject(0)?.getString("id")
 			if (!id.isNullOrEmpty()) {
 				outlineId.value = id
 				downloadOutline(id)
@@ -173,7 +177,7 @@ class CourseDetailViewModel(application: Application) : AndroidViewModel(applica
 				})
 	}
 
-	private fun updateDetailSections(info: JSONObject, detail: JSONObject) {
+	private fun updateDetailSections(info: JsonObject, detail: JsonObject) {
 		_detailSections.clear()
 		val none = app.getString(R.string.none)
 		val introRows = extractValue(
@@ -230,11 +234,11 @@ class CourseDetailViewModel(application: Application) : AndroidViewModel(applica
 		)
 	}
 
-	private fun updateOutlineSections(scheduleList: JSONArray) {
+	private fun updateOutlineSections(scheduleList: JsonArray) {
 		_outlineSections.clear()
 		val none = app.getString(R.string.none)
 		scheduleList.forEachIndexed { i, e ->
-			if (e is JSONObject) {
+			if (e is JsonObject) {
 				val rows = mutableStateListOf<RowData>()
 				val section = trim(e.getString("sectionDesignation", none))
 				val hours = trim(e.getString("teachingHours", none))

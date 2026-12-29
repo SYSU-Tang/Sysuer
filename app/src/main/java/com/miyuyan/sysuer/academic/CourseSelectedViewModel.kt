@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.LoadGuard
@@ -26,6 +25,11 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.util.regex.Pattern
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 @OptIn(FlowPreview::class)
 class CourseSelectedViewModel(application: Application) : AndroidViewModel(application) {
@@ -50,11 +54,12 @@ class CourseSelectedViewModel(application: Application) : AndroidViewModel(appli
 			model.message.collect { [_, response] ->
 			if (response.getInteger("code") == 200) {
 				queryGuard.markLoaded(activeQuery)
-				val data = response.getJSONObject("data")
-				if (total == -1) total = data.getInteger("total")
-				data.getJSONArray("rows").forEach { item ->
+				val data = response.getJsonObject("data")
+				if (total == -1) total = data?.getInteger("total") ?: -1
+				data?.getJsonArray("rows")?.forEach { rawItem ->
+					val item = rawItem as? JsonObject ?: return@forEach
 					val rows = mutableStateListOf<RowData>()
-					val teachingTimePlace = (item as JSONObject).getString("teachingTimePlace")
+					val teachingTimePlace = item.getString("teachingTimePlace")
 					if (teachingTimePlace.isNullOrEmpty()) {
 						rows.add(RowData(application.getString(R.string.course_arrangement), application.getString(R.string.none)))
 					}
@@ -81,7 +86,7 @@ class CourseSelectedViewModel(application: Application) : AndroidViewModel(appli
 					                          key = "course_${item.getString("teachingClassId")}_${item.getString("courseNum")}",
 					                          footerMenus = mutableStateListOf(com.miyuyan.sysuer.view.MenuItem(title = application.getString(R.string.course_detail), onClick = {
 						                          viewModelScope.launch {
-							                          _navigationEvents.emit(CourseDetail(item.getString("teachingClassId"), item.getString("courseNum")))
+							                          _navigationEvents.emit(CourseDetail(item.getString("teachingClassId").orEmpty(), item.getString("courseNum").orEmpty()))
 						                          }
 					                          }))))
 				}

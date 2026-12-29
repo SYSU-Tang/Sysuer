@@ -16,7 +16,6 @@ import androidx.work.Constraints
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager.Companion.getInstance
-import com.alibaba.fastjson2.JSONObject
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.academic.AgendaActivity
 import com.miyuyan.sysuer.api.ContextUtil
@@ -26,6 +25,13 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.parseJsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getJsonArray
 
 class TomorrowClassWidget : AppWidgetProvider() {
 	lateinit var http: HttpManager
@@ -38,17 +44,18 @@ class TomorrowClassWidget : AppWidgetProvider() {
 			handler = object : Handler(Looper.getMainLooper()) {
 				override fun handleMessage(msg: Message) {
 					if (msg.what != -1 && msg.getData().getBoolean("isJSON")) {
-						val response = JSONObject.parseObject(msg.obj as String?)
+						val response = parseJsonObject(msg.obj as String?)
 						val remoteViews =
 							RemoteViews(context.packageName, R.layout.widget_today_class)
-						if (response.getJSONObject("meta").getInteger("statusCode") == 200) {
-							val data = response.getJSONObject("data")
+						if (response?.getJsonObject("meta")?.getInteger("statusCode") == 200) {
+							val data = response.getJsonObject("data") ?: return
 							if (msg.what == 0) {
 								remoteViews.setTextViewText(R.id.day, data.getString("chooseTime"))
 								val items = RemoteViewsCompat.RemoteCollectionItems.Builder()
-								if (data.containsKey("list") && data.get("list") != null) {
-									data.getJSONArray("list").forEach { e: Any? ->
-										val item = e as JSONObject
+								val list = data.getJsonArray("list")
+								if (list != null) {
+									list.forEach { e ->
+										val item = e as? JsonObject ?: return@forEach
 										val view =
 											RemoteViews(context.packageName, R.layout.widget_item)
 										view.setTextViewText(
@@ -86,7 +93,7 @@ class TomorrowClassWidget : AppWidgetProvider() {
 											R.id.week, String.format(
 											Locale.getDefault(),
 											"共%d节",
-											data.getJSONArray("list").size
+											list.size
 									)
 									)
 								}
