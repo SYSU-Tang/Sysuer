@@ -22,7 +22,7 @@ android {
 	defaultConfig {
 		val generation = "2"
 		val major = "4"
-		val minor = "0"
+		val minor = "1"
 		val beta = false
 		buildConfigField("int", "VERSION_GENERATION", generation)
 		buildConfigField("int", "VERSION_MAJOR", major)
@@ -30,7 +30,7 @@ android {
 		applicationId = "com.miyuyan.sysuer"
 		minSdk = 26
 		targetSdk = 37
-		versionCode = 1946
+		versionCode = 1947
 		versionName = "${generation}.${major}.${minor}${if (beta) "-beta" else ""}"
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 	}

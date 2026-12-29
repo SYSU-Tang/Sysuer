@@ -35,6 +35,7 @@ import com.miyuyan.sysuer.nav.Grade
 import com.miyuyan.sysuer.nav.GymReservation
 import com.miyuyan.sysuer.nav.Homework
 import com.miyuyan.sysuer.nav.JsList
+import com.miyuyan.sysuer.nav.LeaveReturnRegistration
 import com.miyuyan.sysuer.nav.LeaveSlip
 import com.miyuyan.sysuer.nav.NetPay
 import com.miyuyan.sysuer.nav.News
@@ -79,6 +80,7 @@ fun resolveNoticeRoute(rawKey: String): NavKey? = when (rawKey.trim().lowercase(
 	"complaint" -> Complaint
 	"js_list", "js" -> JsList()
 	"rain_class" -> RainClass
+	"leave_return_registration", "leave_return" -> LeaveReturnRegistration
 	"leave_slip" -> LeaveSlip
 	"dorm" -> Dorm
 	"cet" -> CET
