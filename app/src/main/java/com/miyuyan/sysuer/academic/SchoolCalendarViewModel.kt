@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.api.HttpManager
 import com.miyuyan.sysuer.api.AttachmentManager
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +82,7 @@ class SchoolCalendarViewModel(application: Application) : AndroidViewModel(appli
 
 	private val httpClient: OkHttpClient by lazy {
 		OkHttpClient.Builder()
+			.addInterceptor(HttpManager.acceptLanguageInterceptor)
 			.connectTimeout(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS)
 			.readTimeout(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS)
 			.build()
@@ -107,7 +109,7 @@ class SchoolCalendarViewModel(application: Application) : AndroidViewModel(appli
 			val success = withContext(Dispatchers.IO) { saveImageInternal(url) }
 			_snackbarMessage.tryEmit(
 					getApplication<Application>().getString(
-							if (success) R.string.save_successful else R.string.save_fail
+							if (success) R.string.save_success else R.string.save_failed
 					)
 			)
 		}
@@ -151,7 +153,7 @@ class SchoolCalendarViewModel(application: Application) : AndroidViewModel(appli
 			val file = withContext(Dispatchers.IO) { cacheImage(url) }
 			if (file == null) {
 				_snackbarMessage.tryEmit(
-						getApplication<Application>().getString(R.string.save_fail)
+						getApplication<Application>().getString(R.string.save_failed)
 				)
 				return@launch
 			}
@@ -165,7 +167,7 @@ class SchoolCalendarViewModel(application: Application) : AndroidViewModel(appli
 			val file = withContext(Dispatchers.IO) { cacheImage(url) }
 			if (file == null) {
 				_snackbarMessage.tryEmit(
-						getApplication<Application>().getString(R.string.save_fail)
+						getApplication<Application>().getString(R.string.save_failed)
 				)
 				return@launch
 			}

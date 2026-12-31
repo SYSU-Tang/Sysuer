@@ -116,9 +116,6 @@ import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
-import androidx.work.Data
-import androidx.work.OneTimeWorkRequest
-import androidx.work.WorkManager.Companion.getInstance
 import com.mikepenz.markdown.compose.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
@@ -160,7 +157,7 @@ import com.miyuyan.sysuer.theme.design.DesignVerticalDivider
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.todo.TodoEntity
-import com.miyuyan.sysuer.widget.WidgetUpdateWorker
+import com.miyuyan.sysuer.widget.WidgetUpdateScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -269,16 +266,8 @@ internal fun DashboardScreen(
 
 	// 将副作用与数据订阅置于 LazyColumn 外部，避免卡片滑出视口时停止加载或丢弃刷新监听
 	LaunchedEffect(term) {
-		if (term.isNotEmpty() && dashboardViewModel.shouldEnqueueWidgetUpdate(term)) {
-			getInstance(context).enqueue(
-					OneTimeWorkRequest.Builder(WidgetUpdateWorker::class.java).setInputData(
-							Data.Builder().putStringArray(
-									"components", arrayOf(
-									"TodayClassWidget", "RecentClassWidget", "NextClassWidget"
-							)
-							).build()
-					).build()
-			)
+		if (term.isNotEmpty()) {
+			WidgetUpdateScheduler.enqueueImmediateClassWidgets(context, term)
 		}
 	}
 	LaunchedEffect(term) {

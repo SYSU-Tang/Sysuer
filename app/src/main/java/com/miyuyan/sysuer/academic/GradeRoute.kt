@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +34,8 @@ import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.SingleSelectChipDropdown
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
+import com.miyuyan.sysuer.theme.design.DesignPullToRefresh
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import kotlinx.serialization.json.JsonObject
 import com.miyuyan.sysuer.api.getString
 import com.miyuyan.sysuer.api.getJsonArray
@@ -121,30 +124,45 @@ fun GradeRoute(
 				}
 			}) {
 
-		LazyColumn(
-				modifier = Modifier.fillMaxSize(),
-		) {
-			item {
-				StaggerScreen(
-						sections = viewModel.sections, isNestedEnabled = false
-				)
-			}
-			if (viewModel.scores.isNotEmpty()) {
+	val listState = rememberLazyListState()
+	DesignPullToRefresh(
+		isRefreshing = viewModel.isRefreshing,
+		onRefresh = { viewModel.refresh() },
+		modifier = Modifier.fillMaxSize(),
+	) {
+		DesignFastScrollBarBox(
+			state = listState,
+			modifier = Modifier.fillMaxSize(),
+		) { scrollBarModifier ->
+			LazyColumn(
+					state = listState,
+					modifier = Modifier
+						.fillMaxSize()
+						.then(scrollBarModifier),
+			) {
 				item {
-					DesignHorizontalDivider()
+					StaggerScreen(
+							sections = viewModel.sections, isNestedEnabled = false
+					)
 				}
-				itemsIndexed(viewModel.scores) { index, score ->
-					ScoreItem(
-							score = score,
-							modifier = Modifier.padding(
-									dimensionResource(R.dimen.horizontal_padding),
-									dimensionResource(R.dimen.vertical_padding)
-							),
-							onClick = { viewModel.requestGrade(index) })
+				if (viewModel.scores.isNotEmpty()) {
+					item {
+						DesignHorizontalDivider()
+					}
+					itemsIndexed(viewModel.scores) { index, score ->
+						ScoreItem(
+								score = score,
+								modifier = Modifier.padding(
+										dimensionResource(R.dimen.horizontal_padding),
+										dimensionResource(R.dimen.vertical_padding)
+								),
+								onClick = { viewModel.requestGrade(index) })
+					}
 				}
 			}
 		}
 	}
+}
 }
 
 @Composable

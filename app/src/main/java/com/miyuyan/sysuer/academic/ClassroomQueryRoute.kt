@@ -58,10 +58,12 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.miyuyan.preference.ChoicePreference
 import com.miyuyan.preference.FilterPreference
+import com.miyuyan.sysuer.view.shouldLoadMore
 import com.miyuyan.preference.ItemPreference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import com.miyuyan.preference.RangeSliderPreference
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
@@ -247,23 +249,31 @@ private fun ClassroomResult(viewModel: ClassroomQueryViewModel) {
 	val reachBottom by remember {
 		derivedStateOf {
 			val info = state.layoutInfo
-			info.totalItemsCount > 0 && info.visibleItemsInfo.lastOrNull()?.index == info.totalItemsCount - 1
+			shouldLoadMore(info.totalItemsCount, info.visibleItemsInfo.lastOrNull()?.index)
 		}
 	}
-	LaunchedEffect(reachBottom) {
+	LaunchedEffect(reachBottom, viewModel.rooms.size) {
 		if (reachBottom) viewModel.fetchResult()
 	}
 	val pad = dimensionResource(R.dimen.content_padding)
-	LazyVerticalStaggeredGrid(
-			columns = StaggeredGridCells.Adaptive(320.dp),
-			state = state,
-			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(start = pad, top = pad, end = pad, bottom = pad + 88.dp),
-			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_padding)),
-			verticalItemSpacing = dimensionResource(R.dimen.vertical_padding)
-	) {
-		items(viewModel.rooms) { room ->
-			ClassroomCard(room = room, host = viewModel.host, cookie = viewModel.cookie)
+	DesignFastScrollBarBox(
+		state = state,
+					trackPadding = PaddingValues(bottom = 88.dp),
+		modifier = Modifier.fillMaxSize(),
+	) { scrollBarModifier ->
+		LazyVerticalStaggeredGrid(
+				columns = StaggeredGridCells.Adaptive(320.dp),
+				state = state,
+				modifier = Modifier
+					.fillMaxSize()
+					.then(scrollBarModifier),
+				contentPadding = PaddingValues(start = pad, top = pad, end = pad, bottom = pad + 88.dp),
+				horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_padding)),
+				verticalItemSpacing = dimensionResource(R.dimen.vertical_padding)
+		) {
+			items(viewModel.rooms) { room ->
+				ClassroomCard(room = room, host = viewModel.host, cookie = viewModel.cookie)
+			}
 		}
 	}
 }

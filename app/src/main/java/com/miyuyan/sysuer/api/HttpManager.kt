@@ -3,11 +3,14 @@ package com.miyuyan.sysuer.api
 import android.content.Context
 import android.os.Bundle
 import android.os.Handler
+import android.os.LocaleList
 import android.os.Message
+import androidx.appcompat.app.AppCompatDelegate
 import okhttp3.Cache
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -15,6 +18,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -216,6 +220,11 @@ class HttpManager {
 					name, value ?: ""
 			)
 		}
+		if (header?.keys?.any { it.equals(HEADER_ACCEPT_LANGUAGE, ignoreCase = true) } != true) {
+			resolveAcceptLanguageHeader().takeIf { it.isNotEmpty() }?.let {
+				request.header(HEADER_ACCEPT_LANGUAGE, it)
+			}
+		}
 		return request
 	}
 
@@ -312,9 +321,71 @@ class HttpManager {
 //	}
 
 	companion object {
-		/** 全局共享底层 OkHttpClient，复用同一套 ConnectionPool 与 Dispatcher 线程池 */
+		private const val HEADER_ACCEPT_LANGUAGE = "Accept-Language"
+
+		/**
+		 * 按 RFC 9110 将语言标签列表格式化为 `Accept-Language` 请求头（自动展开主语言子标签并按权重递减）。
+		 * 例如 `["zh-CN"]` -> `"zh-CN,zh;q=0.9"`；`["en-US"]` -> `"en-US,en;q=0.9"`；`["en"]` -> `"en"`。
+		 */
+		internal fun formatAcceptLanguage(languageTags: List<String>): String {
+			val expanded = LinkedHashSet<String>()
+			for (rawTag in languageTags) {
+				val tag = rawTag.trim().replace('_', '-')
+				if (tag.isEmpty()) continue
+				expanded.add(tag)
+				val base = tag.substringBefore('-')
+				if (base.isNotEmpty() && base != tag) {
+					expanded.add(base)
+				}
+			}
+			val limited = expanded.take(10)
+			if (limited.isEmpty()) return ""
+			return limited.mapIndexed { index, tag ->
+				if (index == 0) tag
+				else {
+					val q = (10 - index) / 10.0
+					String.format(Locale.ROOT, "%s;q=%.1f", tag, q)
+				}
+			}.joinToString(",")
+		}
+
+		/** 获取当前应用生效语言对应的 `Accept-Language` 头（优先应用内语言，未设置时跟随系统语言）。 */
+		fun resolveAcceptLanguageHeader(): String {
+			val appTags = runCatching {
+				val appLocales = AppCompatDelegate.getApplicationLocales()
+				if (appLocales.isEmpty) emptyList()
+				else appLocales.toLanguageTags().split(',')
+			}.getOrDefault(emptyList())
+			val tags = if (appTags.any { it.isNotBlank() }) {
+				appTags
+			} else {
+				runCatching {
+					val systemLocales = LocaleList.getDefault()
+					(0 until systemLocales.size()).map { systemLocales[it].toLanguageTag() }
+				}.getOrDefault(listOf(Locale.getDefault().toLanguageTag()))
+			}
+			return formatAcceptLanguage(tags)
+		}
+
+		/** 全局复用的语言请求头拦截器：仅在请求未显式指定 `Accept-Language` 时按当前应用语言注入。 */
+		val acceptLanguageInterceptor: Interceptor = Interceptor { chain ->
+			val request = chain.request()
+			if (request.header(HEADER_ACCEPT_LANGUAGE) != null) {
+				return@Interceptor chain.proceed(request)
+			}
+			val headerValue = resolveAcceptLanguageHeader()
+			val finalRequest = if (headerValue.isNotEmpty()) {
+				request.newBuilder().header(HEADER_ACCEPT_LANGUAGE, headerValue).build()
+			} else {
+				request
+			}
+			chain.proceed(finalRequest)
+		}
+
+		/** 全局共享底层 OkHttpClient，复用同一套 ConnectionPool、Dispatcher 线程池与语言拦截器 */
 		private val sharedBaseClient: OkHttpClient by lazy {
 			OkHttpClient.Builder()
+				.addInterceptor(acceptLanguageInterceptor)
 				.connectTimeout(30, TimeUnit.SECONDS)
 				.readTimeout(30, TimeUnit.SECONDS)
 				.writeTimeout(30, TimeUnit.SECONDS)

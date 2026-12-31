@@ -39,7 +39,7 @@ fun SchoolEnrollmentRoute(
 	)
 	val names = listOf(
 			intArrayOf(
-					R.string.school_enrollment_student_number,
+					R.string.student_id,
 					R.string.school_enrollment_name,
 					R.string.school_enrollment_english_name,
 					R.string.school_enrollment_name_pinyin,
@@ -50,7 +50,7 @@ fun SchoolEnrollmentRoute(
 					R.string.school_enrollment_id_number,
 					R.string.school_enrollment_former_id_type,
 					R.string.school_enrollment_former_id_number,
-					R.string.school_enrollment_gender,
+					R.string.gender,
 					R.string.school_enrollment_birthday,
 					R.string.school_enrollment_marital_status,
 					R.string.school_enrollment_health_status,
@@ -66,9 +66,9 @@ fun SchoolEnrollmentRoute(
 					R.string.school_enrollment_hk_passport,
 					R.string.school_enrollment_exam_number
 			), intArrayOf(
-			R.string.school_enrollment_college,
+			R.string.college,
 			R.string.school_enrollment_department,
-			R.string.school_enrollment_grade,
+			R.string.grade,
 			R.string.school_enrollment_grade_direction,
 			R.string.school_enrollment_campus,
 			R.string.school_enrollment_grade_category,
@@ -78,7 +78,7 @@ fun SchoolEnrollmentRoute(
 			R.string.school_enrollment_cross_college,
 			R.string.school_enrollment_education_system,
 			R.string.school_enrollment_student_type,
-			R.string.school_enrollment_discipline,
+			R.string.discipline_category,
 			R.string.school_enrollment_degree_type,
 			R.string.school_enrollment_credit_system,
 			R.string.school_enrollment_need_confirm,
@@ -129,7 +129,7 @@ fun SchoolEnrollmentRoute(
 			R.string.school_enrollment_exam_characteristics
 	), intArrayOf(
 			R.string.school_enrollment_phone,
-			R.string.school_enrollment_email,
+			R.string.email,
 			R.string.school_enrollment_train_station,
 			R.string.school_enrollment_qq_wechat,
 			R.string.school_enrollment_postal_code,
@@ -300,7 +300,7 @@ fun SchoolEnrollmentRoute(
 				R.string.school_enrollment_punish_department,
 				R.string.school_enrollment_punish_clause,
 				R.string.school_enrollment_punish_money,
-				R.string.school_enrollment_punish_status,
+				R.string.student_status,
 				R.string.school_enrollment_punish_in_school
 		)
 		)
@@ -426,13 +426,13 @@ fun SchoolEnrollmentRoute(
 	}
 
 	val tabs = listOf(
-			MenuItem(stringResource(R.string.school_enrollment_basic_info)),
+			MenuItem(stringResource(R.string.basic_info)),
 			MenuItem(stringResource(R.string.school_enrollment_family_info)),
 			MenuItem(stringResource(R.string.school_enrollment_education_info)),
 			MenuItem(stringResource(R.string.school_enrollment_exchange_info)),
 			MenuItem(stringResource(R.string.school_enrollment_change_info)),
 			MenuItem(stringResource(R.string.school_enrollment_major_info)),
-			MenuItem(stringResource(R.string.school_enrollment_register_info)),
+			MenuItem(stringResource(R.string.school_enrollment_register_status)),
 			MenuItem(stringResource(R.string.school_enrollment_punish_info)),
 	)
 

@@ -9,6 +9,7 @@ import com.miyuyan.sysuer.model.LmsModel
 import com.miyuyan.sysuer.view.RecyclerStateViewModel
 import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -36,6 +37,9 @@ class HomeworkViewModel(application: Application) : AndroidViewModel(application
 	private val _uiState = model.getUiState(LmsModel.EVENTS_REQUEST)
 	override val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
+	private val _isRefreshing = MutableStateFlow(false)
+	val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
 	private val _snackbarMessage = MutableSharedFlow<String>(extraBufferCapacity = 16)
 	val snackbarMessage: SharedFlow<String> = _snackbarMessage.asSharedFlow()
 
@@ -43,6 +47,7 @@ class HomeworkViewModel(application: Application) : AndroidViewModel(application
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
 				if (code != LmsModel.EVENTS_REQUEST) return@collect
+				val refreshed = mutableListOf<HomeworkItem>()
 				var hasError = false
 				response.getJsonArray("data")?.jsonObjects()?.forEach { item ->
 					if (item.getBoolean("error") == true) {
@@ -53,10 +58,15 @@ class HomeworkViewModel(application: Application) : AndroidViewModel(application
 					} else {
 						item.getJsonObject("data")?.getJsonArray("events")
 							?.jsonObjects()?.forEach { event ->
-								items.add(HomeworkItem(event.getString("popupname") ?: "", event))
+								refreshed.add(HomeworkItem(event.getString("popupname") ?: "", event))
 							}
 					}
 				}
+				if (!hasError || refreshed.isNotEmpty()) {
+					items.clear()
+					items.addAll(refreshed)
+				}
+				_isRefreshing.value = false
 				_uiState.value = if (items.isEmpty()) {
 					if (hasError) UiState.Error else UiState.Empty
 				} else UiState.Content
@@ -72,6 +82,12 @@ class HomeworkViewModel(application: Application) : AndroidViewModel(application
 	fun fetch() {
 		if (_uiState.value == UiState.Loading) return
 		if (items.isEmpty()) _uiState.value = UiState.Loading
+		model.getUpcomingEvents()
+	}
+
+	fun refresh() {
+		if (_isRefreshing.value) return
+		_isRefreshing.value = true
 		model.getUpcomingEvents()
 	}
 

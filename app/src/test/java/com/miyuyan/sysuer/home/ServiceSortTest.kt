@@ -36,4 +36,15 @@ class ServiceSortTest {
 		)
 		assertEquals(listOf("校园", "校内", "学"), ServiceIndexHelper.categoryIndexKeys(groups))
 	}
+
+	@Test
+	fun resolveServiceColumns_adaptsToWidthWithMinimumFloor() {
+		assertEquals(2, resolveServiceColumns(availableWidthDp = 280f, minItemWidthDp = SERVICE_MULTI_COL_MIN_WIDTH_DP, minColumns = 2))
+		assertEquals(2, resolveServiceColumns(availableWidthDp = 320f, minItemWidthDp = SERVICE_MULTI_COL_MIN_WIDTH_DP, minColumns = 2))
+		assertEquals(3, resolveServiceColumns(availableWidthDp = 500f, minItemWidthDp = SERVICE_MULTI_COL_MIN_WIDTH_DP, minColumns = 2))
+		assertEquals(4, resolveServiceColumns(availableWidthDp = 660f, minItemWidthDp = SERVICE_MULTI_COL_MIN_WIDTH_DP, minColumns = 2))
+		assertEquals(3, resolveServiceColumns(availableWidthDp = 320f, minItemWidthDp = SERVICE_GRID_MIN_WIDTH_DP, minColumns = 3))
+		assertEquals(4, resolveServiceColumns(availableWidthDp = 420f, minItemWidthDp = SERVICE_GRID_MIN_WIDTH_DP, minColumns = 3))
+		assertEquals(6, resolveServiceColumns(availableWidthDp = 640f, minItemWidthDp = SERVICE_GRID_MIN_WIDTH_DP, minColumns = 3))
+	}
 }

@@ -73,6 +73,16 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 	private val _snackbarAction = MutableStateFlow<(() -> Unit)?>(null)
 	val snackbarAction: StateFlow<(() -> Unit)?> = _snackbarAction.asStateFlow()
 
+	private val _isRefreshing = MutableStateFlow(false)
+	val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+	@Volatile
+	private var pendingExternalPayRefresh = false
+	@Volatile
+	private var replaceOrdersOnResponse = false
+	@Volatile
+	private var replaceStatusOnResponse = false
+
 	val timeOptions: List<String> = listOf(
 			"15天", "1个月", "2个月", "3个月", "4个月", "5个月", "6个月",
 			"7个月", "8个月", "9个月", "10个月", "11个月", "1年", "2年",
@@ -117,6 +127,23 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 						val rows = parse(data.getString("data").orEmpty())
 							.selectFirst("tbody")?.select("tr")
 							?.filter { !it.hasClass("empty") }
+						if (code == 0) {
+							if (replaceOrdersOnResponse) {
+								orderSections.clear()
+								replaceOrdersOnResponse = false
+							}
+							_isRefreshing.value = false
+						}
+						if (code == 1 || code == 6) {
+							if (replaceStatusOnResponse && code == 1) {
+								statusSections.clear()
+								replaceStatusOnResponse = false
+							} else if (replaceStatusOnResponse && code == 6) {
+								statusSections.clear()
+								replaceStatusOnResponse = false
+							}
+							if (code == 6 || !rows.isNullOrEmpty()) _isRefreshing.value = false
+						}
 						if (rows.isNullOrEmpty()) {
 							if (code == 1) loadBills() else _uiState.value = UiState.Empty
 						} else {
@@ -266,13 +293,25 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 		)
 	}
 
+	fun refresh(page: Int = 0) {
+		_isRefreshing.value = true
+		if (page == 0) reloadOrders() else reloadStatus()
+	}
+
+	fun refreshAfterExternalPay() {
+		if (!pendingExternalPayRefresh) return
+		pendingExternalPayRefresh = false
+		reloadOrders()
+		reloadStatus()
+	}
+
 	fun reloadOrders() {
-		orderSections.clear()
+		replaceOrdersOnResponse = true
 		loadOrders()
 	}
 
 	fun reloadStatus() {
-		statusSections.clear()
+		replaceStatusOnResponse = true
 		loadStatus()
 		loadBills()
 	}
@@ -415,6 +454,7 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 								getString(R.string.share),
 						)
 						if (intent.resolveActivity(application.packageManager) != null) {
+							pendingExternalPayRefresh = true
 							intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 							application.startActivity(intent)
 						}

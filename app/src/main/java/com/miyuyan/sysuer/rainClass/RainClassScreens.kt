@@ -29,7 +29,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -40,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.CardDefaults
 import com.miyuyan.sysuer.theme.design.DesignCard
 import com.miyuyan.sysuer.theme.design.DesignElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -124,86 +127,95 @@ fun CourseScreen(
 	}
 
 	StatePage(state = courseUiState) {
-		LazyVerticalGrid(
-				columns = GridCells.Adaptive(minSize = 340.dp),
-				modifier = Modifier.fillMaxSize(),
-				contentPadding = PaddingValues(16.dp),
-				horizontalArrangement = Arrangement.spacedBy(16.dp),
-				verticalArrangement = Arrangement.spacedBy(16.dp)
-		) {
-			items(filteredList.size) { index ->
-				val courseItem = filteredList[index]
-				val course = courseItem.getJsonObject("course")
-				val teacher = courseItem.getJsonObject("teacher")
-				val termColor = getTermColor(courseItem.getInteger("term"))
-				val classId = courseItem.getInteger("classroom_id")?.toString() ?: ""
-				DesignCard(
-						modifier = Modifier
-							.fillMaxWidth()
-							.then(
-									if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
-								with(sharedTransitionScope) {
-									Modifier.sharedBounds(
-											sharedContentState = rememberSharedContentState(
-													key = "RainClassDetail_$classId"
-											),
-											animatedVisibilityScope = animatedVisibilityScope
+		val gridState = rememberLazyGridState()
+		DesignFastScrollBarBox(
+			state = gridState,
+			modifier = Modifier.fillMaxSize(),
+		) { scrollBarModifier ->
+			LazyVerticalGrid(
+					state = gridState,
+					columns = GridCells.Adaptive(minSize = 340.dp),
+					modifier = Modifier
+						.fillMaxSize()
+						.then(scrollBarModifier),
+					contentPadding = PaddingValues(16.dp),
+					horizontalArrangement = Arrangement.spacedBy(16.dp),
+					verticalArrangement = Arrangement.spacedBy(16.dp)
+			) {
+				items(filteredList.size) { index ->
+					val courseItem = filteredList[index]
+					val course = courseItem.getJsonObject("course")
+					val teacher = courseItem.getJsonObject("teacher")
+					val termColor = getTermColor(courseItem.getInteger("term"))
+					val classId = courseItem.getInteger("classroom_id")?.toString() ?: ""
+					DesignCard(
+							modifier = Modifier
+								.fillMaxWidth()
+								.then(
+										if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
+									with(sharedTransitionScope) {
+										Modifier.sharedBounds(
+												sharedContentState = rememberSharedContentState(
+														key = "RainClassDetail_$classId"
+												),
+												animatedVisibilityScope = animatedVisibilityScope
+										)
+									}
+								} else Modifier)
+								.clickable { backStack.add(RainClassDetail(classId)) },
+							colors = CardDefaults.cardColors(
+									containerColor = termColor, contentColor = Color.White
+							)
+					) {
+						ListItem(
+								modifier = Modifier,
+								leadingContent = {
+									AsyncImage(
+											model = teacher?.getString("avatar"),
+											contentDescription = stringResource(R.string.rain_class_teacher_avatar),
+											modifier = Modifier
+												.size(40.dp)
+												.clip(CircleShape),
+											contentScale = ContentScale.Crop
 									)
-								}
-							} else Modifier)
-							.clickable { backStack.add(RainClassDetail(classId)) },
-						colors = CardDefaults.cardColors(
-								containerColor = termColor, contentColor = Color.White
-						)
-				) {
-					ListItem(
-							modifier = Modifier,
-							leadingContent = {
-								AsyncImage(
-										model = teacher?.getString("avatar"),
-										contentDescription = "教师头像",
-										modifier = Modifier
-											.size(40.dp)
-											.clip(CircleShape),
-										contentScale = ContentScale.Crop
-								)
-							},
-							trailingContent = {
-								AsyncImage(
-										model = course?.getString("university_mini_logo"),
-										contentDescription = "学校Logo",
-										modifier = Modifier.size(24.dp)
-								)
-							},
-							overlineContent = {
-								Text(
-										text = formatTerm(courseItem.getInteger("term")),
-										style = MaterialTheme.typography.labelSmall
-								)
-							},
-							supportingContent = {
-								SelectionContainer {
+								},
+								trailingContent = {
+									AsyncImage(
+											model = course?.getString("university_mini_logo"),
+											contentDescription = stringResource(R.string.rain_class_school_logo),
+											modifier = Modifier.size(24.dp)
+									)
+								},
+								overlineContent = {
 									Text(
-											"${teacher?.getString("name") ?: "未知教师"} | 课堂号: ${
-												courseItem.getInteger("classroom_id")
-											}"
+											text = formatTerm(courseItem.getInteger("term")),
+											style = MaterialTheme.typography.labelSmall
 									)
-								}
-							},
-							colors = ListItemDefaults.colors(
-									containerColor = Color.Transparent,
-									headlineColor = Color.White,
-									supportingColor = Color.White.copy(
-											alpha = 0.7f
-									),
-									overlineColor = Color.White.copy(
-											alpha = 0.9f
-									)
-							),
-							content = {
-								Text(course?.getString("name") ?: "未知课程")
-							},
-					)
+								},
+								supportingContent = {
+									SelectionContainer {
+										Text(
+												"${teacher?.getString("name") ?: stringResource(R.string.rain_class_unknown_teacher)} | ${stringResource(R.string.rain_class_classroom_id)}: ${
+													courseItem.getInteger("classroom_id")
+												}"
+										)
+									}
+								},
+								colors = ListItemDefaults.colors(
+										containerColor = Color.Transparent,
+										headlineColor = Color.White,
+										supportingColor = Color.White.copy(
+												alpha = 0.7f
+										),
+										overlineColor = Color.White.copy(
+												alpha = 0.9f
+										)
+								),
+								content = {
+									Text(course?.getString("name") ?: stringResource(R.string.rain_class_unknown_course))
+								},
+						)
+					}
 				}
 			}
 		}
@@ -245,17 +257,26 @@ fun ExamScreen(
 					)
 				}
 			} else {
-				LazyVerticalGrid(
-						columns = GridCells.Adaptive(minSize = 340.dp),
-						modifier = Modifier.fillMaxSize(),
-						contentPadding = PaddingValues(16.dp),
-						horizontalArrangement = Arrangement.spacedBy(16.dp),
-						verticalArrangement = Arrangement.spacedBy(16.dp)
-				) {
-					items(examList.size) { index ->
-						val exam = examList[index]
-						ExamItem(exam, backStack) {
-							selectedExamJson = exam.toString()
+				val examGridState = rememberLazyGridState()
+				DesignFastScrollBarBox(
+					state = examGridState,
+					modifier = Modifier.fillMaxSize(),
+				) { scrollBarModifier ->
+					LazyVerticalGrid(
+							state = examGridState,
+							columns = GridCells.Adaptive(minSize = 340.dp),
+							modifier = Modifier
+								.fillMaxSize()
+								.then(scrollBarModifier),
+							contentPadding = PaddingValues(16.dp),
+							horizontalArrangement = Arrangement.spacedBy(16.dp),
+							verticalArrangement = Arrangement.spacedBy(16.dp)
+					) {
+						items(examList.size) { index ->
+							val exam = examList[index]
+							ExamItem(exam, backStack) {
+								selectedExamJson = exam.toString()
+							}
 						}
 					}
 				}
@@ -413,7 +434,7 @@ fun ExamDetailScreen(
 							modifier = Modifier.fillMaxWidth(),
 							enabled = examInfoUiState != UiState.Loading
 					) {
-						Text("开始答题", style = MaterialTheme.typography.titleMedium)
+						Text(stringResource(R.string.rain_class_start_exam), style = MaterialTheme.typography.titleMedium)
 					}
 				}
 			}) { innerPadding ->
@@ -426,45 +447,65 @@ fun ExamDetailScreen(
 				DesignCircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 			} else {
 				examInfo?.let { info ->
+					val statusOn = stringResource(R.string.rain_class_status_on)
+					val statusOff = stringResource(R.string.rain_class_status_off)
+					val boolYes = stringResource(R.string.yes)
+					val boolNo = stringResource(R.string.no)
+					val unknownText = stringResource(R.string.unknown)
 					val sections = remember { mutableStateListOf<SectionData>() }
 					sections.clear()
 
 					val resultStatus = when (info.getJsonObject("result")?.getInteger("status")) {
-						0 -> "未开始"
-						1 -> "进行中"
-						2 -> "已提交"
-						else -> "未知"
+						0 -> stringResource(R.string.not_started)
+						1 -> stringResource(R.string.rain_class_status_in_progress)
+						2 -> stringResource(R.string.submitted)
+						else -> unknownText
 					}
 					val examRows = remember { mutableStateListOf<RowData>() }
-					examRows += RowData("当前状态", resultStatus)
-					examRows += RowData("总分", "${info.getString("total_score")} 分")
-					examRows += RowData("题目数量", "${info.getString("problem_count")} 题")
-					info.getInteger("limit")
-						?.let { if (it > 0) examRows += RowData("限时", "$it 分钟") }
+					examRows += RowData(stringResource(R.string.current_status), resultStatus)
 					examRows += RowData(
-							"计分方式", when (info.getInteger("way_of_score")) {
-						1 -> "最高分"
-						2 -> "最后一次"
-						else -> "普通"
+							stringResource(R.string.total_score),
+							stringResource(R.string.rain_class_score_points, info.getString("total_score") ?: "")
+					)
+					examRows += RowData(
+							stringResource(R.string.label_problem_count),
+							stringResource(R.string.rain_class_problem_count_value, info.getString("problem_count") ?: "")
+					)
+					info.getInteger("limit")?.let {
+						if (it > 0) examRows += RowData(
+								stringResource(R.string.time_limit),
+								stringResource(R.string.rain_class_duration_minutes, it)
+						)
+					}
+					examRows += RowData(
+							stringResource(R.string.scoring_method), when (info.getInteger("way_of_score")) {
+						1 -> stringResource(R.string.highest_score)
+						2 -> stringResource(R.string.last_attempt)
+						else -> stringResource(R.string.normal)
 					}
 					)
-					examRows += RowData("允许重试", "${info.getInteger("max_retry")} 次")
 					examRows += RowData(
-							"手动阅卷", if (info.getInteger("is_manual_review") == 1) "是" else "否"
+							stringResource(R.string.allow_retry),
+							stringResource(R.string.rain_class_retry_count, info.getInteger("max_retry") ?: 0)
 					)
 					examRows += RowData(
-							"强制确认", if (info.getBoolean("force_confirm") == true) "是" else "否"
+							stringResource(R.string.manual_review),
+							if (info.getInteger("is_manual_review") == 1) boolYes else boolNo
 					)
 					examRows += RowData(
-							"开始时间", formatTimestampMillie(info.getLong("start_time"))
+							stringResource(R.string.force_confirm),
+							if (info.getBoolean("force_confirm") == true) boolYes else boolNo
 					)
 					examRows += RowData(
-							"截止时间", formatTimestampMillie(info.getLong("deadline"))
+							stringResource(R.string.start_time), formatTimestampMillie(info.getLong("start_time"))
+					)
+					examRows += RowData(
+							stringResource(R.string.deadline), formatTimestampMillie(info.getLong("deadline"))
 					)
 					if (info.getBoolean("limit_early_submission") == true) {
 						examRows += RowData(
-								"限制早交",
-								"开启 (${info.getInteger("limit_early_submission_time")} 分钟)"
+								stringResource(R.string.limit_early_submission),
+								"$statusOn (${stringResource(R.string.rain_class_duration_minutes, info.getInteger("limit_early_submission_time") ?: 0)})"
 						)
 					}
 					sections += SectionData(
@@ -473,51 +514,53 @@ fun ExamDetailScreen(
 
 					val proctorRows = remember { mutableStateListOf<RowData>() }
 					proctorRows += RowData(
-							"在线监考",
-							if (info.getInteger("online_proctor") == 1) "开启" else "关闭"
+							stringResource(R.string.online_proctor),
+							if (info.getInteger("online_proctor") == 1) statusOn else statusOff
 					)
 					proctorRows += RowData(
-							"随机人脸",
-							if (info.getInteger("web_random_take_face_photo") == 1) "开启" else "关闭"
+							stringResource(R.string.random_face),
+							if (info.getInteger("web_random_take_face_photo") == 1) statusOn else statusOff
 					)
 					proctorRows += RowData(
-							"人脸识别",
+							stringResource(R.string.face_recognition),
 							if (info.getJsonObject("face_auth_status")
 									?.getInteger("online_proctor") == 1
-							) "开启"
-							else "关闭"
+							) statusOn
+							else statusOff
 					)
 					proctorRows += RowData(
-							"切屏监测",
-							if (info.getInteger("page_switch_detection") == 1) "开启" else "关闭"
+							stringResource(R.string.page_switch_detection),
+							if (info.getInteger("page_switch_detection") == 1) statusOn else statusOff
 					)
 					proctorRows += RowData(
-							"截屏保护",
+							stringResource(R.string.screenshot_protection),
 							if (info.getInteger("app_capture_screen") == 1 || info.getInteger(
 										"open_screen_cuts"
 								) == 1
-							) "开启"
-							else "关闭"
+							) statusOn
+							else statusOff
 					)
 					proctorRows += RowData(
-							"离线考试", if (info.getBoolean("is_offline") == true) "是" else "否"
+							stringResource(R.string.offline_exam),
+							if (info.getBoolean("is_offline") == true) boolYes else boolNo
 					)
 					proctorRows += RowData(
-							"加密传输", if (info.getString("encrypt") == "True") "是" else "否"
+							stringResource(R.string.encrypted_transmission),
+							if (info.getString("encrypt") == "True") boolYes else boolNo
 					)
 					info.getString("access_restriction_info")?.takeIf { it.isNotBlank() }?.let {
-						proctorRows += RowData("进入限制", it)
+						proctorRows += RowData(stringResource(R.string.entry_restriction), it)
 					}
 					sections += SectionData(
-							title = "监考规则与限制", rows = proctorRows
+							title = stringResource(R.string.rain_class_proctor_rules), rows = proctorRows
 					)
 
 					val user = info.getJsonObject("user")
 					val identityRows = remember { mutableStateListOf<RowData>() }
-					identityRows += RowData("姓名", user?.getString("user_name") ?: "未知")
-					identityRows += RowData("学号", user?.getString("school_number") ?: "未知")
+					identityRows += RowData(stringResource(R.string.school_enrollment_name), user?.getString("user_name") ?: unknownText)
+					identityRows += RowData(stringResource(R.string.student_id), user?.getString("school_number") ?: unknownText)
 					sections += SectionData(
-							title = "考生身份", rows = identityRows, footer = {
+							title = stringResource(R.string.rain_class_candidate_identity), rows = identityRows, footer = {
 						Row(
 								modifier = Modifier
 									.fillMaxWidth()
@@ -528,7 +571,7 @@ fun ExamDetailScreen(
 						) {
 							AsyncImage(
 									model = user?.getString("avatar"),
-									contentDescription = "考生头像",
+									contentDescription = stringResource(R.string.rain_class_candidate_avatar),
 									modifier = Modifier
 										.size(48.dp)
 										.clip(CircleShape),
@@ -539,7 +582,7 @@ fun ExamDetailScreen(
 
 					info.getString("description")?.takeIf { it.isNotBlank() }?.let { desc ->
 						sections += SectionData(
-								title = "考试说明", footer = {
+								title = stringResource(R.string.rain_class_exam_instructions), footer = {
 							Text(
 									text = desc,
 									modifier = Modifier.fillMaxWidth(),
@@ -579,12 +622,12 @@ fun ExamPaperScreen(
 				.background(MaterialTheme.colorScheme.surface),
 			topBar = {
 				TopAppBar(
-						title = { Text(examSummary.getString("title") ?: "正在考试") },
+						title = { Text(examSummary.getString("title") ?: stringResource(R.string.rain_class_exam_in_progress)) },
 						navigationIcon = {
 							IconButton(onClick = onBack) {
 								Icon(
 										Icons.AutoMirrored.Filled.ArrowBack,
-										contentDescription = "返回"
+										contentDescription = stringResource(R.string.action_back)
 								)
 							}
 						},
@@ -603,7 +646,7 @@ fun ExamPaperScreen(
 							modifier = Modifier.fillMaxWidth(),
 							enabled = problemUiState != UiState.Loading
 					) {
-						Text("提交试卷", style = MaterialTheme.typography.titleMedium)
+						Text(stringResource(R.string.rain_class_submit_exam), style = MaterialTheme.typography.titleMedium)
 					}
 				}
 			}) { innerPadding ->
@@ -615,16 +658,25 @@ fun ExamPaperScreen(
 			if (problemUiState == UiState.Loading) {
 				DesignCircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
 			} else {
-				LazyColumn(
-						modifier = Modifier.fillMaxSize(),
-						contentPadding = PaddingValues(16.dp),
-						verticalArrangement = Arrangement.spacedBy(24.dp)
-				) {
-					items(problemList) { problem ->
-						ProblemItem(
-								problem = problem,
-								answer = answers[problem.getIntValue("index")] ?: "",
-								onAnswerChange = { answers[problem.getIntValue("index")] = it })
+				val problemListState = rememberLazyListState()
+				DesignFastScrollBarBox(
+					state = problemListState,
+					modifier = Modifier.fillMaxSize(),
+				) { scrollBarModifier ->
+					LazyColumn(
+							state = problemListState,
+							modifier = Modifier
+								.fillMaxSize()
+								.then(scrollBarModifier),
+							contentPadding = PaddingValues(16.dp),
+							verticalArrangement = Arrangement.spacedBy(24.dp)
+					) {
+						items(problemList) { problem ->
+							ProblemItem(
+									problem = problem,
+									answer = answers[problem.getIntValue("index")] ?: "",
+									onAnswerChange = { answers[problem.getIntValue("index")] = it })
+						}
 					}
 				}
 			}
@@ -637,7 +689,7 @@ fun ProblemItem(problem: JsonObject, answer: String, onAnswerChange: (String) ->
 	Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 		Row(verticalAlignment = Alignment.CenterVertically) {
 			Text(
-					text = "第 ${problem.getIntValue("index") + 1} 题",
+					text = stringResource(R.string.rain_class_problem_index, problem.getIntValue("index") + 1),
 					style = MaterialTheme.typography.titleMedium,
 					fontWeight = FontWeight.Bold
 			)
@@ -649,7 +701,7 @@ fun ProblemItem(problem: JsonObject, answer: String, onAnswerChange: (String) ->
 			)
 			Spacer(modifier = Modifier.weight(1f))
 			Text(
-					text = "${problem.getString("Score")} 分",
+					text = stringResource(R.string.rain_class_score_points, problem.getString("Score") ?: ""),
 					style = MaterialTheme.typography.labelMedium,
 					color = MaterialTheme.colorScheme.primary
 			)
@@ -664,17 +716,18 @@ fun ProblemItem(problem: JsonObject, answer: String, onAnswerChange: (String) ->
 		}, modifier = Modifier.fillMaxWidth())
 
 		if (problem.getString("Type") == "ShortAnswer") {
+			val answerPlaceholder = stringResource(R.string.rain_class_answer_placeholder)
 			DesignOutlinedTextField(
 					value = answer,
 					onValueChange = onAnswerChange,
 					modifier = Modifier.fillMaxWidth(),
-					placeholder = { Text("请输入你的回答") },
-					placeholderText = "请输入你的回答",
+					placeholder = { Text(answerPlaceholder) },
+					placeholderText = answerPlaceholder,
 					minLines = 3
 			)
 		} else {
 			Text(
-					text = "暂不支持该题型答题",
+					text = stringResource(R.string.rain_class_unsupported_question),
 					style = MaterialTheme.typography.bodySmall,
 					color = MaterialTheme.colorScheme.error
 			)
@@ -703,7 +756,7 @@ fun AccountScreen() {
 				DesignCircularProgressIndicator()
 			}
 		} else if (isLoginRequired) {
-			Text(text = "请扫码登录雨课堂", style = MaterialTheme.typography.titleMedium)
+			Text(text = stringResource(R.string.rain_class_scan_to_login), style = MaterialTheme.typography.titleMedium)
 			Spacer(modifier = Modifier.height(16.dp))
 			DesignCard(elevation = CardDefaults.cardElevation()) {
 				AndroidView(factory = { ctx ->

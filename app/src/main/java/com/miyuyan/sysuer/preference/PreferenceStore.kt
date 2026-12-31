@@ -1,6 +1,7 @@
 package com.miyuyan.sysuer.preference
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.SharedPreferencesMigration
@@ -9,24 +10,25 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.preference.PreferenceDataStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toPath
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.Volatile
 
 /**
@@ -56,20 +58,60 @@ class PreferenceStore private constructor(
 	)
 
 	@Volatile
-	private var snapshot: Preferences = runBlocking(Dispatchers.IO) { dataStore.data.first() }
+	private var snapshot: Preferences = emptyPreferences()
 
 	private val _data = MutableStateFlow(snapshot)
 
 	/** 当前存储内容的响应式流，可用于订阅变化 */
 	val data: StateFlow<Preferences> = _data.asStateFlow()
 
+	private val initialLoaded = CountDownLatch(1)
+
+	@Volatile
+	private var initError: Throwable? = null
+
 	init {
 		scope.launch {
-			dataStore.data.collect {
-				snapshot = it
-				_data.value = it
+			try {
+				dataStore.data.collect { prefs ->
+					synchronized(this@PreferenceStore) {
+						snapshot = prefs
+						_data.value = prefs
+					}
+					if (initialLoaded.count > 0L) initialLoaded.countDown()
+				}
+			} catch (t: Throwable) {
+				if (t is CancellationException) {
+					initialLoaded.countDown()
+					throw t
+				}
+				if (initialLoaded.count > 0L) {
+					initError = t
+					initialLoaded.countDown()
+				} else {
+					Log.w("PreferenceStore", "DataStore collection failed for $name", t)
+				}
 			}
 		}
+	}
+
+	/**
+	 * 等待首次快照在 IO 线程加载完成。
+	 * 使用 [CountDownLatch.await] 而非 `runBlocking`，避免在 `resumeUnconfined` 等带有
+	 * [kotlinx.coroutines.EventLoop] 的线程上触发无界事件重入，进而导致同文件重复创建 DataStore。
+	 */
+	private fun awaitLoaded() {
+		var interrupted = false
+		while (true) {
+			try {
+				initialLoaded.await()
+				break
+			} catch (_: InterruptedException) {
+				interrupted = true
+			}
+		}
+		if (interrupted) Thread.currentThread().interrupt()
+		initError?.let { throw it }
 	}
 
 	operator fun <T> get(key: Preferences.Key<T>): T? = snapshot[key]
@@ -166,12 +208,16 @@ class PreferenceStore private constructor(
 			context: Context,
 			name: String,
 			migrations: () -> List<DataMigration<Preferences>> = { emptyList() },
-		): PreferenceStore = stores[name] ?: synchronized(stores) {
-			stores[name] ?: PreferenceStore(
-				context.applicationContext,
-				name,
-				migrations(),
-			).also { stores[name] = it }
+		): PreferenceStore {
+			val store = stores[name] ?: synchronized(stores) {
+				stores[name] ?: PreferenceStore(
+					context.applicationContext,
+					name,
+					migrations(),
+				).also { stores[name] = it }
+			}
+			store.awaitLoaded()
+			return store
 		}
 	}
 }

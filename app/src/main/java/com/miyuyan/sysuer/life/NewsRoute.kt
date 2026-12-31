@@ -13,13 +13,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignPullToRefresh
 import com.miyuyan.sysuer.theme.design.DesignSearchBar
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +55,7 @@ import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
+import com.miyuyan.sysuer.view.shouldLoadMore
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlin.time.Duration.Companion.milliseconds
@@ -83,6 +87,7 @@ fun NewsRoute(
 	val subscriptionUiState by viewModel.subscriptionUiState.collectAsStateWithLifecycle()
 	val noticeUiState by viewModel.noticeUiState.collectAsStateWithLifecycle()
 	val dailyNewsUiState by viewModel.dailyNewsUiState.collectAsStateWithLifecycle()
+	val refreshingTabs by viewModel.refreshingTabs.collectAsStateWithLifecycle()
 	var searchQuery by remember { mutableStateOf("") }
 
 	LaunchedEffect(Unit) {
@@ -140,15 +145,21 @@ fun NewsRoute(
 			else -> dailyNews to dailyNewsUiState
 		}
 		StatePage(state = uiState) {
-			NewsGrid(
-					list = list,
-					cookie = viewModel.cookie,
-					authorization = viewModel.authorization,
-					onLoadMore = { viewModel.loadMore(page) },
-					sharedTransitionScope = sharedTransitionScope,
-					animatedVisibilityScope = animatedVisibilityScope,
-			) { item ->
-				backStack.add(Browser(item.getString("url").orEmpty()))
+			DesignPullToRefresh(
+				isRefreshing = page in refreshingTabs,
+				onRefresh = { viewModel.refresh(page) },
+				modifier = Modifier.fillMaxSize(),
+			) {
+				NewsGrid(
+						list = list,
+						cookie = viewModel.cookie,
+						authorization = viewModel.authorization,
+						onLoadMore = { viewModel.loadMore(page) },
+						sharedTransitionScope = sharedTransitionScope,
+						animatedVisibilityScope = animatedVisibilityScope,
+				) { item ->
+					backStack.add(Browser(item.getString("url").orEmpty()))
+				}
 			}
 		}
 	}
@@ -156,16 +167,27 @@ fun NewsRoute(
 
 @Composable
 private fun SuggestionList(suggestions: List<String>, onSuggestionClick: (String) -> Unit) {
-	LazyColumn(modifier = Modifier.fillMaxSize()) {
-		items(suggestions) { suggestion ->
-			ListItem(
-					onClick = { onSuggestionClick(suggestion) },
-					supportingContent = {
-						Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis)
-					},
-					modifier = Modifier.fillMaxWidth(),
-			) {
-				Text(trim(suggestion), maxLines = 1, overflow = TextOverflow.Ellipsis)
+	val listState = rememberLazyListState()
+	DesignFastScrollBarBox(
+		state = listState,
+		modifier = Modifier.fillMaxSize(),
+	) { scrollBarModifier ->
+		LazyColumn(
+			state = listState,
+			modifier = Modifier
+				.fillMaxSize()
+				.then(scrollBarModifier),
+		) {
+			items(suggestions) { suggestion ->
+				ListItem(
+						onClick = { onSuggestionClick(suggestion) },
+						supportingContent = {
+							Text(suggestion, maxLines = 1, overflow = TextOverflow.Ellipsis)
+						},
+						modifier = Modifier.fillMaxWidth(),
+				) {
+					Text(trim(suggestion), maxLines = 1, overflow = TextOverflow.Ellipsis)
+				}
 			}
 		}
 	}
@@ -185,36 +207,43 @@ private fun NewsGrid(
 	val reachBottom by remember {
 		derivedStateOf {
 			val info = state.layoutInfo
-			info.totalItemsCount > 0 && info.visibleItemsInfo.lastOrNull()?.index == info.totalItemsCount - 1
+			shouldLoadMore(info.totalItemsCount, info.visibleItemsInfo.lastOrNull()?.index)
 		}
 	}
-	LaunchedEffect(reachBottom) {
+	LaunchedEffect(reachBottom, list.size) {
 		if (reachBottom) onLoadMore()
 	}
-	LazyVerticalStaggeredGrid(
-			columns = StaggeredGridCells.Adaptive(320.dp),
-			state = state,
-			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(dimensionResource(R.dimen.content_padding)),
-			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_padding)),
-			verticalItemSpacing = dimensionResource(R.dimen.vertical_padding)
-	) {
-		items(list) { item ->
-			NewsItem(
-//					modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && item.getString("url").isNotEmpty()) {
-//				with(sharedTransitionScope) {
-//					Modifier.sharedBounds(
-//							sharedContentState = rememberSharedContentState(
-//									key = item.getString("url")
-//							),
-//							animatedVisibilityScope = animatedVisibilityScope,
-//					)
-//				}
-//			} else Modifier,
-					item = item,
-					cookie = cookie,
-					authorization = authorization,
-					onClick = { onItemClick(item) })
+	DesignFastScrollBarBox(
+		state = state,
+		modifier = Modifier.fillMaxSize(),
+	) { scrollBarModifier ->
+		LazyVerticalStaggeredGrid(
+				columns = StaggeredGridCells.Adaptive(320.dp),
+				state = state,
+				modifier = Modifier
+					.fillMaxSize()
+					.then(scrollBarModifier),
+				contentPadding = PaddingValues(dimensionResource(R.dimen.content_padding)),
+				horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_padding)),
+				verticalItemSpacing = dimensionResource(R.dimen.vertical_padding)
+		) {
+			items(list) { item ->
+				NewsItem(
+	//					modifier = if (sharedTransitionScope != null && animatedVisibilityScope != null && item.getString("url").isNotEmpty()) {
+	//				with(sharedTransitionScope) {
+	//					Modifier.sharedBounds(
+	//							sharedContentState = rememberSharedContentState(
+	//									key = item.getString("url")
+	//							),
+	//							animatedVisibilityScope = animatedVisibilityScope,
+	//					)
+	//				}
+	//			} else Modifier,
+						item = item,
+						cookie = cookie,
+						authorization = authorization,
+						onClick = { onItemClick(item) })
+			}
 		}
 	}
 }

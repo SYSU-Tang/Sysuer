@@ -53,10 +53,12 @@ import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import com.miyuyan.sysuer.theme.design.DesignCard
 import com.miyuyan.sysuer.theme.design.DesignChipGroup
 import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
 import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
+import com.miyuyan.sysuer.view.shouldLoadMore
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,7 +79,7 @@ fun CourseSelectionPreviewScreen(
     LaunchedEffect(gridState) {
         snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }.distinctUntilChanged()
             .filterNotNull().collect { lastVisibleIndex ->
-            if (lastVisibleIndex >= courses.size - 3 && !viewModel.previewIsLoading.value) {
+            if (shouldLoadMore(courses.size, lastVisibleIndex) && !viewModel.previewIsLoading.value) {
                 viewModel.loadMorePreview()
             }
         }
@@ -86,45 +88,51 @@ fun CourseSelectionPreviewScreen(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Adaptive(240.dp),
-            state = gridState,
-            contentPadding = PaddingValues(
-                dimensionResource(R.dimen.horizontal_margin),
-                dimensionResource(R.dimen.vertical_margin)
-            ),
-            modifier = Modifier
-				.fillMaxSize()
-				.nestedScroll(rememberNestedScrollInteropConnection()),
-            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin)),
-            verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
-        ) {
-            items(courses, key = { it.getString("teachingClassId") ?: it.hashCode() }) { item ->
-                CourseCard(
-                    item = item,
-                    onClick = {
-                        onNavigateToDetail(
-                            item.getString("teachingClassId").orEmpty(),
-                            item.getString("courseNum").orEmpty(),
-                            item.getString("teachingClassNum").orEmpty(),
-                        )
-                    },
-                    onCollect = { viewModel.likePreview(item.getString("teachingClassId")) },
-                )
-            }
+        DesignFastScrollBarBox(
+        	state = gridState,
+        	modifier = Modifier.fillMaxSize(),
+        ) { scrollBarModifier ->
+	        LazyVerticalStaggeredGrid(
+	            columns = StaggeredGridCells.Adaptive(240.dp),
+	            state = gridState,
+	            contentPadding = PaddingValues(
+	                dimensionResource(R.dimen.horizontal_margin),
+	                dimensionResource(R.dimen.vertical_margin)
+	            ),
+	            modifier = Modifier
+					.fillMaxSize()
+					.then(scrollBarModifier)
+					.nestedScroll(rememberNestedScrollInteropConnection()),
+	            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_margin)),
+	            verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
+	        ) {
+	            items(courses, key = { it.getString("teachingClassId") ?: it.hashCode() }) { item ->
+	                CourseCard(
+	                    item = item,
+	                    onClick = {
+	                        onNavigateToDetail(
+	                            item.getString("teachingClassId").orEmpty(),
+	                            item.getString("courseNum").orEmpty(),
+	                            item.getString("teachingClassNum").orEmpty(),
+	                        )
+	                    },
+	                    onCollect = { viewModel.likePreview(item.getString("teachingClassId")) },
+	                )
+	            }
 
-            if (viewModel.previewIsLoading.value) {
-                item(span = StaggeredGridItemSpan.FullLine) {
-                    Box(
-                        modifier = Modifier
-							.fillMaxWidth()
-							.padding(16.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LinearWavyProgressIndicator()
-                    }
-                }
-            }
+	            if (viewModel.previewIsLoading.value) {
+	                item(span = StaggeredGridItemSpan.FullLine) {
+	                    Box(
+	                        modifier = Modifier
+								.fillMaxWidth()
+								.padding(16.dp),
+	                        contentAlignment = Alignment.Center,
+	                    ) {
+	                        LinearWavyProgressIndicator()
+	                    }
+	                }
+	            }
+	        }
         }
     }
 }
@@ -298,7 +306,7 @@ internal fun CourseSelectionPreviewFilterPanel(
             selectedIndex = previewTypes.indexOf(previewType).coerceAtLeast(0),
             onSelected = { viewModel.setPreviewType(previewTypes[it]) },
             small = false,
-            fillMaxWidth = true,
+                modifier = Modifier.fillMaxWidth(),
         )
         val activeFilters = listOf(
             filterName.courseName,

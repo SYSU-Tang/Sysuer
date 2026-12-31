@@ -48,7 +48,7 @@ fun CourseDetailRoute(
 		onNavigationClick = { backStack.navigateBack(activity) },
 		tabs = listOf(
 			MenuItem(title = stringResource(R.string.course_detail)),
-			MenuItem(title = stringResource(R.string.course_draft)),
+			MenuItem(title = stringResource(R.string.course_outline)),
 		),
 		topBarMenus = {
 			listOf(

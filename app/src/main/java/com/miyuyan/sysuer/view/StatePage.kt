@@ -36,7 +36,7 @@ import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 fun StatePage(
 	modifier: Modifier = Modifier,
 	state: UiState? = null,
-	emptyWarning: String = stringResource(R.string.no_data),
+	emptyWarning: String = stringResource(R.string.no_data_available),
 	onRetry: (() -> Unit)? = null,
 	// 覆盖模式：content 始终参与布局，状态视图叠加在其上，
 	// 适用于课表这类需要保持自身网格布局、加载时不塌陷的页面
@@ -95,7 +95,7 @@ private fun LoadingView(modifier: Modifier = Modifier) {
 
 @Composable
 private fun EmptyView(
-	modifier: Modifier = Modifier, text: String = stringResource(R.string.no_data)
+	modifier: Modifier = Modifier, text: String = stringResource(R.string.no_data_available)
 ) {
 	Column(
 			modifier = modifier.fillMaxSize(),

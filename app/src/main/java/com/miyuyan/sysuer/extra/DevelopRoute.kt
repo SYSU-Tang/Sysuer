@@ -69,9 +69,9 @@ fun DevelopRoute(
 				item {
 					// Compose 日历组件演示页（独立 Activity，直接启动）
 					ItemPreference(
-							title = "Compose 日历",
+							title = stringResource(R.string.dev_compose_calendar_title),
 							icon = R.drawable.developer,
-							summary = "月视图 / 周视图横向滑动与拖动收起演示",
+							summary = stringResource(R.string.dev_compose_calendar_summary),
 					) {
 						context.startActivity(
 								Intent(context, ComposeCalendarDemoActivity::class.java)

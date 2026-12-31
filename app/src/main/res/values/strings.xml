@@ -32,7 +32,7 @@
     <string name="no_exam">没有考试🎉</string>
     <string name="no_exam_today">今天没有考试🎉</string>
     <string name="next_exam">下一场</string>
-    <string name="classTime">节次</string>
+    <string name="class_time">节次</string>
     <string name="name">名称</string>
     <string name="college">学院</string>
     <string name="grade">年级</string>
@@ -61,7 +61,6 @@
     <string name="calendar">校历</string>
     <string name="week18">18周</string>
     <string name="week19">19周</string>
-    <string name="last">最近</string>
     <string name="setting">设置</string>
     <string name="privacy">个人信息</string>
     <string name="official_website">官网</string>
@@ -86,7 +85,6 @@
     <string name="course_selection">选课</string>
     <string name="seminar_room">研讨室</string>
     <string name="default_class">第1节到第11节</string>
-    <string name="section_range_x">第%s节到第%s节</string>
     <string name="my_major">本专业</string>
     <string name="public_selection">校级公选</string>
     <string name="transdisciplinary">跨专业</string>
@@ -105,7 +103,6 @@
     <string name="select_course">选课</string>
     <string name="school_public_selective">院内公选</string>
     <string name="course_detail">课程详情</string>
-    <string name="course_draft">课程大纲</string>
     <string name="course_intro">课程内容简介</string>
     <string name="course_goal">课程目标</string>
     <string name="course_resource">课程资源</string>
@@ -189,8 +186,6 @@
     <string name="save">保存</string>
     <string name="submit">提交</string>
     <string name="please_enter_content">请输入内容</string>
-    <string name="save_successful">保存成功</string>
-    <string name="save_fail">保存失败</string>
     <string name="submit_successful">提交成功</string>
     <string name="submit_fail">提交失败</string>
     <string name="fill">填充</string>
@@ -220,13 +215,11 @@
     <string name="no_app">没有安装APP</string>
 
     <!-- SchoolEnrollmentActivity.java 字符串资源 -->
-    <string name="school_enrollment_basic_info">基本信息</string>
     <string name="school_enrollment_family_info">家庭成员及社会关系</string>
     <string name="school_enrollment_education_info">学历及经历</string>
     <string name="school_enrollment_exchange_info">交流经历</string>
     <string name="school_enrollment_change_info">异动情况</string>
     <string name="school_enrollment_major_info">双专业双学位辅修</string>
-    <string name="school_enrollment_register_info">注册状态</string>
     <string name="school_enrollment_punish_info">惩处</string>
 
     <string name="school_enrollment_personal_info">个人基本信息</string>
@@ -234,7 +227,6 @@
     <string name="school_enrollment_contact_info">联系方式</string>
 
     <!-- 个人基本信息字段 -->
-    <string name="school_enrollment_student_number">学号</string>
     <string name="school_enrollment_name">姓名</string>
     <string name="school_enrollment_english_name">英文姓名</string>
     <string name="school_enrollment_name_pinyin">姓名拼音</string>
@@ -245,7 +237,6 @@
     <string name="school_enrollment_id_number">身份证件号</string>
     <string name="school_enrollment_former_id_type">曾用身份证件类型</string>
     <string name="school_enrollment_former_id_number">曾用身份证件号</string>
-    <string name="school_enrollment_gender">性别</string>
     <string name="school_enrollment_birthday">出生日期</string>
     <string name="school_enrollment_marital_status">婚姻状况</string>
     <string name="school_enrollment_health_status">健康状况</string>
@@ -262,9 +253,7 @@
     <string name="school_enrollment_exam_number">考生号</string>
 
     <!-- 学籍信息字段 -->
-    <string name="school_enrollment_college">学院</string>
     <string name="school_enrollment_department">系部</string>
-    <string name="school_enrollment_grade">年级</string>
     <string name="school_enrollment_grade_direction">年级专业方向</string>
     <string name="school_enrollment_campus">当前校区</string>
     <string name="school_enrollment_grade_category">所属年级专业大类</string>
@@ -274,7 +263,6 @@
     <string name="school_enrollment_cross_college">跨院系大类</string>
     <string name="school_enrollment_education_system">学制</string>
     <string name="school_enrollment_student_type">学生类别</string>
-    <string name="school_enrollment_discipline">学科门类</string>
     <string name="school_enrollment_degree_type">专业授予学位</string>
     <string name="school_enrollment_credit_system">是否全面学分制</string>
     <string name="school_enrollment_need_confirm">是否需要认定</string>
@@ -326,7 +314,6 @@
 
     <!-- 联系方式字段 -->
     <string name="school_enrollment_phone">联系电话</string>
-    <string name="school_enrollment_email">邮箱</string>
     <string name="school_enrollment_train_station">火车到达站</string>
     <string name="school_enrollment_qq_wechat">QQ/微信号</string>
     <string name="school_enrollment_postal_code">邮政编码</string>
@@ -394,7 +381,6 @@
     <string name="school_enrollment_punish_department">处分单位</string>
     <string name="school_enrollment_punish_clause">适用条款</string>
     <string name="school_enrollment_punish_money">处罚金额</string>
-    <string name="school_enrollment_punish_status">学籍状态</string>
     <string name="school_enrollment_punish_in_school">是否在校</string>
     <string name="school_enrollment_student_report_info">学生报到信息</string>
     <string name="registration_current_year">今年注册记录</string>
@@ -701,7 +687,6 @@
     <string name="recording">录音中…</string>
     <string name="tap_to_stop">点击完成</string>
     <string name="audio_attachment">音频</string>
-    <string name="file_attachment">文件</string>
     <string name="attachment_count">附件 %1$d</string>
     <string name="record_permission_denied">未授予麦克风权限,无法录音</string>
     <string name="add_attachment_failed">添加附件失败</string>
@@ -719,6 +704,7 @@
     <string name="passenger">乘客</string>
     <string name="vehicles">车辆</string>
     <string name="login_too_frequently">登录频率过快</string>
+    <string name="jwxt_account_locked">你因异常访问已被系统锁定，暂无法登陆系统，请联系教务部。</string>
     <string name="undeveloped_warning">该功能暂未完善，请谨慎使用！</string>
     <string name="activity_not_found">未找到对应活动！</string>
     <string name="username_password_warning">请输入正确的NetID和密码</string>
@@ -794,12 +780,7 @@
     <string name="major_select_hour">专选建议学时</string>
     <string name="public_select_hour">公选学时</string>
     <string name="major_select_set_credit">专选开设学分</string>
-    <string name="total_hour">总学时</string>
     <string name="curriculum_count">课程门数</string>
-    <string name="total_all_credit">总学分</string>
-    <string name="total_all_period">总学时</string>
-    <string name="total_theoretical_period">理论学时</string>
-    <string name="total_practice_period">实践学时</string>
     <string name="total_practice_period_week">实践周数</string>
     <string name="training_target">培养目标</string>
     <string name="graduation_requirement">毕业要求</string>
@@ -866,8 +847,6 @@
     <string name="courseware_no_direct_link">该课件无直接下载链接，已为你打开在线预览</string>
     <string name="download_courseware">下载课件</string>
     <string name="print_leave_slip">打印请假单</string>
-    <string name="leave_start_time">开始时间</string>
-    <string name="leave_end_time">结束时间</string>
     <string name="leave_start_date">开始日期</string>
     <string name="leave_end_date">结束日期</string>
     <string name="actual_leave_days">实际请假天数</string>
@@ -942,7 +921,6 @@
     <string name="immediate_class_warning">马上就要上课了</string>
     <string name="second">秒</string>
     <string name="first_week_warning">这是第一周</string>
-    <string name="no_data">暂无数据</string>
     <string name="retry">重试</string>
     <string name="load_failed">加载失败</string>
     <string name="year_month">%d年%d月</string>
@@ -989,7 +967,6 @@
     <string name="allow_retry">允许重试</string>
     <string name="manual_review">手动阅卷</string>
     <string name="force_confirm">强制确认</string>
-    <string name="label_start_time">开始时间</string>
     <string name="deadline">截止时间</string>
     <string name="limit_early_submission">限制早交</string>
     <string name="enabled_with_minutes">开启（%1$s 分钟）</string>
@@ -1002,7 +979,6 @@
     <string name="encrypted_transmission">加密传输</string>
     <string name="entry_restriction">进入限制</string>
     <string name="proctor_rules">监考规则与限制</string>
-    <string name="label_name">姓名</string>
     <string name="examinee_identity">考生身份</string>
     <string name="examinee_avatar">考生头像</string>
     <string name="exam_instructions">考试说明</string>
@@ -1031,7 +1007,6 @@
     <string name="normal_discussion">普通讨论</string>
     <string name="search_discussion">搜索讨论内容</string>
     <string name="search_announcement">搜索公告</string>
-    <string name="created_time">创建时间</string>
     <string name="completed">已完成</string>
     <string name="completion">完成度</string>
     <string name="question_count_label">题目数</string>
@@ -1046,7 +1021,6 @@
     <string name="course_short_name">课程简称</string>
     <string name="classroom_name_label">课堂名称</string>
     <string name="classroom_short_name">课堂简称</string>
-    <string name="course_id_label">课程ID</string>
     <string name="classroom_id_label">课堂ID</string>
     <string name="teacher_label">授课教师</string>
     <string name="students_count_label">选课人数</string>
@@ -1055,14 +1029,9 @@
     <string name="course_end_time">结课时间</string>
     <string name="schedule_label">时间安排</string>
     <string name="user_role_label">用户角色</string>
-    <string name="role_admin">管理员</string>
-    <string name="role_teacher">教师</string>
-    <string name="role_assistant">助教</string>
     <string name="role_student">学生</string>
     <string name="platform_label">所属平台</string>
-    <string name="others">其他</string>
     <string name="xuetangx">学堂在线</string>
-    <string name="rain_classroom">雨课堂</string>
     <string name="school_domain">学校域名</string>
     <string name="platform_info_label">平台信息</string>
     <string name="group_feature">分组功能</string>
@@ -1072,11 +1041,6 @@
     <string name="feature_settings">功能设置</string>
     <string name="class_ended_label">已结课</string>
     <string name="extra_info">附加信息</string>
-    <string name="label_grade">年级</string>
-    <string name="label_cultivation_level">培养层次</string>
-    <string name="label_major">专业</string>
-    <string name="label_college">学院</string>
-    <string name="label_phone">联系电话</string>
     <string name="label_dorm_address">宿舍地址</string>
     <string name="emergency_contact">紧急联系人</string>
     <string name="emergency_contact_phone">紧急联系人联系电话</string>
@@ -1098,7 +1062,6 @@
     <string name="week_limit">周数上限</string>
     <string name="value_week">第 %1$d 周</string>
     <string name="theme_mode">主题模式</string>
-    <string name="course_department">开课单位</string>
     <string name="grade_year_1">大一</string>
     <string name="grade_year_2">大二</string>
     <string name="grade_year_3">大三</string>
@@ -1144,19 +1107,14 @@
     <string name="save_failed">保存失败</string>
     <string name="remote_notice">接收远程通知</string>
     <string name="remote_notice_summary">在面板顶部接收来自 GitHub 的公告与通知</string>
-    <string name="notice_view_details">查看详情</string>
     <string name="notice_dismiss">关闭通知</string>
     <string name="notice_next">下一条通知</string>
-    <string name="notice_action_download">下载</string>
     <string name="notice_action_update">前往更新</string>
     <string name="notice_action_external">外部打开</string>
     <string name="notice_action_open">立即前往</string>
-    <string name="notice_action_copy">复制</string>
-    <string name="notice_action_share">分享</string>
     <string name="notice_download_started">已开始下载：%1$s</string>
     <string name="notice_download_complete">下载完成：%1$s</string>
     <string name="notice_download_failed">下载失败：%1$s</string>
-    <string name="notice_open_file">打开</string>
     <string name="notice_invalid_action">无法执行该操作</string>
     <string name="service_sort_category">分类</string>
     <string name="service_sort_alphabet">字母</string>
@@ -1164,7 +1122,87 @@
     <string name="service_layout_mode">布局样式</string>
     <string name="service_layout_auto">跟随主题</string>
     <string name="service_layout_flow">流体</string>
-    <string name="service_layout_two_column">双栏</string>
+    <string name="service_layout_multi_column">多栏</string>
     <string name="service_layout_grid">网格</string>
     <string name="service_layout_list">列表</string>
+    <string name="pull_to_refresh_pulling">下拉刷新</string>
+    <string name="pull_to_refresh_release">松开刷新</string>
+    <string name="pull_to_refresh_refreshing">正在刷新…</string>
+    <string name="pull_to_refresh_complete">刷新完成</string>
+    <string name="week_number_format">第 %1$d 周</string>
+    <string name="theme_light">亮色</string>
+    <string name="theme_dark">暗色</string>
+    <string name="theme_follow_system">跟随系统</string>
+    <string name="grade_all">全部</string>
+    <string name="enrollment_grade">入学年级</string>
+    <string name="leave_slip_file_types">文件类型：jpg,jpeg,png,gif,pdf</string>
+    <string name="room_query_range_warning">时间范围不能大于30天！周次范围不能大于4周！</string>
+    <string name="download_complete_saved_to">下载完成，保存到：%1$s</string>
+    <string name="dev_compose_calendar_title">Compose 日历</string>
+    <string name="dev_compose_calendar_summary">月视图 / 周视图横向滑动与拖动收起演示</string>
+    <string name="uncategorized">未分类</string>
+    <string name="complaint_no_public_reply">暂无公开答复内容</string>
+    <string name="complaint_field_required">%1$s不能为空</string>
+    <string name="complaint_invalid_phone">手机号码填写有误，请输入有效的11位手机号码！</string>
+    <string name="complaint_content_too_long">反映内容不能多于1000字！</string>
+    <string name="complaint_sms_interval_warning">两次获取验证码必须间隔一分钟以上！</string>
+    <string name="complaint_sms_send_failed_http">短信验证码发送失败！HTTP %1$s</string>
+    <string name="complaint_sms_send_failed_reason">短信验证码发送失败：%1$s</string>
+    <string name="complaint_sms_sent">已发送短信验证码！</string>
+    <string name="complaint_field_phone">手机号</string>
+    <string name="complaint_field_sms_code">短信验证码</string>
+    <string name="complaint_field_subject">反映主题</string>
+    <string name="complaint_field_content">反映内容</string>
+    <string name="complaint_field_captcha">验证码</string>
+    <string name="dorm_address">宿舍地址</string>
+    <string name="return_checkin_period">返校报到时间段</string>
+    <string name="leave_campus">离校</string>
+    <string name="transport_mode">交通工具</string>
+    <string name="province">省份</string>
+    <string name="city">城市</string>
+    <string name="rain_class_teacher_avatar">教师头像</string>
+    <string name="rain_class_school_logo">学校Logo</string>
+    <string name="rain_class_candidate_avatar">考生头像</string>
+    <string name="rain_class_unknown_teacher">未知教师</string>
+    <string name="rain_class_unknown_course">未知课程</string>
+    <string name="rain_class_start_exam">开始答题</string>
+    <string name="rain_class_submit_exam">提交试卷</string>
+    <string name="rain_class_exam_in_progress">正在考试</string>
+    <string name="rain_class_proctor_rules">监考规则与限制</string>
+    <string name="rain_class_candidate_identity">考生身份</string>
+    <string name="rain_class_exam_instructions">考试说明</string>
+    <string name="rain_class_answer_placeholder">请输入你的回答</string>
+    <string name="rain_class_unsupported_question">暂不支持该题型答题</string>
+    <string name="rain_class_scan_to_login">请扫码登录雨课堂</string>
+    <string name="rain_class_problem_index">第 %1$d 题</string>
+    <string name="rain_class_score_points">%1$s 分</string>
+    <string name="rain_class_problem_count_value">%1$s 题</string>
+    <string name="rain_class_duration_minutes">%1$d 分钟</string>
+    <string name="rain_class_retry_count">%1$d 次</string>
+    <string name="rain_class_course_detail">课程详情</string>
+    <string name="rain_class_tab_course_info">课程信息</string>
+    <string name="rain_class_tab_study_log">学习日志</string>
+    <string name="rain_class_tab_study_content">学习内容</string>
+    <string name="rain_class_tab_unfinished">未完成</string>
+    <string name="rain_class_tab_discussion">讨论区</string>
+    <string name="rain_class_tab_announcement">公告</string>
+    <string name="rain_class_tab_group">分组</string>
+    <string name="rain_class_tab_wrong_questions">错题集</string>
+    <string name="rain_class_search_announcements">搜索公告</string>
+    <string name="rain_class_search_discussions">搜索讨论内容</string>
+    <string name="rain_class_section_teacher_enrollment">教师与选课</string>
+    <string name="rain_class_section_schedule">时间安排</string>
+    <string name="rain_class_section_platform">平台信息</string>
+    <string name="rain_class_section_features">功能设置</string>
+    <string name="rain_class_section_extra">附加信息</string>
+    <string name="rain_class_status_on">开启</string>
+    <string name="rain_class_status_off">关闭</string>
+    <string name="rain_class_bool_yes">是</string>
+    <string name="rain_class_bool_no">否</string>
+    <string name="rain_class_unknown">未知</string>
+    <string name="rain_class_status_not_started">未开始</string>
+    <string name="rain_class_status_in_progress">进行中</string>
+    <string name="rain_class_status_submitted">已提交</string>
+    <string name="action_back">返回</string>
+    <string name="rain_class_classroom_id">课堂号</string>
 </resources>

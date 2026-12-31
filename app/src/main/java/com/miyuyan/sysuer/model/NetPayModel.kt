@@ -15,7 +15,6 @@ open class NetPayModel(context: Context) : BaseModel(context) {
 		}
 	override val http: HttpManager = HttpManager().apply {
 		cookieManager = CookieManager(context)
-		header = mutableMapOf("accept-language" to "zh-CN,zh;q=0.9,en-US;q=0.8,en;q=0.7")
 	}
 
 	override fun checkResponseStatus(

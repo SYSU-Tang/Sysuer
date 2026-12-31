@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
 import androidx.compose.ui.unit.IntRect
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
@@ -36,6 +37,7 @@ import androidx.navigation3.runtime.NavKey
 import coil.compose.AsyncImage
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.ImageViewerDialog
 import com.miyuyan.sysuer.view.MenuItem
@@ -81,30 +83,39 @@ fun SchoolCalendarRoute(
 	) { page ->
 		StatePage(state = uiState) {
 			val section = sections.getOrNull(page) ?: return@StatePage
-			LazyColumn(
-					modifier = Modifier.fillMaxSize(),
-					contentPadding = PaddingValues(dimensionResource(R.dimen.content_padding)),
-					verticalArrangement = Arrangement.spacedBy(
-							dimensionResource(R.dimen.vertical_padding)
-					),
-			) {
-				items(section.images) { url ->
-					CalendarImage(
-							url = url,
-							onClick = { previewUrl = url },
-							onSave = { viewModel.saveImage(url) },
-							onShare = { viewModel.shareImage(url) },
-							onCopy = {
-								scope.launch {
-									clipboard.setClipEntry(
-											ClipData.newPlainText("link", url).toClipEntry()
-									)
-									snackbarHostState.showSnackbar(
-											copySuccessfully
-									)
-								}
-							},
-					)
+			val listState = rememberLazyListState()
+			DesignFastScrollBarBox(
+				state = listState,
+				modifier = Modifier.fillMaxSize(),
+			) { scrollBarModifier ->
+				LazyColumn(
+						state = listState,
+						modifier = Modifier
+							.fillMaxSize()
+							.then(scrollBarModifier),
+						contentPadding = PaddingValues(dimensionResource(R.dimen.content_padding)),
+						verticalArrangement = Arrangement.spacedBy(
+								dimensionResource(R.dimen.vertical_padding)
+						),
+				) {
+					items(section.images) { url ->
+						CalendarImage(
+								url = url,
+								onClick = { previewUrl = url },
+								onSave = { viewModel.saveImage(url) },
+								onShare = { viewModel.shareImage(url) },
+								onCopy = {
+									scope.launch {
+										clipboard.setClipEntry(
+												ClipData.newPlainText("link", url).toClipEntry()
+										)
+										snackbarHostState.showSnackbar(
+												copySuccessfully
+										)
+									}
+								},
+						)
+					}
 				}
 			}
 		}

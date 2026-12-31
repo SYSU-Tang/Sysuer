@@ -36,11 +36,15 @@ class LoginManager(private val context: Context) {
 	private val timestamps = ArrayDeque<Long?>()
 	val cookieManager: CookieManager = CookieManager(context)
 	val cookieJar: CookieStore = CookieStore(cookieManager)
-	val client: OkHttpClient = OkHttpClient.Builder().connectTimeout(TIMEOUT, TimeUnit.SECONDS)
+	val client: OkHttpClient = OkHttpClient.Builder()
+		.addInterceptor(HttpManager.acceptLanguageInterceptor)
+		.connectTimeout(TIMEOUT, TimeUnit.SECONDS)
 		.readTimeout(TIMEOUT, TimeUnit.SECONDS).writeTimeout(TIMEOUT, TimeUnit.SECONDS)
 		.followRedirects(true).cookieJar(cookieJar).build()
 	val directClient: OkHttpClient =
-		OkHttpClient.Builder().followRedirects(false).cookieJar(cookieJar).build()
+		OkHttpClient.Builder()
+			.addInterceptor(HttpManager.acceptLanguageInterceptor)
+			.followRedirects(false).cookieJar(cookieJar).build()
 	private val casAuthorizationManager = AuthorizationManager(
 			"https://cas.sysu.edu.cn", "https://cas.sysu.edu.cn"
 	)
@@ -101,10 +105,10 @@ class LoginManager(private val context: Context) {
 			if (response.header("Content-Type", "")?.contains("application/json") == true) {
 				val json = parseJsonObject(body)
 				when (val code = json?.getString("code")) {
-				"0" -> request(
-					(if (json.containsKey("data")) json.getJsonObject("data")?.getString("redirect") else json.getString("redirect")).orEmpty(),
-					depth = depth + 1
-				)
+					"0" -> request(
+						(if (json.containsKey("data")) json.getJsonObject("data")?.getString("redirect") else json.getString("redirect")).orEmpty(),
+						depth = depth + 1,
+					)
 
 					"401" -> { //                    List<Cookie> list = getWebvpnKey(path);
 						//                    if (!list.isEmpty())
@@ -112,7 +116,13 @@ class LoginManager(private val context: Context) {
 						//                    request(path, isRedirect);
 					}
 
-					else -> onError(code, body)
+					CODE_ACCOUNT_LOCKED -> {
+						val message = json.getString("message")?.takeIf { it.isNotBlank() }
+							?: context.getString(R.string.jwxt_account_locked)
+						onError(code, message)
+					}
+
+					else -> onError(code, json?.getString("message")?.takeIf { it.isNotBlank() } ?: body)
 				}
 			}
 		} catch (_: IOException) {
@@ -142,11 +152,19 @@ class LoginManager(private val context: Context) {
 	 */
 	private fun redirect(response: String?): String? {
 		val json = parseJsonObject(response)
-		return when {
-			"0" == json?.getString("code") -> if (json.containsKey("data")) json.getJsonObject("data")?.getString("redirect") else json.getString("redirect")
+		val code = json?.getString("code")
+		return when (code) {
+			"0" -> if (json.containsKey("data")) json.getJsonObject("data")?.getString("redirect") else json.getString("redirect")
+
+			CODE_ACCOUNT_LOCKED -> {
+				val message = json.getString("message")?.takeIf { it.isNotBlank() }
+					?: context.getString(R.string.jwxt_account_locked)
+				onError(code, message)
+				null
+			}
 
 			else -> {
-				onError(json?.getString("code"), response)
+				onError(code, json?.getString("message")?.takeIf { it.isNotBlank() } ?: response)
 				null
 			}
 		}
@@ -688,5 +706,6 @@ class LoginManager(private val context: Context) {
 		private const val TIMEOUT = 15L
 		private const val AES_KEY = "ktp4567890123456" // Server-dictated
 		private const val AES_IV = "ktp4567890123456"  // Server-dictated
+		const val CODE_ACCOUNT_LOCKED = "53000000"
 	}
 }

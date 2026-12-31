@@ -700,49 +700,66 @@ fun BrowserRoute(
 			) {
 				AndroidView(factory = { state.webView }, modifier = Modifier.fillMaxSize())
 				state.hitTest?.let { hit ->
-					val openLabel = stringResource(R.string.open_in_browser)
-					val copyLabel = stringResource(R.string.copy)
-					val shareLabel = stringResource(R.string.share)
-					val downloadLabel = stringResource(R.string.download)
-					val menuItems = buildList {
-						if (hit.isImage) {
-							add(
-								DesignMenuItem(text = downloadLabel) {
-									state.downloadImage(hit.url) { path ->
-										if (path != null) {
-											contextUtil.toast("下载完成，保存到：$path")
-											openFile(context, path)
+					if (webViewAnchor != IntRect.Zero) {
+						val openLabel = stringResource(R.string.open_in_browser)
+						val copyLabel = stringResource(R.string.copy)
+						val shareLabel = stringResource(R.string.share)
+						val downloadLabel = stringResource(R.string.download)
+						val downloadSavedTo = stringResource(R.string.download_complete_saved_to)
+						val menuItems = remember(
+							hit.url,
+							hit.isImage,
+							openLabel,
+							copyLabel,
+							shareLabel,
+							downloadLabel,
+							downloadSavedTo,
+							shareString,
+						) {
+							buildList {
+								if (hit.isImage) {
+									add(
+										DesignMenuItem(text = downloadLabel) {
+											state.downloadImage(hit.url) { path ->
+												if (path != null) {
+													contextUtil.toast(String.format(downloadSavedTo, path))
+													openFile(context, path)
+												}
+											}
 										}
-									}
-								}
-							)
-						}
-						add(DesignMenuItem(text = openLabel) { state.loadUrl(hit.url) })
-						add(
-							DesignMenuItem(text = copyLabel) {
-								contextUtil.copy(if (hit.isImage) "image" else "link", hit.url)
-							}
-						)
-						add(
-							DesignMenuItem(text = shareLabel) {
-								context.startActivity(
-									Intent.createChooser(
-										Intent(Intent.ACTION_SEND).setType("text/plain")
-											.putExtra(Intent.EXTRA_TEXT, hit.url),
-										shareString,
 									)
+								}
+								add(DesignMenuItem(text = openLabel) { state.loadUrl(hit.url) })
+								add(
+									DesignMenuItem(text = copyLabel) {
+										contextUtil.copy(if (hit.isImage) "image" else "link", hit.url)
+									}
+								)
+								add(
+									DesignMenuItem(text = shareLabel) {
+										context.startActivity(
+											Intent.createChooser(
+												Intent(Intent.ACTION_SEND).setType("text/plain")
+													.putExtra(Intent.EXTRA_TEXT, hit.url),
+												shareString,
+											)
+										)
+									}
 								)
 							}
+						}
+						val anchorBounds = remember(webViewAnchor, hit.x, hit.y) {
+							val pressX = (webViewAnchor.left + hit.x).toInt()
+							val pressY = (webViewAnchor.top + hit.y).toInt()
+							IntRect(pressX, pressY, pressX, pressY)
+						}
+						DesignPopupMenu(
+							expanded = true,
+							onDismissRequest = { state.hitTest = null },
+							anchorBounds = anchorBounds,
+							items = menuItems,
 						)
 					}
-					val pressX = (webViewAnchor.left + hit.x).toInt()
-					val pressY = (webViewAnchor.top + hit.y).toInt()
-					DesignPopupMenu(
-						expanded = true,
-						onDismissRequest = { state.hitTest = null },
-						anchorBounds = IntRect(pressX, pressY, pressX, pressY),
-						items = menuItems,
-					)
 				}
 			}
 			// 底部操作栏

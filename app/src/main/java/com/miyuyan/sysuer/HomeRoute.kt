@@ -171,7 +171,7 @@ fun HomeRoute(
 						val sortAlphabetText = stringResource(R.string.service_sort_alphabet)
 						val layoutAutoText = stringResource(R.string.service_layout_auto)
 						val layoutFlowText = stringResource(R.string.service_layout_flow)
-						val layoutTwoColText = stringResource(R.string.service_layout_two_column)
+						val layoutMultiColText = stringResource(R.string.service_layout_multi_column)
 						val layoutGridText = stringResource(R.string.service_layout_grid)
 						val layoutListText = stringResource(R.string.service_layout_list)
 
@@ -224,7 +224,7 @@ fun HomeRoute(
 												Icon(
 													imageVector = when (layoutMode) {
 														ServiceLayoutMode.LIST -> Icons.Rounded.ViewAgenda
-														ServiceLayoutMode.TWO_COLUMN -> Icons.Rounded.ViewColumn
+														ServiceLayoutMode.MULTI_COLUMN -> Icons.Rounded.ViewColumn
 														ServiceLayoutMode.GRID -> Icons.Rounded.GridView
 														else -> Icons.Rounded.Tune
 													},
@@ -249,9 +249,9 @@ fun HomeRoute(
 														onClick = { serviceViewModel.updateLayoutMode(ServiceLayoutMode.FLOW) },
 													),
 													DesignMenuItem(
-														text = layoutTwoColText,
-														selected = layoutMode == ServiceLayoutMode.TWO_COLUMN,
-														onClick = { serviceViewModel.updateLayoutMode(ServiceLayoutMode.TWO_COLUMN) },
+														text = layoutMultiColText,
+														selected = layoutMode == ServiceLayoutMode.MULTI_COLUMN,
+														onClick = { serviceViewModel.updateLayoutMode(ServiceLayoutMode.MULTI_COLUMN) },
 													),
 													DesignMenuItem(
 														text = layoutGridText,

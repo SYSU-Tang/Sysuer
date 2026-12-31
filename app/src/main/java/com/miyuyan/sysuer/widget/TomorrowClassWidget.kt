@@ -12,19 +12,13 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
 import androidx.core.widget.RemoteViewsCompat.setRemoteAdapter
-import androidx.work.Constraints
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequest
-import androidx.work.WorkManager.Companion.getInstance
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.academic.AgendaActivity
 import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.api.HttpManager
 import com.miyuyan.sysuer.api.TargetUrl
 import java.time.LocalDate
-import java.time.LocalTime
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.JsonObject
 import com.miyuyan.sysuer.api.parseJsonObject
 import com.miyuyan.sysuer.api.getString
@@ -78,17 +72,7 @@ class TomorrowClassWidget : AppWidgetProvider() {
 											R.id.list,
 											items.build()
 									)
-									val workRequest =
-										OneTimeWorkRequest.Builder(DailyWidgetWorker::class.java)
-											.setConstraints(
-													Constraints.Builder()
-														.setRequiredNetworkType(NetworkType.CONNECTED)
-														.build()
-											).setInitialDelay(
-													(24 - LocalTime.now().hour).toLong(),
-													TimeUnit.HOURS
-											).build()
-									getInstance(context).enqueue(workRequest)
+									WidgetUpdateScheduler.scheduleDailyWidget(context)
 									remoteViews.setTextViewText(
 											R.id.week, String.format(
 											Locale.getDefault(),

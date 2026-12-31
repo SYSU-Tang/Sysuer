@@ -17,18 +17,12 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import com.miyuyan.sysuer.theme.design.DesignMenuItem
-import androidx.compose.ui.unit.IntRect
-import com.miyuyan.sysuer.theme.design.DesignPopupMenu
-import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
-import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -44,21 +38,27 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntRect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
+import com.miyuyan.sysuer.api.getString
 import com.miyuyan.sysuer.nav.LeaveReturnRegistrationDetail
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignButton
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.DesignSegmentedControl
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.SectionCard
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StatePage
-import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
-import com.miyuyan.sysuer.theme.design.DesignButton
-import com.miyuyan.sysuer.api.getString
 
 @Composable
 fun LeaveReturnRegistrationDetailRoute(
@@ -102,24 +102,24 @@ fun LeaveReturnRegistrationDetailRoute(
 	}
 
 	val basicInfoTitle = stringResource(R.string.basic_info)
-	val basicInfoSection = remember(detailInfo) {
+	val basicInfoKeys = listOf(
+			stringResource(R.string.school_enrollment_name),
+			stringResource(R.string.student_id),
+			stringResource(R.string.grade),
+			stringResource(R.string.training_level),
+			stringResource(R.string.major),
+			stringResource(R.string.college),
+			stringResource(R.string.contact_number),
+			stringResource(R.string.dorm_address),
+			stringResource(R.string.emergency_contact),
+			stringResource(R.string.emergency_contact_phone),
+			stringResource(R.string.holiday_name),
+			stringResource(R.string.holiday_time),
+			stringResource(R.string.return_checkin_period),
+	)
+	val basicInfoSection = remember(detailInfo, basicInfoKeys, basicInfoTitle) {
 		val rows = mutableStateListOf<RowData>()
 		detailInfo?.let { data ->
-			val keys = listOf(
-					"姓名",
-					"学号",
-					"年级",
-					"培养层次",
-					"专业",
-					"学院",
-					"联系电话",
-					"宿舍地址",
-					"紧急联系人",
-					"紧急联系人联系电话",
-					"节假日名称",
-					"节假日时间",
-					"返校报到时间段"
-			)
 			val fields = arrayOf(
 					"xm",
 					"xh",
@@ -135,7 +135,7 @@ fun LeaveReturnRegistrationDetailRoute(
 					"jjrrq",
 					"fxbdsj"
 			)
-			keys.forEachIndexed { idx, k ->
+			basicInfoKeys.forEachIndexed { idx, k ->
 				rows.add(RowData(k, data.getString(fields[idx])))
 			}
 		}
@@ -179,24 +179,27 @@ fun LeaveReturnRegistrationDetailRoute(
 								)
 
 								DesignSegmentedControl(
-									labels = listOf("离校", "留校"),
-									selectedIndex = if (isStayVal == "1") 1 else 0,
-									onSelected = { viewModel.setIsStay(if (it == 1) "1" else "0") },
-									small = false,
-									fillMaxWidth = true,
+										labels = listOf(
+												stringResource(R.string.leave_campus),
+												stringResource(R.string.stay_on_campus),
+										),
+										selectedIndex = if (isStayVal == "1") 1 else 0,
+										onSelected = { viewModel.setIsStay(if (it == 1) "1" else "0") },
+										small = false,
+										modifier = Modifier.fillMaxWidth(),
 								)
 
 								if (isStayVal == "0") {
 									DatePickerField(
-											label = "预计离校时间",
+											label = stringResource(R.string.expected_leave_time),
 											value = leaveDateVal,
 											onDateSelected = { viewModel.setLeaveDate(it) })
 									DatePickerField(
-											label = "预计返校时间",
+											label = stringResource(R.string.expected_return_time),
 											value = returnDateVal,
 											onDateSelected = { viewModel.setReturnDate(it) })
 									ExposedDropdownField(
-											label = "去向类型",
+											label = stringResource(R.string.destination_type),
 											value = destinationTypeVal,
 											options = destinationOptionsList.map { it.label },
 											onValueChange = { selectedLabel ->
@@ -207,7 +210,7 @@ fun LeaveReturnRegistrationDetailRoute(
 												)
 											})
 									ExposedDropdownField(
-											label = "交通工具",
+											label = stringResource(R.string.transport_mode),
 											value = transportationVal,
 											options = transportOptionsList.map { it.label },
 											onValueChange = { selectedLabel ->
@@ -218,7 +221,7 @@ fun LeaveReturnRegistrationDetailRoute(
 												)
 											})
 									ExposedDropdownField(
-											label = "国家",
+											label = stringResource(R.string.country),
 											value = countryVal,
 											options = countryOptionsList.map { it.label },
 											onValueChange = { selectedLabel ->
@@ -228,7 +231,7 @@ fun LeaveReturnRegistrationDetailRoute(
 											})
 									if (countryVal == "中国") {
 										ExposedDropdownField(
-												label = "省份",
+												label = stringResource(R.string.province),
 												value = provinceVal,
 												options = provinceOptionsList.map { it.label },
 												onValueChange = { selectedLabel ->
@@ -240,7 +243,7 @@ fun LeaveReturnRegistrationDetailRoute(
 												})
 										if (provinceVal.isNotEmpty()) {
 											ExposedDropdownField(
-													label = "城市",
+													label = stringResource(R.string.city),
 													value = cityVal,
 													options = cityOptionsList.map { it.label },
 													onValueChange = { selectedLabel ->
@@ -256,7 +259,7 @@ fun LeaveReturnRegistrationDetailRoute(
 									val stayReasons =
 										stringArrayResource(R.array.registration_info_keys).toList()
 									ExposedDropdownField(
-											label = "留校原因",
+											label = stringResource(R.string.stay_reason),
 											value = stayReasonVal,
 											options = stayReasons,
 											onValueChange = { viewModel.setStayReason(it) })
@@ -306,19 +309,18 @@ private fun ExposedDropdownField(
 				modifier = Modifier
 					.fillMaxWidth()
 					.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
-					.onAnchorBoundsChanged { anchorBounds = it }
-		)
+					.onAnchorBoundsChanged { anchorBounds = it })
 		DesignPopupMenu(
-			expanded = expanded && enabled,
-			onDismissRequest = { expanded = false },
-			anchorBounds = anchorBounds,
-			items = options.map { option ->
-				DesignMenuItem(
-					text = option,
-					selected = option == value,
-					onClick = { onValueChange(option) },
-				)
-			},
+				expanded = expanded && enabled,
+				onDismissRequest = { expanded = false },
+				anchorBounds = anchorBounds,
+				items = options.map { option ->
+					DesignMenuItem(
+							text = option,
+							selected = option == value,
+							onClick = { onValueChange(option) },
+					)
+				},
 		)
 	}
 }

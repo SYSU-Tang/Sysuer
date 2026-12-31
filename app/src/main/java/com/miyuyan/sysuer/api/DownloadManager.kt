@@ -35,7 +35,9 @@ import java.util.Locale
 
 object DownloadManager {
 
-	val okHttpClient: OkHttpClient = OkHttpClient.Builder().build()
+	val okHttpClient: OkHttpClient = OkHttpClient.Builder()
+		.addInterceptor(HttpManager.acceptLanguageInterceptor)
+		.build()
 
 	private val CONTENT_DISPOSITION_FILENAME_REGEX =
 		Regex("""filename\*?=(?:UTF-8''|"?)([^";]+)"?""", RegexOption.IGNORE_CASE)

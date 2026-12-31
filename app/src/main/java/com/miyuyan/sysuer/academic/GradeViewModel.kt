@@ -36,6 +36,8 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 	val trainTypes = mutableStateListOf<JsonObject>()
 	val years = mutableStateListOf<JsonObject>()
 	val terms = application.resources.getStringArray(R.array.terms)
+	var isRefreshing by mutableStateOf(false)
+		private set
 
 	private var isFetchingGrade = false
 	private var gradeManager = GradeManager()
@@ -83,6 +85,7 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 			if (response.getInteger("code") == 200) {
 				when (code) {
 					1 -> {
+						isRefreshing = false
 						scores.clear()
 						response.getJsonArray("data")?.forEach { (it as? JsonObject)?.let { obj -> scores.add(obj) } }
 					}
@@ -211,12 +214,15 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 					}
 				}
 			} else if (response.getInteger("code") == 52011421) {
+				isRefreshing = false
 				model.contextUtil.toast(
 					String.format(
 						application.getString(R.string.arrears_warning),
 						response.getString("message")
 					)
 				)
+			} else {
+				isRefreshing = false
 			}
 		}
 		}
@@ -228,6 +234,11 @@ class GradeViewModel(application: Application) : AndroidViewModel(application) {
 
 	fun fetchNow() {
 		model.enqueue("jwxt/base-info/acadyearterm/showNewAcadlist", 3)
+	}
+
+	fun refresh() {
+		isRefreshing = true
+		if (year != null && trainType != null) fetchScore() else fetchAllYear()
 	}
 
 	fun fetchScore() {

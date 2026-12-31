@@ -55,6 +55,15 @@ class SysuerCliTest {
 			SysuerCliStatus.NEEDS_LOGIN,
 			SysuerCliFormatter.parseResponse(SysuerSystem.JWXT, 200, """{"code":53000007}""").status,
 		)
+		val jwxtLocked = SysuerCliFormatter.parseResponse(
+			SysuerSystem.JWXT,
+			200,
+			"""{"code":53000000,"message":"你因异常访问已被系统锁定，暂无法登陆系统，请联系教务部。"}""",
+		)
+		assertFalse(jwxtLocked.ok)
+		assertEquals(53000000, jwxtLocked.code)
+		assertEquals("你因异常访问已被系统锁定，暂无法登陆系统，请联系教务部。", jwxtLocked.message)
+		assertEquals(SysuerCliStatus.NORMAL, jwxtLocked.status)
 		assertEquals(
 			SysuerCliStatus.NEEDS_CAMPUS_NETWORK,
 			SysuerCliFormatter.parseResponse(SysuerSystem.XGXT, 0, "").status,

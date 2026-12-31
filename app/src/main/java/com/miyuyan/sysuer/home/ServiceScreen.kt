@@ -20,6 +20,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -428,7 +429,7 @@ private fun ServiceBox(
 	val isMiuixGlass = uiStyle == UiStyle.MIUIX && LocalMiuixGlassEnabled.current
 	val effectiveLayout = when (layoutMode) {
 		ServiceLayoutMode.AUTO -> if (uiStyle == UiStyle.MIUIX && !isMiuixGlass) {
-			ServiceLayoutMode.TWO_COLUMN
+			ServiceLayoutMode.MULTI_COLUMN
 		} else {
 			ServiceLayoutMode.FLOW
 		}
@@ -616,89 +617,69 @@ private fun MaterialServiceBox(
 					}
 				}
 
-				ServiceLayoutMode.TWO_COLUMN -> Column(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(12.dp),
-					verticalArrangement = Arrangement.spacedBy(8.dp),
-				) {
-					items.chunked(2).forEach { rowItems ->
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-						) {
-							rowItems.forEach { item ->
-								val webOnly = item.isWebOnly()
-								val label = item.name.orEmpty()
-								Surface(
-									shape = MaterialTheme.shapes.medium,
-									color = if (webOnly) MaterialTheme.colorScheme.surfaceContainerHigh
-									else MaterialTheme.colorScheme.surfaceContainerLowest,
-									modifier = sharedFor(item)
-										.weight(1f)
-										.combinedClickable(
-											role = Role.Button,
-											onClick = { onItemClick(item) },
-											onLongClick = { onItemLongClick(item) },
-										),
-								) {
-									ServiceTwoColContent(
-										label = label,
-										webOnly = webOnly,
-										badgeBg = if (webOnly) MaterialTheme.colorScheme.surfaceContainerHighest
-										else MaterialTheme.colorScheme.primaryContainer,
-										badgeFg = if (webOnly) MaterialTheme.colorScheme.onSurfaceVariant
-										else MaterialTheme.colorScheme.onPrimaryContainer,
-										textColor = if (webOnly) MaterialTheme.colorScheme.onSurfaceVariant
-										else MaterialTheme.colorScheme.onSurface,
-									)
-								}
-							}
-							if (rowItems.size == 1) Spacer(Modifier.weight(1f))
-						}
+				ServiceLayoutMode.MULTI_COLUMN -> AdaptiveServiceGrid(
+					items = items,
+					minItemWidthDp = SERVICE_MULTI_COL_MIN_WIDTH_DP,
+					minColumns = 2,
+					modifier = Modifier.padding(12.dp),
+				) { item ->
+					val webOnly = item.isWebOnly()
+					val label = item.name.orEmpty()
+					Surface(
+						shape = MaterialTheme.shapes.medium,
+						color = if (webOnly) MaterialTheme.colorScheme.surfaceContainerHigh
+						else MaterialTheme.colorScheme.surfaceContainerLowest,
+						modifier = sharedFor(item)
+							.weight(1f)
+							.combinedClickable(
+								role = Role.Button,
+								onClick = { onItemClick(item) },
+								onLongClick = { onItemLongClick(item) },
+							),
+					) {
+						ServiceMultiColContent(
+							label = label,
+							webOnly = webOnly,
+							badgeBg = if (webOnly) MaterialTheme.colorScheme.surfaceContainerHighest
+							else MaterialTheme.colorScheme.primaryContainer,
+							badgeFg = if (webOnly) MaterialTheme.colorScheme.onSurfaceVariant
+							else MaterialTheme.colorScheme.onPrimaryContainer,
+							textColor = if (webOnly) MaterialTheme.colorScheme.onSurfaceVariant
+							else MaterialTheme.colorScheme.onSurface,
+						)
 					}
 				}
 
-				ServiceLayoutMode.GRID -> Column(
-					modifier = Modifier
-						.fillMaxWidth()
-						.padding(12.dp),
-					verticalArrangement = Arrangement.spacedBy(8.dp),
-				) {
-					items.chunked(3).forEach { rowItems ->
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-						) {
-							rowItems.forEach { item ->
-								val webOnly = item.isWebOnly()
-								val label = item.name.orEmpty()
-								Surface(
-									shape = MaterialTheme.shapes.medium,
-									color = if (webOnly) MaterialTheme.colorScheme.surfaceContainerHigh
-									else MaterialTheme.colorScheme.surfaceContainerLowest,
-									modifier = sharedFor(item)
-										.weight(1f)
-										.combinedClickable(
-											role = Role.Button,
-											onClick = { onItemClick(item) },
-											onLongClick = { onItemLongClick(item) },
-										),
-								) {
-									ServiceGridContent(
-										label = label,
-										webOnly = webOnly,
-										badgeBg = if (webOnly) MaterialTheme.colorScheme.surfaceContainerHighest
-										else MaterialTheme.colorScheme.primaryContainer,
-										badgeFg = if (webOnly) MaterialTheme.colorScheme.onSurfaceVariant
-										else MaterialTheme.colorScheme.onPrimaryContainer,
-										textColor = if (webOnly) MaterialTheme.colorScheme.onSurfaceVariant
-										else MaterialTheme.colorScheme.onSurface,
-									)
-								}
-							}
-							repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
-						}
+				ServiceLayoutMode.GRID -> AdaptiveServiceGrid(
+					items = items,
+					minItemWidthDp = SERVICE_GRID_MIN_WIDTH_DP,
+					minColumns = 3,
+					modifier = Modifier.padding(12.dp),
+				) { item ->
+					val webOnly = item.isWebOnly()
+					val label = item.name.orEmpty()
+					Surface(
+						shape = MaterialTheme.shapes.medium,
+						color = if (webOnly) MaterialTheme.colorScheme.surfaceContainerHigh
+						else MaterialTheme.colorScheme.surfaceContainerLowest,
+						modifier = sharedFor(item)
+							.weight(1f)
+							.combinedClickable(
+								role = Role.Button,
+								onClick = { onItemClick(item) },
+								onLongClick = { onItemLongClick(item) },
+							),
+					) {
+						ServiceGridContent(
+							label = label,
+							webOnly = webOnly,
+							badgeBg = if (webOnly) MaterialTheme.colorScheme.surfaceContainerHighest
+							else MaterialTheme.colorScheme.primaryContainer,
+							badgeFg = if (webOnly) MaterialTheme.colorScheme.onSurfaceVariant
+							else MaterialTheme.colorScheme.onPrimaryContainer,
+							textColor = if (webOnly) MaterialTheme.colorScheme.onSurfaceVariant
+							else MaterialTheme.colorScheme.onSurface,
+						)
 					}
 				}
 
@@ -830,83 +811,69 @@ private fun MiuixServiceBox(
 					}
 				}
 
-				ServiceLayoutMode.TWO_COLUMN, ServiceLayoutMode.AUTO -> Column(
-					verticalArrangement = Arrangement.spacedBy(8.dp),
-				) {
-					items.chunked(2).forEach { rowItems ->
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-						) {
-							rowItems.forEach { item ->
-								val webOnly = item.isWebOnly()
-								val tileColor = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.045f)
-								else MiuixTheme.colorScheme.surfaceContainerHigh
-								val badgeColor = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f)
-								else MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
-								val badgeTint = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
-								else MiuixTheme.colorScheme.primary
-								val fg = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
-								else MiuixTheme.colorScheme.onSurface
-								MiuixCard(
-									modifier = sharedFor(item).weight(1f),
-									cornerRadius = 12.dp,
-									insideMargin = PaddingValues(0.dp),
-									colors = MiuixCardDefaults.defaultColors(color = tileColor, contentColor = fg),
-									pressFeedbackType = MiuixPressFeedbackType.Sink,
-									onClick = { onItemClick(item) },
-									onLongPress = { onItemLongClick(item) },
-								) {
-									ServiceTwoColContent(
-										label = item.name.orEmpty(),
-										webOnly = webOnly,
-										badgeBg = badgeColor,
-										badgeFg = badgeTint,
-										textColor = fg,
-									)
-								}
-							}
-							if (rowItems.size == 1) Spacer(Modifier.weight(1f))
-						}
+				ServiceLayoutMode.MULTI_COLUMN, ServiceLayoutMode.AUTO -> AdaptiveServiceGrid(
+					items = items,
+					minItemWidthDp = SERVICE_MULTI_COL_MIN_WIDTH_DP,
+					minColumns = 2,
+				) { item ->
+					val webOnly = item.isWebOnly()
+					val tileColor = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.045f)
+					else MiuixTheme.colorScheme.surfaceContainerHigh
+					val badgeColor = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f)
+					else MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+					val badgeTint = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
+					else MiuixTheme.colorScheme.primary
+					val fg = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
+					else MiuixTheme.colorScheme.onSurface
+					MiuixCard(
+						modifier = sharedFor(item).weight(1f),
+						cornerRadius = 12.dp,
+						insideMargin = PaddingValues(0.dp),
+						colors = MiuixCardDefaults.defaultColors(color = tileColor, contentColor = fg),
+						pressFeedbackType = MiuixPressFeedbackType.Sink,
+						onClick = { onItemClick(item) },
+						onLongPress = { onItemLongClick(item) },
+					) {
+						ServiceMultiColContent(
+							label = item.name.orEmpty(),
+							webOnly = webOnly,
+							badgeBg = badgeColor,
+							badgeFg = badgeTint,
+							textColor = fg,
+						)
 					}
 				}
 
-				ServiceLayoutMode.GRID -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-					items.chunked(3).forEach { rowItems ->
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-						) {
-							rowItems.forEach { item ->
-								val webOnly = item.isWebOnly()
-								val tileColor = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.045f)
-								else MiuixTheme.colorScheme.surfaceContainerHigh
-								val badgeColor = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f)
-								else MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
-								val badgeTint = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
-								else MiuixTheme.colorScheme.primary
-								val fg = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
-								else MiuixTheme.colorScheme.onSurface
-								MiuixCard(
-									modifier = sharedFor(item).weight(1f),
-									cornerRadius = 12.dp,
-									insideMargin = PaddingValues(0.dp),
-									colors = MiuixCardDefaults.defaultColors(color = tileColor, contentColor = fg),
-									pressFeedbackType = MiuixPressFeedbackType.Sink,
-									onClick = { onItemClick(item) },
-									onLongPress = { onItemLongClick(item) },
-								) {
-									ServiceGridContent(
-										label = item.name.orEmpty(),
-										webOnly = webOnly,
-										badgeBg = badgeColor,
-										badgeFg = badgeTint,
-										textColor = fg,
-									)
-								}
-							}
-							repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
-						}
+				ServiceLayoutMode.GRID -> AdaptiveServiceGrid(
+					items = items,
+					minItemWidthDp = SERVICE_GRID_MIN_WIDTH_DP,
+					minColumns = 3,
+				) { item ->
+					val webOnly = item.isWebOnly()
+					val tileColor = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.045f)
+					else MiuixTheme.colorScheme.surfaceContainerHigh
+					val badgeColor = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f)
+					else MiuixTheme.colorScheme.primary.copy(alpha = 0.14f)
+					val badgeTint = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
+					else MiuixTheme.colorScheme.primary
+					val fg = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
+					else MiuixTheme.colorScheme.onSurface
+					MiuixCard(
+						modifier = sharedFor(item).weight(1f),
+						cornerRadius = 12.dp,
+						insideMargin = PaddingValues(0.dp),
+						colors = MiuixCardDefaults.defaultColors(color = tileColor, contentColor = fg),
+						pressFeedbackType = MiuixPressFeedbackType.Sink,
+						onClick = { onItemClick(item) },
+						onLongPress = { onItemLongClick(item) },
+					) {
+						ServiceGridContent(
+							label = item.name.orEmpty(),
+							webOnly = webOnly,
+							badgeBg = badgeColor,
+							badgeFg = badgeTint,
+							textColor = fg,
+						)
 					}
 				}
 
@@ -1040,73 +1007,61 @@ private fun MiuixGlassServiceBox(
 					}
 				}
 
-				ServiceLayoutMode.TWO_COLUMN -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-					items.chunked(2).forEach { rowItems ->
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-						) {
-							rowItems.forEach { item ->
-								val webOnly = item.isWebOnly()
-								val tileBg = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.06f)
-								else MiuixTheme.colorScheme.tertiaryContainer.copy(alpha = 0.62f)
-								val fg = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
-								else MiuixTheme.colorScheme.onTertiaryContainer
-								MiuixGlassCard(
-									modifier = sharedFor(item).weight(1f),
-									cornerRadius = 14.dp,
-									insideMargin = PaddingValues(0.dp),
-									colors = MiuixCardDefaults.defaultColors(color = tileBg, contentColor = fg),
-									pressFeedbackType = MiuixPressFeedbackType.Sink,
-									onClick = { onItemClick(item) },
-									onLongPress = { onItemLongClick(item) },
-								) {
-									ServiceTwoColContent(
-										label = item.name.orEmpty(),
-										webOnly = webOnly,
-										badgeBg = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f),
-										badgeFg = fg,
-										textColor = fg,
-									)
-								}
-							}
-							if (rowItems.size == 1) Spacer(Modifier.weight(1f))
-						}
+				ServiceLayoutMode.MULTI_COLUMN -> AdaptiveServiceGrid(
+					items = items,
+					minItemWidthDp = SERVICE_MULTI_COL_MIN_WIDTH_DP,
+					minColumns = 2,
+				) { item ->
+					val webOnly = item.isWebOnly()
+					val tileBg = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.06f)
+					else MiuixTheme.colorScheme.tertiaryContainer.copy(alpha = 0.62f)
+					val fg = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
+					else MiuixTheme.colorScheme.onTertiaryContainer
+					MiuixGlassCard(
+						modifier = sharedFor(item).weight(1f),
+						cornerRadius = 14.dp,
+						insideMargin = PaddingValues(0.dp),
+						colors = MiuixCardDefaults.defaultColors(color = tileBg, contentColor = fg),
+						pressFeedbackType = MiuixPressFeedbackType.Sink,
+						onClick = { onItemClick(item) },
+						onLongPress = { onItemLongClick(item) },
+					) {
+						ServiceMultiColContent(
+							label = item.name.orEmpty(),
+							webOnly = webOnly,
+							badgeBg = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f),
+							badgeFg = fg,
+							textColor = fg,
+						)
 					}
 				}
 
-				ServiceLayoutMode.GRID -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-					items.chunked(3).forEach { rowItems ->
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-						) {
-							rowItems.forEach { item ->
-								val webOnly = item.isWebOnly()
-								val tileBg = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.06f)
-								else MiuixTheme.colorScheme.tertiaryContainer.copy(alpha = 0.62f)
-								val fg = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
-								else MiuixTheme.colorScheme.onTertiaryContainer
-								MiuixGlassCard(
-									modifier = sharedFor(item).weight(1f),
-									cornerRadius = 14.dp,
-									insideMargin = PaddingValues(0.dp),
-									colors = MiuixCardDefaults.defaultColors(color = tileBg, contentColor = fg),
-									pressFeedbackType = MiuixPressFeedbackType.Sink,
-									onClick = { onItemClick(item) },
-									onLongPress = { onItemLongClick(item) },
-								) {
-									ServiceGridContent(
-										label = item.name.orEmpty(),
-										webOnly = webOnly,
-										badgeBg = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f),
-										badgeFg = fg,
-										textColor = fg,
-									)
-								}
-							}
-							repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
-						}
+				ServiceLayoutMode.GRID -> AdaptiveServiceGrid(
+					items = items,
+					minItemWidthDp = SERVICE_GRID_MIN_WIDTH_DP,
+					minColumns = 3,
+				) { item ->
+					val webOnly = item.isWebOnly()
+					val tileBg = if (webOnly) MiuixTheme.colorScheme.onBackground.copy(alpha = 0.06f)
+					else MiuixTheme.colorScheme.tertiaryContainer.copy(alpha = 0.62f)
+					val fg = if (webOnly) MiuixTheme.colorScheme.onSurfaceVariantSummary
+					else MiuixTheme.colorScheme.onTertiaryContainer
+					MiuixGlassCard(
+						modifier = sharedFor(item).weight(1f),
+						cornerRadius = 14.dp,
+						insideMargin = PaddingValues(0.dp),
+						colors = MiuixCardDefaults.defaultColors(color = tileBg, contentColor = fg),
+						pressFeedbackType = MiuixPressFeedbackType.Sink,
+						onClick = { onItemClick(item) },
+						onLongPress = { onItemLongClick(item) },
+					) {
+						ServiceGridContent(
+							label = item.name.orEmpty(),
+							webOnly = webOnly,
+							badgeBg = MiuixTheme.colorScheme.onBackground.copy(alpha = 0.08f),
+							badgeFg = fg,
+							textColor = fg,
+						)
 					}
 				}
 
@@ -1250,79 +1205,67 @@ private fun CouiServiceBox(
 					}
 				}
 
-				ServiceLayoutMode.TWO_COLUMN -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-					items.chunked(2).forEach { rowItems ->
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-						) {
-							rowItems.forEach { item ->
-								val webOnly = item.isWebOnly()
-								val tileBg = if (webOnly) COUITheme.colorScheme.labelPrimary.copy(alpha = if (dark) 0.08f else 0.04f)
-								else COUITheme.colorScheme.primary.copy(alpha = if (dark) 0.18f else 0.08f)
-									.compositeOver(COUITheme.colorScheme.cardBackground)
-								val fg = if (webOnly) COUITheme.colorScheme.labelSecondary
-								else COUITheme.colorScheme.labelPrimary
-								val badgeFg = if (webOnly) COUITheme.colorScheme.labelSecondary
-								else COUITheme.colorScheme.primary
-								CouiCard(
-									modifier = sharedFor(item).weight(1f),
-									cornerRadius = 14.dp,
-									insideMargin = PaddingValues(0.dp),
-									colors = CouiCardDefaults.defaultColors(color = tileBg, contentColor = fg),
-									pressFeedbackType = CouiPressFeedbackType.Sink,
-									onClick = { onItemClick(item) },
-									onLongPress = { onItemLongClick(item) },
-								) {
-									ServiceTwoColContent(
-										label = item.name.orEmpty(),
-										webOnly = webOnly,
-										badgeBg = badgeFg.copy(alpha = 0.12f),
-										badgeFg = badgeFg,
-										textColor = fg,
-									)
-								}
-							}
-							if (rowItems.size == 1) Spacer(Modifier.weight(1f))
-						}
+				ServiceLayoutMode.MULTI_COLUMN -> AdaptiveServiceGrid(
+					items = items,
+					minItemWidthDp = SERVICE_MULTI_COL_MIN_WIDTH_DP,
+					minColumns = 2,
+				) { item ->
+					val webOnly = item.isWebOnly()
+					val tileBg = if (webOnly) COUITheme.colorScheme.labelPrimary.copy(alpha = if (dark) 0.08f else 0.04f)
+					else COUITheme.colorScheme.primary.copy(alpha = if (dark) 0.18f else 0.08f)
+						.compositeOver(COUITheme.colorScheme.cardBackground)
+					val fg = if (webOnly) COUITheme.colorScheme.labelSecondary
+					else COUITheme.colorScheme.labelPrimary
+					val badgeFg = if (webOnly) COUITheme.colorScheme.labelSecondary
+					else COUITheme.colorScheme.primary
+					CouiCard(
+						modifier = sharedFor(item).weight(1f),
+						cornerRadius = 14.dp,
+						insideMargin = PaddingValues(0.dp),
+						colors = CouiCardDefaults.defaultColors(color = tileBg, contentColor = fg),
+						pressFeedbackType = CouiPressFeedbackType.Sink,
+						onClick = { onItemClick(item) },
+						onLongPress = { onItemLongClick(item) },
+					) {
+						ServiceMultiColContent(
+							label = item.name.orEmpty(),
+							webOnly = webOnly,
+							badgeBg = badgeFg.copy(alpha = 0.12f),
+							badgeFg = badgeFg,
+							textColor = fg,
+						)
 					}
 				}
 
-				ServiceLayoutMode.GRID -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-					items.chunked(3).forEach { rowItems ->
-						Row(
-							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.spacedBy(8.dp),
-						) {
-							rowItems.forEach { item ->
-								val webOnly = item.isWebOnly()
-								val tileBg = if (webOnly) COUITheme.colorScheme.labelPrimary.copy(alpha = if (dark) 0.08f else 0.04f)
-								else COUITheme.colorScheme.primary.copy(alpha = if (dark) 0.18f else 0.08f)
-									.compositeOver(COUITheme.colorScheme.cardBackground)
-								val fg = if (webOnly) COUITheme.colorScheme.labelSecondary
-								else COUITheme.colorScheme.labelPrimary
-								val badgeFg = if (webOnly) COUITheme.colorScheme.labelSecondary
-								else COUITheme.colorScheme.primary
-								CouiCard(
-									modifier = sharedFor(item).weight(1f),
-									cornerRadius = 14.dp,
-									insideMargin = PaddingValues(0.dp),
-									colors = CouiCardDefaults.defaultColors(color = tileBg, contentColor = fg),
-									pressFeedbackType = CouiPressFeedbackType.Sink,
-									onClick = { onItemClick(item) },
-									onLongPress = { onItemLongClick(item) },
-								) {
-									ServiceGridContent(
-										label = item.name.orEmpty(),
-										webOnly = webOnly,
-										badgeBg = badgeFg.copy(alpha = 0.12f),
-										badgeFg = badgeFg,
-										textColor = fg,
-									)
-								}
-							}
-							repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
-						}
+				ServiceLayoutMode.GRID -> AdaptiveServiceGrid(
+					items = items,
+					minItemWidthDp = SERVICE_GRID_MIN_WIDTH_DP,
+					minColumns = 3,
+				) { item ->
+					val webOnly = item.isWebOnly()
+					val tileBg = if (webOnly) COUITheme.colorScheme.labelPrimary.copy(alpha = if (dark) 0.08f else 0.04f)
+					else COUITheme.colorScheme.primary.copy(alpha = if (dark) 0.18f else 0.08f)
+						.compositeOver(COUITheme.colorScheme.cardBackground)
+					val fg = if (webOnly) COUITheme.colorScheme.labelSecondary
+					else COUITheme.colorScheme.labelPrimary
+					val badgeFg = if (webOnly) COUITheme.colorScheme.labelSecondary
+					else COUITheme.colorScheme.primary
+					CouiCard(
+						modifier = sharedFor(item).weight(1f),
+						cornerRadius = 14.dp,
+						insideMargin = PaddingValues(0.dp),
+						colors = CouiCardDefaults.defaultColors(color = tileBg, contentColor = fg),
+						pressFeedbackType = CouiPressFeedbackType.Sink,
+						onClick = { onItemClick(item) },
+						onLongPress = { onItemLongClick(item) },
+					) {
+						ServiceGridContent(
+							label = item.name.orEmpty(),
+							webOnly = webOnly,
+							badgeBg = badgeFg.copy(alpha = 0.12f),
+							badgeFg = badgeFg,
+							textColor = fg,
+						)
 					}
 				}
 
@@ -1391,7 +1334,39 @@ private fun ServiceBadge(
 }
 
 @Composable
-private fun ServiceTwoColContent(
+private fun AdaptiveServiceGrid(
+	items: List<ServiceConfig>,
+	minItemWidthDp: Float,
+	minColumns: Int,
+	modifier: Modifier = Modifier,
+	spacing: androidx.compose.ui.unit.Dp = SERVICE_TILE_SPACING_DP.dp,
+	itemContent: @Composable RowScope.(ServiceConfig) -> Unit,
+) {
+	BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+		val columns = resolveServiceColumns(
+			availableWidthDp = maxWidth.value,
+			minItemWidthDp = minItemWidthDp,
+			spacingDp = spacing.value,
+			minColumns = minColumns,
+		)
+		Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+			items.chunked(columns).forEach { rowItems ->
+				Row(
+					modifier = Modifier.fillMaxWidth(),
+					horizontalArrangement = Arrangement.spacedBy(spacing),
+				) {
+					rowItems.forEach { item ->
+						itemContent(item)
+					}
+					repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun ServiceMultiColContent(
 	label: String,
 	webOnly: Boolean,
 	badgeBg: androidx.compose.ui.graphics.Color,

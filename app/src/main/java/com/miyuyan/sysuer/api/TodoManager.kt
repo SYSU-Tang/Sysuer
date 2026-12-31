@@ -1690,7 +1690,7 @@ class TodoManager(
 					Toast.makeText(
 							context,
 							context.getString(
-									if (saved) R.string.save_successful else R.string.save_fail
+									if (saved) R.string.save_success else R.string.save_failed
 							),
 							Toast.LENGTH_SHORT
 					).show()
@@ -1715,7 +1715,7 @@ class TodoManager(
 								Toast.makeText(
 										context,
 										context.getString(
-												if (saved) R.string.save_successful else R.string.save_fail
+												if (saved) R.string.save_success else R.string.save_failed
 										),
 										Toast.LENGTH_SHORT
 								).show()

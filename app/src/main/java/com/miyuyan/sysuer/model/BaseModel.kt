@@ -7,6 +7,7 @@ import com.miyuyan.sysuer.api.AuthorizationManager
 import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.api.CookieManager
 import com.miyuyan.sysuer.api.HttpManager
+import com.miyuyan.sysuer.api.getString
 import com.miyuyan.sysuer.api.jsonObjectOf
 import com.miyuyan.sysuer.api.parseJsonElement
 import com.miyuyan.sysuer.view.UiState
@@ -81,7 +82,8 @@ abstract class BaseModel(context: Context) {
 	enum class ResponseStatus {
 		NORMAL,                // 正常响应
 		NEEDS_LOGIN,           // 需要登录 / 身份校验失效
-		NEEDS_CAMPUS_NETWORK   // 需要校园网 / WebVPN 模式且不可直连访问
+		NEEDS_CAMPUS_NETWORK,  // 需要校园网 / WebVPN 模式且不可直连访问
+		ACCOUNT_LOCKED,        // 账号因异常访问被系统锁定，停止尝试登录
 	}
 
 	/**
@@ -418,6 +420,17 @@ abstract class BaseModel(context: Context) {
 				null
 			}
 
+			ResponseStatus.ACCOUNT_LOCKED -> {
+				markAccountLocked(request.second)
+				val result = json?.let { contentJSON ->
+					Pair(request.second, contentJSON)
+				} ?: Pair(request.second, jsonObjectOf("data" to content))
+				_message.tryEmit(result)
+				val message = json?.getString("message")?.takeIf { it.isNotBlank() }
+				if (message != null) toast(message)
+				null
+			}
+
 			ResponseStatus.NORMAL -> {
 				val result = json?.let { contentJSON ->
 					Pair(request.second, contentJSON)
@@ -471,31 +484,65 @@ abstract class BaseModel(context: Context) {
 		}
 		if (!isLoggingIn.compareAndSet(false, true)) return
 
-		login {
-			val pendingList = mutableListOf<RequestJob>()
-			while (pendingLoginJobs.isNotEmpty()) {
-				pendingLoginJobs.poll()?.let { pendingList.add(it) }
-			}
-			isLoggingIn.set(false)
-
-			pendingList.forEach { pendingJob ->
-				val updatedJob = RequestJob(
-						request = updateRequest(pendingJob.request),
-						requestCode = pendingJob.requestCode,
-						retryCount = pendingJob.retryCount,
-						status = JobStatus.RETRYING,
-						isSync = pendingJob.isSync
-				)
-				allJobs[pendingJob.requestCode] = updatedJob
-				if (updatedJob.isSync) {
-					if (Looper.myLooper() == Looper.getMainLooper()) {
-						Thread { executeSyncInternal(updatedJob) }.start()
-					} else {
-						executeSyncInternal(updatedJob)
-					}
-				} else {
-					executeJobAsync(updatedJob)
+		login(
+			afterLogin = {
+				val pendingList = mutableListOf<RequestJob>()
+				while (pendingLoginJobs.isNotEmpty()) {
+					pendingLoginJobs.poll()?.let { pendingList.add(it) }
 				}
+				isLoggingIn.set(false)
+
+				pendingList.forEach { pendingJob ->
+					val updatedJob = RequestJob(
+							request = updateRequest(pendingJob.request),
+							requestCode = pendingJob.requestCode,
+							retryCount = pendingJob.retryCount,
+							status = JobStatus.RETRYING,
+							isSync = pendingJob.isSync
+					)
+					allJobs[pendingJob.requestCode] = updatedJob
+					if (updatedJob.isSync) {
+						if (Looper.myLooper() == Looper.getMainLooper()) {
+							Thread { executeSyncInternal(updatedJob) }.start()
+						} else {
+							executeSyncInternal(updatedJob)
+						}
+					} else {
+						executeJobAsync(updatedJob)
+					}
+				}
+			},
+			onAccountLocked = {
+				markAccountLocked()
+			},
+		)
+	}
+
+	/**
+	 * 账号被系统锁定时：终止所有挂起的登录重试任务，并将相关/加载中的 [UiState] 统一置为 [UiState.Error]。
+	 */
+	internal fun markAccountLocked(primaryRequestCode: Int? = null) {
+		val pendingCodes = mutableSetOf<Int>()
+		while (pendingLoginJobs.isNotEmpty()) {
+			pendingLoginJobs.poll()?.let { pendingJob ->
+				pendingCodes.add(pendingJob.requestCode)
+				allJobs[pendingJob.requestCode]?.status = JobStatus.FAILED
+				failedJobs.remove(pendingJob.requestCode)
+			}
+		}
+		isLoggingIn.set(false)
+		if (primaryRequestCode != null) {
+			pendingCodes.add(primaryRequestCode)
+			failedJobs.remove(primaryRequestCode)
+			allJobs[primaryRequestCode]?.status = JobStatus.FAILED
+		}
+		pendingCodes.forEach { updateUiState(it, UiState.Error) }
+		stateMap.forEach { (code, flow) ->
+			if (code == primaryRequestCode ||
+				flow.value == UiState.Loading ||
+				flow.value == UiState.LoadMore
+			) {
+				flow.value = UiState.Error
 			}
 		}
 	}
@@ -504,7 +551,14 @@ abstract class BaseModel(context: Context) {
 	 * 触发登录（带回调）
 	 */
 	fun login(afterLogin: () -> Unit) {
-		authorizationManager.targetUrl?.let { contextUtil.login(it, afterLogin) }
+		login(afterLogin = afterLogin, onAccountLocked = null)
+	}
+
+	/**
+	 * 触发登录（支持账号锁定回调）
+	 */
+	fun login(afterLogin: () -> Unit, onAccountLocked: (() -> Unit)?) {
+		authorizationManager.targetUrl?.let { contextUtil.login(it, afterLogin, onAccountLocked) }
 	}
 
 	/**

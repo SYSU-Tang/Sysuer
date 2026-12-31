@@ -29,6 +29,9 @@ class LeaveReturnRegistrationViewModel(application: Application) : AndroidViewMo
 	private val _uiState = MutableStateFlow(UiState.Loading)
 	val uiState = _uiState.asStateFlow()
 
+	private val _isRefreshing = MutableStateFlow(false)
+	val isRefreshing = _isRefreshing.asStateFlow()
+
 	init {
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
@@ -47,12 +50,15 @@ class LeaveReturnRegistrationViewModel(application: Application) : AndroidViewMo
 						}
 
 						1 -> {
+							_isRefreshing.value = false
 							response.getJsonArray("data")?.let { array ->
 								_workList.value = array.jsonObjects()
 								_uiState.value = UiState.Content
 							}
 						}
 					}
+				} else if (code == 1) {
+					_isRefreshing.value = false
 				}
 			}
 		}
@@ -65,7 +71,33 @@ class LeaveReturnRegistrationViewModel(application: Application) : AndroidViewMo
 		model.enqueue("jjrlfx/api/sm-jjrlfx/student/work-list?blxn=$yearStr", 1)
 	}
 
+	fun refresh() {
+		val yearStr = _selectedYear.value
+		if (yearStr.isNullOrEmpty()) {
+			_isRefreshing.value = true
+			fetchYears()
+			return
+		}
+		_isRefreshing.value = true
+		model.enqueue("jjrlfx/api/sm-jjrlfx/student/work-list?blxn=$yearStr", 1)
+	}
+
 	fun fetchYears() {
 		model.enqueue("jjrlfx/api/sm-jjrlfx/student/school-year", 0)
+	}
+
+	companion object {
+		@Volatile
+		private var needsRefresh: Boolean = false
+
+		fun markNeedsRefresh() {
+			needsRefresh = true
+		}
+
+		fun consumeNeedsRefresh(): Boolean {
+			if (!needsRefresh) return false
+			needsRefresh = false
+			return true
+		}
 	}
 }

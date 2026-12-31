@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +66,7 @@ import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignRadioButton
 import com.miyuyan.sysuer.theme.design.DesignFloatingToolbarHost
 import com.miyuyan.sysuer.theme.design.DesignSlider
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import kotlinx.serialization.json.JsonObject
 import com.miyuyan.sysuer.api.getString
 
@@ -98,7 +100,23 @@ fun EvaluationRoute(
 		if (viewModel.tasks.isEmpty()) viewModel.loadTasks()
 	}
 
-	BackHandler(enabled = level > 0) { level -= 1 }
+	val navigateBackLevel: () -> Unit = {
+		when (level) {
+			2 -> {
+				level = 1
+				viewModel.refreshCoursesIfDirty()
+			}
+
+			1 -> {
+				level = 0
+				viewModel.refreshTasksIfDirty()
+			}
+
+			else -> backStack.navigateBack(activity)
+		}
+	}
+
+	BackHandler(enabled = level > 0, onBack = navigateBackLevel)
 
 	ActivityPager(
 			title = when (level) {
@@ -108,9 +126,7 @@ fun EvaluationRoute(
 			},
 			snackbar = snackbarHostState,
 			isNestedScrollEnabled = false,
-			onNavigationClick = {
-				if (level > 0) level -= 1 else backStack.navigateBack(activity)
-			},
+			onNavigationClick = navigateBackLevel,
 			sharedTransitionScope = sharedTransitionScope,
 			animatedVisibilityScope = animatedVisibilityScope,
 			sharedKey = "Evaluation",
@@ -181,9 +197,12 @@ private fun TaskPage(viewModel: EvaluationViewModel, onOpen: (JsonObject) -> Uni
 		}
 	}
 
+	val isRefreshing by viewModel.isRefreshingTasks.collectAsStateWithLifecycle()
 	StatePage(state = state, onRetry = { viewModel.retryTasks() }) {
 		StaggerScreen(
 				sections = sections,
+				isRefreshing = isRefreshing,
+				onRefresh = { viewModel.refreshTasks() },
 				onScrollBottom = { if (viewModel.hasMoreTasks) viewModel.loadMoreTasks() },
 		)
 	}
@@ -240,9 +259,12 @@ private fun CoursePage(viewModel: EvaluationViewModel, onOpen: (JsonObject) -> U
 		}
 	}
 
+	val isRefreshing by viewModel.isRefreshingCourses.collectAsStateWithLifecycle()
 	StatePage(state = state, onRetry = { viewModel.retryCourses() }) {
 		StaggerScreen(
 				sections = sections,
+				isRefreshing = isRefreshing,
+				onRefresh = { viewModel.refreshCourses() },
 				onScrollBottom = { if (viewModel.hasMoreCourses) viewModel.loadMoreCourses() },
 		)
 	}
@@ -316,29 +338,39 @@ private fun QuestionnairePage(
 				state = state,
 				onRetry = { viewModel.retryQuestionnaire() },
 		) {
-			LazyColumn(
-					modifier = Modifier.fillMaxSize(),
-					contentPadding = PaddingValues(
-							start = dimensionResource(R.dimen.horizontal_margin),
-							end = dimensionResource(R.dimen.horizontal_margin),
-							bottom = 96.dp,
-					),
-					verticalArrangement = Arrangement.spacedBy(
-							dimensionResource(R.dimen.vertical_margin)
-					),
-			) {
-				// 题量极多且作答状态挂在 EvalQuestion 实例上，因此用下标作稳定 key，
-				// 避免重组合时因 key 缺失而丢失滑条/输入框的本地状态
-				viewModel.subjects.forEachIndexed { subjectIndex, subject ->
-					// 被评人姓名为空时不渲染分组标题（旧版同样跳过 TitleAdapter）
-					if (subject.name.isNotEmpty()) {
-						stickyHeader(key = "subject-$subjectIndex") {
-							SubjectHeader(subject.name)
+			val listState = rememberLazyListState()
+			DesignFastScrollBarBox(
+				state = listState,
+							trackPadding = PaddingValues(bottom = 96.dp),
+				modifier = Modifier.fillMaxSize(),
+			) { scrollBarModifier ->
+				LazyColumn(
+						state = listState,
+						modifier = Modifier
+							.fillMaxSize()
+							.then(scrollBarModifier),
+						contentPadding = PaddingValues(
+								start = dimensionResource(R.dimen.horizontal_margin),
+								end = dimensionResource(R.dimen.horizontal_margin),
+								bottom = 96.dp,
+						),
+						verticalArrangement = Arrangement.spacedBy(
+								dimensionResource(R.dimen.vertical_margin)
+						),
+				) {
+					// 题量极多且作答状态挂在 EvalQuestion 实例上，因此用下标作稳定 key，
+					// 避免重组合时因 key 缺失而丢失滑条/输入框的本地状态
+					viewModel.subjects.forEachIndexed { subjectIndex, subject ->
+						// 被评人姓名为空时不渲染分组标题（旧版同样跳过 TitleAdapter）
+						if (subject.name.isNotEmpty()) {
+							stickyHeader(key = "subject-$subjectIndex") {
+								SubjectHeader(subject.name)
+							}
 						}
-					}
-					subject.questions.forEachIndexed { questionIndex, question ->
-						item(key = "question-$subjectIndex-$questionIndex") {
-							QuestionCard(question)
+						subject.questions.forEachIndexed { questionIndex, question ->
+							item(key = "question-$subjectIndex-$questionIndex") {
+								QuestionCard(question)
+							}
 						}
 					}
 				}

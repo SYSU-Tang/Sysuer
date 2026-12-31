@@ -138,6 +138,7 @@ class LeaveReturnRegistrationDetailViewModel(application: Application) :
 						}
 
 						6 -> {
+							LeaveReturnRegistrationViewModel.markNeedsRefresh()
 							_toastEvent.tryEmit(response.getString("message", "操作成功"))
 							currentId?.let { id -> loadDetail(id) }
 						}

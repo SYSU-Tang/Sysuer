@@ -9,12 +9,6 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
 import androidx.core.widget.RemoteViewsCompat.setRemoteAdapter
-import androidx.work.Constraints
-import androidx.work.Data
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequest
-import androidx.work.WorkManager.Companion.getInstance
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.academic.AgendaActivity
 import com.miyuyan.sysuer.api.DataStoreManager
@@ -22,10 +16,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
@@ -57,22 +49,17 @@ class TodayClassWidget : AppWidgetProvider() {
 				appWidgetIds.forEach {
 					appWidgetManager.updateAppWidget(it, remoteViews)
 				}
-				getInstance(context).enqueueUniqueWork(
-						"TodayClassWidget",
-						ExistingWorkPolicy.KEEP,
-						OneTimeWorkRequest.Builder(WidgetUpdateWorker::class.java).setConstraints(
-								Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED)
-									.build()
-						).setInputData(
-								Data.Builder().putString("component", "TodayClassWidget").build()
-						).setInitialDelay((24 - LocalTime.now().hour).toLong(), TimeUnit.HOURS)
-							.build()
-				)
+				WidgetUpdateScheduler.scheduleNextClassWidgets(context, cachedData)
 			} catch (_: Exception) {
 			} finally {
 				pendingResult.finish()
 			}
 		}
+	}
+
+	override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+		WidgetUpdateScheduler.cancelClassWidgetsIfUnused(context)
+		super.onDeleted(context, appWidgetIds)
 	}
 
 	fun getTimePosition(from: String?, to: String?): String {

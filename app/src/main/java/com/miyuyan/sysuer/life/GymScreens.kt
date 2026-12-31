@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,9 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
-import androidx.compose.material3.Icon
 import androidx.compose.material3.DatePickerDialog
-import com.miyuyan.sysuer.theme.design.DesignElevatedCard
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -66,20 +67,21 @@ import com.haibin.calendarview.compose.rememberComposeCalendarState
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.CommonUtil.extractValue
 import com.miyuyan.sysuer.api.DateTimeManager
+import com.miyuyan.sysuer.api.getBooleanValue
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.UiState
+import kotlinx.serialization.json.JsonObject
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
-import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
-import kotlinx.serialization.json.JsonObject
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getInteger
-import com.miyuyan.sysuer.api.getBooleanValue
 
 // ================================================================================================
 // 场地：校区 → 场馆 → 时段详情（下钻，不下沉为导航节点）
@@ -122,22 +124,31 @@ fun GymFieldTab(
 			},
 			onRetry = { if (level == 0) viewModel.loadCampus() else viewModel.loadVenues() },
 	) {
-		LazyVerticalStaggeredGrid(
-				columns = StaggeredGridCells.Adaptive(240.dp),
-				modifier = Modifier.fillMaxSize(),
-				contentPadding = PaddingValues(vertical = dimensionResource(R.dimen.vertical_margin), horizontal = dimensionResource(R.dimen.horizontal_margin)),
-				verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
-				horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
-		) {
-			items(items) { item ->
-				GymFieldCard(
-						item = item,
-						cookie = viewModel.cookie,
-						authorization = viewModel.authorization,
-				) {
-					val id = item.getString("Identity") ?: ""
-					val name = item.getString("Name") ?: ""
-					if (level == 0) onCampusClick(id, name) else onVenueClick(id, name)
+		val gridState = rememberLazyStaggeredGridState()
+		DesignFastScrollBarBox(
+			state = gridState,
+			modifier = Modifier.fillMaxSize(),
+		) { scrollBarModifier ->
+			LazyVerticalStaggeredGrid(
+					state = gridState,
+					columns = StaggeredGridCells.Adaptive(240.dp),
+					modifier = Modifier
+						.fillMaxSize()
+						.then(scrollBarModifier),
+					contentPadding = PaddingValues(vertical = dimensionResource(R.dimen.vertical_margin), horizontal = dimensionResource(R.dimen.horizontal_margin)),
+					verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
+					horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
+			) {
+				items(items) { item ->
+					GymFieldCard(
+							item = item,
+							cookie = viewModel.cookie,
+							authorization = viewModel.authorization,
+					) {
+						val id = item.getString("Identity") ?: ""
+						val name = item.getString("Name") ?: ""
+						if (level == 0) onCampusClick(id, name) else onVenueClick(id, name)
+					}
 				}
 			}
 		}
@@ -201,7 +212,7 @@ private fun GymDetailContent(viewModel: GymViewModel, venueTypeId: String) {
 
 	LaunchedEffect(venueTypeId) { viewModel.loadSlots(venueTypeId, 0) }
 
-	// 周视图日历：横向翻周选日期，替代原「LazyRow 日期卡」方案；
+	// 周视图日历
 	// minDate 限定为今天，过去的日期自然不可选
 	val calendarState = rememberComposeCalendarState(
 			config = ComposeCalendarConfig(

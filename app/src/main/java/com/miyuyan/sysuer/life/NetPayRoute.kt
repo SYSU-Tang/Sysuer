@@ -24,6 +24,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult.ActionPerformed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,9 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntRect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -66,7 +70,18 @@ fun NetPayRoute(
 	val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
 	val snackbarActionLabel by viewModel.snackbarActionLabel.collectAsStateWithLifecycle()
 	val snackbarAction by viewModel.snackbarAction.collectAsStateWithLifecycle()
+	val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+	val lifecycleOwner = LocalLifecycleOwner.current
 	val snackbar = remember { SnackbarHostState() }
+	DisposableEffect(lifecycleOwner) {
+		val observer = LifecycleEventObserver { _, event ->
+			if (event == Lifecycle.Event.ON_RESUME) {
+				viewModel.refreshAfterExternalPay()
+			}
+		}
+		lifecycleOwner.lifecycle.addObserver(observer)
+		onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+	}
 	LaunchedEffect(snackbarMessage) {
 		val msg = snackbarMessage
 		val actionLabel = snackbarActionLabel
@@ -104,7 +119,9 @@ fun NetPayRoute(
 							0 -> viewModel.orderSections
 							1 -> viewModel.statusSections
 							else -> viewModel.orderSections
-						}
+						},
+						isRefreshing = isRefreshing,
+						onRefresh = { viewModel.refresh(it) },
 				)
 			}
 		}

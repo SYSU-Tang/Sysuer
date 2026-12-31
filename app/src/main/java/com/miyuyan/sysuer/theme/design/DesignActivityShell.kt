@@ -30,14 +30,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
@@ -463,7 +470,19 @@ internal fun DesignBottomBar(
 			val resolvedIcons = navs.map { it.resolveImageVector() }
 			if (resolvedIcons.all { it != null }) {
 				val barContent = @Composable {
-					MiuixNavigationBar {
+					val barBg = MiuixTheme.colorScheme.surface
+					MiuixNavigationBar(
+						color = barBg,
+						defaultWindowInsetsPadding = false,
+						modifier = Modifier
+							.background(barBg)
+							.windowInsetsPadding(
+								WindowInsets.navigationBars
+									.union(WindowInsets.displayCutout)
+									.union(WindowInsets.captionBar)
+									.only(WindowInsetsSides.Bottom),
+							),
+					) {
 						navs.forEachIndexed { index, navItem ->
 							MiuixNavigationBarItem(
 								selected = pagerState.currentPage == index,
@@ -775,7 +794,8 @@ internal fun MiuixActivityShell(
 
 	val resolvedSubtitle = truncateMiuixSubtitle(subtitle)
 	val bottomContent = @Composable {
-		if (tabs.isNotEmpty()) {
+		Column(modifier = Modifier.fillMaxWidth()) {
+			if (tabs.isNotEmpty()) {
 			val tabTitles = tabs.map { it.title.orEmpty() }
 			if (shellGlassBackdrop != null) {
 				if (tabTitles.size > 4) {
@@ -836,6 +856,7 @@ internal fun MiuixActivityShell(
 					topBarContent(page)
 				}
 			}
+		}
 		}
 	}
 

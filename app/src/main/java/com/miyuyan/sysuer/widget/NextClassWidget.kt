@@ -6,12 +6,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
-import androidx.work.Constraints
-import androidx.work.Data
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequest
-import androidx.work.WorkManager.Companion.getInstance
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.academic.AgendaActivity
 import com.miyuyan.sysuer.api.DataStoreManager
@@ -19,10 +13,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
 import com.miyuyan.sysuer.api.getInteger
@@ -33,7 +25,6 @@ import com.miyuyan.sysuer.api.parseJsonArray
 import com.miyuyan.sysuer.api.withPut
 
 class NextClassWidget : AppWidgetProvider() {
-	var delay: Long = 0
 	override fun onUpdate(
 		context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray
 	) {
@@ -54,21 +45,17 @@ class NextClassWidget : AppWidgetProvider() {
 				appWidgetIds.forEach {
 					appWidgetManager.updateAppWidget(it, remoteViews)
 				}
-				getInstance(context).enqueueUniqueWork(
-						"NextClassWidget",
-						ExistingWorkPolicy.KEEP,
-						OneTimeWorkRequest.Builder(WidgetUpdateWorker::class.java).setConstraints(
-								Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED)
-									.build()
-						).setInputData(
-								Data.Builder().putString("component", "NextClassWidget").build()
-						).setInitialDelay(delay, TimeUnit.MILLISECONDS).build()
-				)
+				WidgetUpdateScheduler.scheduleNextClassWidgets(context, cachedData)
 			} catch (_: Exception) {
 			} finally {
 				pendingResult.finish()
 			}
 		}
+	}
+
+	override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+		WidgetUpdateScheduler.cancelClassWidgetsIfUnused(context)
+		super.onDeleted(context, appWidgetIds)
 	}
 
 	private fun handlerMessage(
@@ -102,11 +89,6 @@ class NextClassWidget : AppWidgetProvider() {
 					if (isAvailable) {
 						array =
 							(if (afterArray.isEmpty()) tomorrowCourse[0] else todayCourse[beforeArray.size])
-						delay = LocalDateTime.parse(
-								"${array.getString("teachingDate")} ${array.getString("endTime")}",
-								DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-						).atZone(ZoneId.systemDefault()).toInstant()
-							.toEpochMilli() - System.currentTimeMillis()
 					}
 					remoteViews.setTextViewText(
 							R.id.content, "${context.getString(R.string.location)}：${

@@ -339,11 +339,11 @@ class CourseSelectionViewModel(application: Application) : AndroidViewModel(appl
 	fun sortPE(data: String) {
 		model.call("jwxt/choose-course-front-server/selectedCourse/updateSportsSelectedlist", data, null, object : okhttp3.Callback {
 			override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
-				contextUtil.toast(R.string.save_fail)
+				contextUtil.toast(R.string.save_failed)
 			}
 
 			override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-				if (response.isSuccessful && response.code == 200) contextUtil.toast(R.string.save_successful)
+				if (response.isSuccessful && response.code == 200) contextUtil.toast(R.string.save_success)
 				else model.login {
 					sortPE(data)
 				}

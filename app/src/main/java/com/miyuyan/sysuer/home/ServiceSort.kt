@@ -12,9 +12,24 @@ enum class ServiceSortMode {
 enum class ServiceLayoutMode {
 	AUTO,
 	FLOW,
-	TWO_COLUMN,
+	MULTI_COLUMN,
 	GRID,
 	LIST,
+}
+
+internal const val SERVICE_MULTI_COL_MIN_WIDTH_DP = 148f
+internal const val SERVICE_GRID_MIN_WIDTH_DP = 96f
+internal const val SERVICE_TILE_SPACING_DP = 8f
+
+internal fun resolveServiceColumns(
+	availableWidthDp: Float,
+	minItemWidthDp: Float,
+	spacingDp: Float = SERVICE_TILE_SPACING_DP,
+	minColumns: Int = 2,
+): Int {
+	if (availableWidthDp <= 0f || minItemWidthDp <= 0f) return minColumns
+	val count = ((availableWidthDp + spacingDp) / (minItemWidthDp + spacingDp)).toInt()
+	return count.coerceAtLeast(minColumns)
 }
 
 internal object ServiceIndexHelper {

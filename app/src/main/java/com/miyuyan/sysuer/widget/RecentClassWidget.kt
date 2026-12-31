@@ -9,12 +9,6 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
 import androidx.core.widget.RemoteViewsCompat.setRemoteAdapter
-import androidx.work.Constraints
-import androidx.work.Data
-import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequest
-import androidx.work.WorkManager.Companion.getInstance
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.academic.AgendaActivity
 import com.miyuyan.sysuer.api.DataStoreManager
@@ -22,10 +16,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
@@ -37,7 +29,6 @@ import com.miyuyan.sysuer.api.parseJsonArray
 import com.miyuyan.sysuer.api.withPut
 
 class RecentClassWidget : AppWidgetProvider() {
-	var delay: Long = 0
 	override fun onUpdate(
 		context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray
 	) {
@@ -58,16 +49,7 @@ class RecentClassWidget : AppWidgetProvider() {
 				appWidgetIds.forEach {
 					appWidgetManager.updateAppWidget(it, remoteViews)
 				}
-				getInstance(context).enqueueUniqueWork(
-						"RecentClassWidget",
-						ExistingWorkPolicy.KEEP,
-						OneTimeWorkRequest.Builder(WidgetUpdateWorker::class.java).setConstraints(
-								Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED)
-									.build()
-						).setInputData(
-								Data.Builder().putString("component", "RecentClassWidget").build()
-						).setInitialDelay(delay, TimeUnit.MILLISECONDS).build()
-				)
+				WidgetUpdateScheduler.scheduleNextClassWidgets(context, cachedData)
 			} catch (_: Exception) {
 			} finally {
 				pendingResult.finish()
@@ -77,9 +59,7 @@ class RecentClassWidget : AppWidgetProvider() {
 
 
 	override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-		appWidgetIds.forEach {
-			getInstance(context).cancelUniqueWork("$it")
-		}
+		WidgetUpdateScheduler.cancelClassWidgetsIfUnused(context)
 		super.onDeleted(context, appWidgetIds)
 	}
 
@@ -117,8 +97,6 @@ class RecentClassWidget : AppWidgetProvider() {
 							)
 							view.setTextViewText(R.id.title, item.getString("courseName"))
 							items.addItem(View.generateViewId().toLong(), view)
-							delay = finish.get()!!.atZone(ZoneId.systemDefault()).toInstant()
-								.toEpochMilli() - System.currentTimeMillis()
 						}
 					}
 					setRemoteAdapter(

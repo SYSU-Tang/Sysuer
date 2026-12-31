@@ -12,6 +12,15 @@ import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.DateTimeManager
 import com.miyuyan.sysuer.api.DownloadManager
 import com.miyuyan.sysuer.api.LoadGuard
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getBooleanValue
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getLong
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.jsonObjectOf
+import com.miyuyan.sysuer.api.jsonObjects
 import com.miyuyan.sysuer.model.RainClassModel
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.UiState
@@ -23,19 +32,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonArray
-import com.miyuyan.sysuer.api.jsonObjectOf
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getInteger
-import com.miyuyan.sysuer.api.getLong
-import com.miyuyan.sysuer.api.getBoolean
-import com.miyuyan.sysuer.api.getBooleanValue
-import com.miyuyan.sysuer.api.getJsonObject
-import com.miyuyan.sysuer.api.getJsonArray
-import com.miyuyan.sysuer.api.jsonObjects
 
 class RainClassViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = RainClassModel(application)
@@ -220,6 +222,33 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 				"pdf", "ppt", "pptx", "doc", "docx", "xls", "xlsx", "zip", "rar", "7z",
 				"txt", "mp4", "m4v", "mp3", "jpg", "jpeg", "png",
 		)
+
+		internal fun findFileUrl(contentInfo: JsonObject): String? {
+			val queue = ArrayDeque<JsonElement>().apply { add(contentInfo) }
+			while (queue.isNotEmpty()) {
+				when (val node = queue.removeFirst()) {
+					is JsonObject -> queue.addAll(node.values)
+					is JsonArray -> queue.addAll(node)
+					is JsonPrimitive -> {
+						if (node.isString) {
+							val value = node.content
+							if ((value.startsWith("https://", ignoreCase = true) ||
+									value.startsWith("http://", ignoreCase = true)) &&
+								value.isFileUrl()
+							) {
+								return value
+							}
+						}
+					}
+				}
+			}
+			return null
+		}
+
+		private fun String.isFileUrl(): Boolean {
+			val path = substringBefore('?').substringBefore('#')
+			return FILE_EXTENSIONS.any { path.endsWith(".$it", ignoreCase = true) }
+		}
 
 		val STUDY_LOG_TYPES = mapOf(
 				0 to -1,  // 全部日志
@@ -431,23 +460,6 @@ class RainClassViewModel(application: Application) : AndroidViewModel(applicatio
 				).header("xtbz", "ykt").build(), GET_LEAF_INFO
 			)
 		}
-
-	private fun findFileUrl(contentInfo: JsonObject): String? {
-		val queue = ArrayDeque<Any?>().apply { add(contentInfo) }
-		while (queue.isNotEmpty()) {
-			when (val node = queue.removeFirst()) {
-				is JsonObject -> node.forEach { [_, value] -> queue.add(value) }
-				is JsonArray -> node.forEach { value -> queue.add(value) }
-				is String -> if (node.startsWith("http") && node.isFileUrl()) return node
-			}
-		}
-		return null
-	}
-
-	private fun String.isFileUrl(): Boolean {
-		val path = substringBefore('?').substringBefore('#')
-		return FILE_EXTENSIONS.any { path.endsWith(".$it", ignoreCase = true) }
-	}
 
 	private fun String.extensionPart(): String {
 		val path = substringBefore('?').substringBefore('#')

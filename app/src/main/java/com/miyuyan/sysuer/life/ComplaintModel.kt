@@ -1,5 +1,6 @@
 package com.miyuyan.sysuer.life
 
+import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.model.XinfangModel
 import okhttp3.Call
 import okhttp3.Callback
@@ -27,19 +28,19 @@ class ComplaintModel(val model: XinfangModel) {
 		fields: MutableMap<String?, String?>, requiredKeys: MutableSet<String?> = mutableSetOf(
 				"visitorName", "phone", "mobileCheckCode", "name", "description", "checkCode"
 		), fieldLabels: MutableMap<String?, String?> = mutableMapOf(
-				"visitorName" to "姓名",
-				"phone" to "手机号",
-				"mobileCheckCode" to "短信验证码",
-				"name" to "反映主题",
-				"description" to "反映内容",
-				"checkCode" to "验证码"
+				"visitorName" to model.contextUtil.context.getString(R.string.school_enrollment_name),
+				"phone" to model.contextUtil.context.getString(R.string.complaint_field_phone),
+				"mobileCheckCode" to model.contextUtil.context.getString(R.string.complaint_field_sms_code),
+				"name" to model.contextUtil.context.getString(R.string.complaint_field_subject),
+				"description" to model.contextUtil.context.getString(R.string.complaint_field_content),
+				"checkCode" to model.contextUtil.context.getString(R.string.complaint_field_captcha),
 		)
 	): Boolean {
 		requiredKeys.forEach { key ->
 			val value = fields[key]
 			if (value == null || value.trim { it <= ' ' }.isEmpty()) {
 				val label = fieldLabels.getOrDefault(key, key)
-				model.toast(label + "不能为空")
+				model.toast(model.contextUtil.context.getString(R.string.complaint_field_required, label))
 				return false
 			}
 		}
@@ -55,12 +56,12 @@ class ComplaintModel(val model: XinfangModel) {
 	 */
 	fun isValidateForm(phone: String?, description: String?): Boolean = when {
 		isInvalidPhone(phone) -> {
-			model.toast("手机号码填写有误,请输入有效的11位手机号码!")
+			model.toast(model.contextUtil.context.getString(R.string.complaint_invalid_phone))
 			false
 		}
 
 		description != null && description.length > 1000 -> {
-			model.toast("反映内容不能多于1000字!")
+			model.toast(model.contextUtil.context.getString(R.string.complaint_content_too_long))
 			false
 		}
 
@@ -72,7 +73,7 @@ class ComplaintModel(val model: XinfangModel) {
 	 */
 	fun canSendSms(): Boolean =
 		if (lastSmsSendTime > 0 && (System.currentTimeMillis() - lastSmsSendTime) < 60000) {
-			model.toast("两次获取验证码必须间隔一分钟以上!")
+			model.toast(model.contextUtil.context.getString(R.string.complaint_sms_interval_warning))
 			false
 		} else true
 
@@ -84,7 +85,7 @@ class ComplaintModel(val model: XinfangModel) {
 	 */
 	fun sendMobileCode(phone: String?) {
 		if (isInvalidPhone(phone)) {
-			model.toast("手机号码填写有误,请输入有效的11位手机号码!")
+			model.toast(model.contextUtil.context.getString(R.string.complaint_invalid_phone))
 		} else if (canSendSms()) {
 			model.call(
 					"servlet/executeFun?className=MobileCode&ajaxType=get&function=sendMobileCode&type=mobile&subtype=jsjb&mobileNum=${
@@ -93,22 +94,22 @@ class ComplaintModel(val model: XinfangModel) {
 						)
 					}", "", null, object : Callback {
 				override fun onFailure(call: Call, e: okio.IOException) {
-					model.toast("短信验证码发送失败! HTTP " + e.message)
+					model.toast(model.contextUtil.context.getString(R.string.complaint_sms_send_failed_http, e.message ?: ""))
 				}
 
 				override fun onResponse(call: Call, response: Response) {
 					if (!response.isSuccessful) {
-						model.toast("短信验证码发送失败! HTTP " + response.code)
+						model.toast(model.contextUtil.context.getString(R.string.complaint_sms_send_failed_http, response.code.toString()))
 						return
 					}
 					val responseText = response.body.string()
 					if (responseText.startsWith("syserror_")) {
 						val errorMsg = responseText.substring("syserror_".length)
-						model.toast("短信验证码发送失败:$errorMsg")
+						model.toast(model.contextUtil.context.getString(R.string.complaint_sms_send_failed_reason, errorMsg))
 					} else {
 						lastSmsSendTime = System.currentTimeMillis() // 更新发送时间
 						println("发送成功, 响应: $responseText")
-						model.toast("已发送短信验证码!")
+						model.toast(model.contextUtil.context.getString(R.string.complaint_sms_sent))
 					}
 				}
 			})

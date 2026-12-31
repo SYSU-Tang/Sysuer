@@ -2,7 +2,6 @@ package com.miyuyan.sysuer
 
 import android.Manifest
 import android.app.DownloadManager
-import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -167,6 +166,7 @@ import com.miyuyan.sysuer.theme.design.DialogActionRole
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.todo.TodoRoute
 import com.miyuyan.sysuer.widget.TomorrowClassWidget
+import com.miyuyan.sysuer.widget.WidgetUpdateScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -251,19 +251,7 @@ class MainActivity : BaseActivity() {
 					listOf(                            /*NextClassWidget::class.java,*/  /*TodayClassWidget.class, */
 							TomorrowClassWidget::class.java/*, RecentClassWidget::class.java*/
 					).forEach {
-						sendBroadcast(
-								Intent(
-										this@MainActivity, it
-								).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE).putExtra(
-										AppWidgetManager.EXTRA_APPWIDGET_IDS,
-										AppWidgetManager.getInstance(this@MainActivity)
-											.getAppWidgetIds(
-													ComponentName(
-															this@MainActivity, it
-													)
-											)
-								)
-						)
+						WidgetUpdateScheduler.broadcastUpdate(this@MainActivity, it)
 					}
 					receiver = object : BroadcastReceiver() {
 						override fun onReceive(context: Context?, intent: Intent) {

@@ -53,6 +53,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.miyuyan.sysuer.R
@@ -70,6 +71,7 @@ import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
+import com.miyuyan.sysuer.view.shouldLoadMore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -116,82 +118,88 @@ fun CourseSelectionScreen(
 	LaunchedEffect(gridState) {
 		snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
 			.distinctUntilChanged().filterNotNull().collect { lastVisibleIndex ->
-				if (lastVisibleIndex >= courses.size - 3 && !isLoading) {
+				if (shouldLoadMore(courses.size, lastVisibleIndex) && !isLoading) {
 					viewModel.courseList()
 				}
 			}
 	}
 
 	Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
-		LazyVerticalStaggeredGrid(
-				columns = StaggeredGridCells.Adaptive(240.dp),
-				state = gridState,
-				contentPadding = PaddingValues(
-						dimensionResource(R.dimen.horizontal_margin),
-						dimensionResource(R.dimen.vertical_margin)
-				),
-				horizontalArrangement = Arrangement.spacedBy(
-						dimensionResource(R.dimen.horizontal_margin)
-				),
-				verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
-				modifier = Modifier
-					.fillMaxSize()
-					.nestedScroll(rememberNestedScrollInteropConnection()),
-		) {
-			items(courses, key = { it.getString("teachingClassId") ?: it.hashCode() }) { item ->
-				val selectedStatus = item.getInteger("selectedStatus") ?: 0
-				val isSelected = selectedStatus == 3 || selectedStatus == 4
-				val isLike = item.getInteger("collectionStatus") == 1
-				val action = stringResource(
-						if (isLike) R.string.uncollected else R.string.collected
-				)
-				val message =
-					stringResource(if (isSelected) R.string.drop_course else R.string.select_course)
-				CourseCard(
-						item = item,
-						isSelected = isSelected,
-						isLike = isLike,
-						onOpen = {
-							onNavigateToDetail(
-									item.getString("courseId").orEmpty(),
-									item.getString("courseNum").orEmpty(),
-									item.getString("clazzNum").orEmpty(),
-							)
-						},
-						onToggleSelect = {
-							val message = "$message? ${
-								trim(item.getString("courseName"))
-							}"
-							withConfirm(message) {
-								if (isSelected) {
-									viewModel.unselectCourse(
-											item.getString("courseId").orEmpty(),
-											item.getString("teachingClassId"),
-									)
-								} else {
-									viewModel.selectCourse(item.getString("teachingClassId"))
+		DesignFastScrollBarBox(
+			state = gridState,
+			modifier = Modifier.fillMaxSize(),
+		) { scrollBarModifier ->
+			LazyVerticalStaggeredGrid(
+					columns = StaggeredGridCells.Adaptive(240.dp),
+					state = gridState,
+					contentPadding = PaddingValues(
+							dimensionResource(R.dimen.horizontal_margin),
+							dimensionResource(R.dimen.vertical_margin)
+					),
+					horizontalArrangement = Arrangement.spacedBy(
+							dimensionResource(R.dimen.horizontal_margin)
+					),
+					verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
+					modifier = Modifier
+						.fillMaxSize()
+						.then(scrollBarModifier)
+						.nestedScroll(rememberNestedScrollInteropConnection()),
+			) {
+				items(courses, key = { it.getString("teachingClassId") ?: it.hashCode() }) { item ->
+					val selectedStatus = item.getInteger("selectedStatus") ?: 0
+					val isSelected = selectedStatus == 3 || selectedStatus == 4
+					val isLike = item.getInteger("collectionStatus") == 1
+					val action = stringResource(
+							if (isLike) R.string.uncollected else R.string.collected
+					)
+					val message =
+						stringResource(if (isSelected) R.string.drop_course else R.string.select_course)
+					CourseCard(
+							item = item,
+							isSelected = isSelected,
+							isLike = isLike,
+							onOpen = {
+								onNavigateToDetail(
+										item.getString("courseId").orEmpty(),
+										item.getString("courseNum").orEmpty(),
+										item.getString("clazzNum").orEmpty(),
+								)
+							},
+							onToggleSelect = {
+								val message = "$message? ${
+									trim(item.getString("courseName"))
+								}"
+								withConfirm(message) {
+									if (isSelected) {
+										viewModel.unselectCourse(
+												item.getString("courseId").orEmpty(),
+												item.getString("teachingClassId"),
+										)
+									} else {
+										viewModel.selectCourse(item.getString("teachingClassId"))
+									}
 								}
-							}
-						},
-						onLike = {
-							showSnackbar(
-									action
-							)
-							viewModel.likeMain(item.getString("teachingClassId"))
-						},
-						onChipClick = { showSnackbar(it) },
-						onChipLongClick = { copyText(it) },
-				)
-			}
-			if (isLoading) {
-				item(span = StaggeredGridItemSpan.FullLine) {
-					Box(
-							modifier = Modifier
-								.fillMaxWidth()
-								.padding(16.dp),
-							contentAlignment = Alignment.Center,
-					) {
-						LinearWavyProgressIndicator()
+							},
+							onLike = {
+								showSnackbar(
+										action
+								)
+								viewModel.likeMain(item.getString("teachingClassId"))
+							},
+							onChipClick = { showSnackbar(it) },
+							onChipLongClick = { copyText(it) },
+					)
+				}
+				if (isLoading) {
+					item(span = StaggeredGridItemSpan.FullLine) {
+						Box(
+								modifier = Modifier
+									.fillMaxWidth()
+									.padding(16.dp),
+								contentAlignment = Alignment.Center,
+						) {
+							LinearWavyProgressIndicator()
+						}
 					}
 				}
 			}

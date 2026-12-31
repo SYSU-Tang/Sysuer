@@ -124,7 +124,7 @@ fun PersonalTrainingProgramRoute(
 		R.string.honor
 	)
 	val creditPeriodDistributionTitle = stringResource(R.string.credit_period_distribution)
-	val courseDraftTitle = stringResource(R.string.course_draft)
+	val courseDraftTitle = stringResource(R.string.course_outline)
 	val courseCategorySections = remember(courseTable) {
 		mutableStateListOf<SnapshotStateList<SectionData>>().also { list ->
 			courseTable?.let { data ->
@@ -141,10 +141,10 @@ fun PersonalTrainingProgramRoute(
 									context, summary, intArrayOf(
 										R.string.required_credit,
 										R.string.curriculum_count,
-										R.string.total_all_credit,
-										R.string.total_all_period,
-										R.string.total_theoretical_period,
-										R.string.total_practice_period,
+										R.string.total_credit,
+										R.string.total_hours,
+										R.string.theoretical_period,
+										R.string.practice_period,
 										R.string.total_practice_period_week
 									), arrayOf(
 										"requiredCredit",
@@ -327,7 +327,7 @@ fun PersonalTrainingProgramRoute(
 									R.string.public_select_credit,
 									R.string.public_select_hour,
 									R.string.total_credit,
-									R.string.total_hour
+									R.string.total_hours
 								), arrayOf(
 									"publicRequiredCredit",
 									"publicRequiredAge",

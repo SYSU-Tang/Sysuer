@@ -50,6 +50,8 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 	private val pages = intArrayOf(1, 1, 1, 1)
 	private val loading = booleanArrayOf(false, false, false, false)
 	private val tabGuards = Array(4) { LoadGuard<Unit>() }
+	private val _refreshingTabs = MutableStateFlow<Set<Int>>(emptySet())
+	val refreshingTabs = _refreshingTabs.asStateFlow()
 
 	init {
 		viewModelScope.launch {
@@ -62,6 +64,7 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 
 					TAB_NEWS -> {
 						loading[TAB_NEWS] = false
+						_refreshingTabs.value -= TAB_NEWS
 						val list = response.getJsonArray("data")
 						if (list == null) {
 							tabGuards[TAB_NEWS].markFailed(Unit)
@@ -74,6 +77,7 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 
 					TAB_SUBSCRIPTION, TAB_NOTICE, TAB_DAILY -> {
 						loading[code] = false
+						_refreshingTabs.value -= code
 						val list = response.getJsonObject("data")?.getJsonArray("records")
 						if (list == null) {
 							tabGuards[code].markFailed(Unit)
@@ -103,10 +107,20 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 		uiState.value = if (flow.value.isEmpty()) UiState.Empty else UiState.Content
 	}
 
+	/** 下拉刷新指定栏目 */
+	fun refresh(tab: Int) {
+		if (tab !in tabGuards.indices) return
+		_refreshingTabs.value += tab
+		fetch(tab, force = true)
+	}
+
 	/** 拉取栏目内容，[tab] 为栏目索引 */
 	fun fetch(tab: Int, force: Boolean = false) {
 		if (tab !in tabGuards.indices) return
-		if (!tabGuards[tab].tryStart(Unit, force)) return
+		if (!tabGuards[tab].tryStart(Unit, force)) {
+			_refreshingTabs.value -= tab
+			return
+		}
 		pages[tab] = 1
 		loading[tab] = true
 		when (tab) {

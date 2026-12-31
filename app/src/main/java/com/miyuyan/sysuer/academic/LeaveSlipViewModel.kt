@@ -105,8 +105,8 @@ class LeaveSlipViewModel(application: Application) : AndroidViewModel(applicatio
 												application, item, intArrayOf(
 												R.string.leave_reason,
 												R.string.leave_type,
-												R.string.leave_start_time,
-												R.string.leave_end_time,
+												R.string.start_time,
+												R.string.end_time,
 												R.string.leave_start_date,
 												R.string.leave_end_date,
 												R.string.leave_day,

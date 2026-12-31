@@ -18,6 +18,12 @@ import com.miyuyan.sysuer.api.LoadGuard
 import com.miyuyan.sysuer.api.SettingManager
 import com.miyuyan.sysuer.api.ShortcutReader
 import com.miyuyan.sysuer.api.SysuerJson
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.jsonObjects
+import com.miyuyan.sysuer.api.withPut
 import com.miyuyan.sysuer.home.data.CollectionDatabase
 import com.miyuyan.sysuer.home.data.DashboardShortcutEntity
 import com.miyuyan.sysuer.home.data.REMOTE_NOTICE_URL
@@ -27,6 +33,7 @@ import com.miyuyan.sysuer.home.data.filterActiveNotices
 import com.miyuyan.sysuer.home.data.parseRemoteNotices
 import com.miyuyan.sysuer.home.data.shouldFetchNotices
 import com.miyuyan.sysuer.model.JwxtModel
+import com.miyuyan.sysuer.widget.WidgetUpdateScheduler
 import com.miyuyan.sysuer.preference.NoticePreference
 import com.miyuyan.sysuer.preference.SettingPreference
 import kotlinx.coroutines.Dispatchers
@@ -38,18 +45,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonArray
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.withPut
-import com.miyuyan.sysuer.api.getInteger
-import com.miyuyan.sysuer.api.getJsonObject
-import com.miyuyan.sysuer.api.getJsonArray
-import com.miyuyan.sysuer.api.jsonObjects
 
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
@@ -96,7 +97,6 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	private val examWeekGuard = LoadGuard<String>()
 	private val examsGuard = LoadGuard<Pair<String, String>>()
 	private val shortcutsGuard = LoadGuard<Unit>()
-	private val widgetUpdateGuard = LoadGuard<Pair<String, LocalDate>>()
 	private val noticeGuard = LoadGuard<Unit>()
 	private val noticePreference by lazy { NoticePreference(application) }
 	private val settingManager by lazy { SettingManager.getInstance(application) }
@@ -174,7 +174,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 
 	fun dismissNotice(id: String) {
 		if (id.isBlank()) return
-		noticePreference.dismissedIds = noticePreference.dismissedIds + id
+		noticePreference.dismissedIds += id
 		applyCachedNotices()
 	}
 
@@ -182,15 +182,8 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	val dashboardShortcuts: StateFlow<List<DashboardShortcutEntity>> =
 		_dashboardShortcuts.asStateFlow()
 
-	fun shouldEnqueueWidgetUpdate(term: String): Boolean {
-		val key = term to LocalDate.now()
-		return if (widgetUpdateGuard.tryStart(key)) {
-			widgetUpdateGuard.markLoaded(key)
-			true
-		} else {
-			false
-		}
-	}
+	fun shouldEnqueueWidgetUpdate(term: String): Boolean =
+		WidgetUpdateScheduler.shouldEnqueueImmediate(term)
 
 	fun loadDashboardShortcuts(force: Boolean = false) {
 		if (!shortcutsGuard.tryStart(Unit, force)) return

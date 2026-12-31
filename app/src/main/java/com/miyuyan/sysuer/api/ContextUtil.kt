@@ -64,6 +64,7 @@ class ContextUtil(val context: Context) {
 	private var activeDialogService: String? = null
 	private var activeDialogHost: String = TargetHost.SYSU
 	private var activeDialogAfterLogin: Runnable? = null
+	private var activeDialogOnAccountLocked: (() -> Unit)? = null
 
 	init {
 		if (userName.isNotEmpty() && password.isNotEmpty()) coroutineScope.launch(Dispatchers.IO) {
@@ -141,13 +142,19 @@ class ContextUtil(val context: Context) {
 	 * @param service    登录 URL,建议使用 TargeterURL 中的默认登录 URL
 	 * @param afterLogin 登录成功后的回调 Runnable 对象
 	 */
-	fun loginForUrl(service: String, host: String, captcha: String?, afterLogin: Runnable?) {
+	fun loginForUrl(
+		service: String,
+		host: String,
+		captcha: String?,
+		afterLogin: Runnable?,
+		onAccountLocked: (() -> Unit)? = null,
+	) {
 		coroutineScope.launch {
 			val [username, password] = accountManager.getActiveAccount(host)
 			if (username.isNotEmpty() && password.isNotEmpty() && service.isNotEmpty()) performLogin(
-					service, host, username, password, captcha, afterLogin
+					service, host, username, password, captcha, afterLogin, onAccountLocked
 			)
-			else changeAccount(service, host, captcha, afterLogin)
+			else changeAccount(service, host, captcha, afterLogin, onAccountLocked)
 		}
 	}
 
@@ -173,6 +180,7 @@ class ContextUtil(val context: Context) {
 		password: String,
 		captcha: String?,
 		afterLogin: Runnable?,
+		onAccountLocked: (() -> Unit)? = null,
 	) {
 		loginManager.loginListener = object : LoginListener {
 			override fun onSuccess() {
@@ -183,17 +191,25 @@ class ContextUtil(val context: Context) {
 				println("Login error: $code, $message")
 				when (code) {
 					"SSO10002", "30506" -> {
-						changeAccount(service, host, null, afterLogin)
+						changeAccount(service, host, null, afterLogin, onAccountLocked)
 						toast(message)
 					}
 
 					"SSO10093" -> {
-						changeAccount(service, host, captcha ?: "", afterLogin)
+						changeAccount(service, host, captcha ?: "", afterLogin, onAccountLocked)
 					}
 
 					"SSO10023" -> {
-						changeAccount(service, host, "", afterLogin)
+						changeAccount(service, host, "", afterLogin, onAccountLocked)
 						toast(message)
+					}
+
+					LoginManager.CODE_ACCOUNT_LOCKED -> {
+						onAccountLocked?.invoke()
+						toast(
+							message?.takeIf { it.isNotBlank() }
+								?: context.getString(R.string.jwxt_account_locked)
+						)
 					}
 
 					else -> toast(message)
@@ -204,7 +220,15 @@ class ContextUtil(val context: Context) {
 	}
 
 	fun login(service: String, afterLogin: Runnable?) {
-		loginForUrl(service, TargetHost.SYSU, null, afterLogin)
+		login(service = service, afterLogin = afterLogin, onAccountLocked = null)
+	}
+
+	fun login(
+		service: String,
+		afterLogin: Runnable?,
+		onAccountLocked: (() -> Unit)?,
+	) {
+		loginForUrl(service, TargetHost.SYSU, null, afterLogin, onAccountLocked)
 	}
 
 	private fun loadCaptchaBytes(onLoaded: (ByteArray) -> Unit) {
@@ -271,11 +295,18 @@ class ContextUtil(val context: Context) {
 									val host = activeDialogHost
 									val service = activeDialogService
 									val afterLogin = activeDialogAfterLogin
+									val onAccountLocked = activeDialogOnAccountLocked
 									coroutineScope.launch {
 										accountManager.setAccount(host, username, password, true)
 										service?.let {
 											performLogin(
-													it, host, username, password, captcha, afterLogin
+													it,
+													host,
+													username,
+													password,
+													captcha,
+													afterLogin,
+													onAccountLocked,
 											)
 										}
 									}
@@ -302,11 +333,13 @@ class ContextUtil(val context: Context) {
 		host: String,
 		captcha: String? = null,
 		afterLogin: Runnable? = null,
+		onAccountLocked: (() -> Unit)? = null,
 	) {
 		val activity = getAvailableActivity() ?: return
 		activeDialogService = service
 		activeDialogHost = host
 		activeDialogAfterLogin = afterLogin
+		activeDialogOnAccountLocked = onAccountLocked
 
 		ContextCompat.getMainExecutor(activity).execute {
 			if (activity.isFinishing || activity.isDestroyed) return@execute

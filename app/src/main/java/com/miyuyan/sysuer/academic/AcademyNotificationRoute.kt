@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Book
 import androidx.compose.material.icons.rounded.School
 import com.miyuyan.sysuer.theme.design.DesignCard
 import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -183,55 +185,65 @@ fun NewsList(
 	animatedVisibilityScope: AnimatedVisibilityScope? = null,
 	onItemClick: (JsonObject) -> Unit,
 ) {
+	val gridState = rememberLazyStaggeredGridState()
 	val pad = dimensionResource(R.dimen.content_padding)
 	val bottomOverlay = LocalBottomOverlayPadding.current
-	LazyVerticalStaggeredGrid(
-			columns = StaggeredGridCells.Adaptive(240.dp),
-			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(
-				start = pad,
-				top = pad,
-				end = pad,
-				bottom = pad + bottomOverlay,
-			),
-			horizontalArrangement = Arrangement.spacedBy(dimensionResource(horizontal_padding)),
-			verticalItemSpacing = dimensionResource(vertical_padding)
-	) {
-		items(newsList) { item ->
-			DesignCard(
-					onClick = { onItemClick(item) },
-					modifier = (if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
-						with(sharedTransitionScope) {
-							Modifier.sharedBounds(
-									sharedContentState = rememberSharedContentState(
-											key = "https://jwxt.sysu.edu.cn/jwxt/#/notice/${
-												item.getString(
-														"id"
-												)
-											}"
-									),
-									animatedVisibilityScope = animatedVisibilityScope,
-							)
-						}
-					} else Modifier).fillMaxWidth()) {
-				Column(
-						modifier = Modifier
-							.padding(
-									dimensionResource(horizontal_padding),
-									dimensionResource(vertical_padding)
-							)
-							.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(
-						dimensionResource(vertical_padding)
-				)
-				) {
-					Text(
-							text = item.getString("title", ""),
-							style = MaterialTheme.typography.titleMedium
+	DesignFastScrollBarBox(
+		state = gridState,
+					trackPadding = PaddingValues(bottom = bottomOverlay),
+		modifier = Modifier.fillMaxSize(),
+	) { scrollBarModifier ->
+		LazyVerticalStaggeredGrid(
+				state = gridState,
+				columns = StaggeredGridCells.Adaptive(240.dp),
+				modifier = Modifier
+					.fillMaxSize()
+					.then(scrollBarModifier),
+				contentPadding = PaddingValues(
+					start = pad,
+					top = pad,
+					end = pad,
+					bottom = pad + bottomOverlay,
+				),
+				horizontalArrangement = Arrangement.spacedBy(dimensionResource(horizontal_padding)),
+				verticalItemSpacing = dimensionResource(vertical_padding)
+		) {
+			items(newsList) { item ->
+				DesignCard(
+						onClick = { onItemClick(item) },
+						modifier = (if (LocalSharedTransitionEnabled.current && sharedTransitionScope != null && animatedVisibilityScope != null) {
+							with(sharedTransitionScope) {
+								Modifier.sharedBounds(
+										sharedContentState = rememberSharedContentState(
+												key = "https://jwxt.sysu.edu.cn/jwxt/#/notice/${
+													item.getString(
+															"id"
+													)
+												}"
+										),
+										animatedVisibilityScope = animatedVisibilityScope,
+								)
+							}
+						} else Modifier).fillMaxWidth()) {
+					Column(
+							modifier = Modifier
+								.padding(
+										dimensionResource(horizontal_padding),
+										dimensionResource(vertical_padding)
+								)
+								.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(
+							dimensionResource(vertical_padding)
 					)
-					Text(
-							text = item.getString("deliveryDate", ""),
-							style = MaterialTheme.typography.bodySmall,
-					)
+					) {
+						Text(
+								text = item.getString("title", ""),
+								style = MaterialTheme.typography.titleMedium
+						)
+						Text(
+								text = item.getString("deliveryDate", ""),
+								style = MaterialTheme.typography.bodySmall,
+						)
+					}
 				}
 			}
 		}

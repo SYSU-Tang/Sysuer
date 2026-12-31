@@ -12,6 +12,7 @@ import com.miyuyan.sysuer.BaseActivity
 import com.miyuyan.sysuer.browser.BrowserRoute
 import com.miyuyan.sysuer.browser.JsDetailRoute
 import com.miyuyan.sysuer.browser.JsListRoute
+import com.miyuyan.sysuer.nav.About
 import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.nav.DetailPanePlaceholder
 import com.miyuyan.sysuer.nav.Developer
@@ -19,6 +20,7 @@ import com.miyuyan.sysuer.nav.JsDetail
 import com.miyuyan.sysuer.nav.JsList
 import com.miyuyan.sysuer.nav.Setting
 import com.miyuyan.sysuer.nav.SysuerNavDisplay
+import com.miyuyan.sysuer.nav.Update
 import com.miyuyan.sysuer.theme.SysuerTheme
 
 class SettingActivity : BaseActivity() {
@@ -74,6 +76,20 @@ class SettingActivity : BaseActivity() {
 							BrowserRoute(
 									backStack,
 									it,
+									sharedTransitionScope = this@SharedTransitionLayout,
+									animatedVisibilityScope = LocalNavAnimatedContentScope.current
+							)
+						}
+						entry<About>{
+							AboutRoute(
+									backStack,
+									sharedTransitionScope = this@SharedTransitionLayout,
+									animatedVisibilityScope = LocalNavAnimatedContentScope.current
+							)
+						}
+						entry<Update>{
+							UpdateRoute(
+									backStack,
 									sharedTransitionScope = this@SharedTransitionLayout,
 									animatedVisibilityScope = LocalNavAnimatedContentScope.current
 							)

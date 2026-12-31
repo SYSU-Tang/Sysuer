@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignElevatedCard
@@ -45,7 +46,9 @@ import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignPullToRefresh
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import kotlinx.serialization.json.JsonObject
 import com.miyuyan.sysuer.api.getString
 
@@ -74,6 +77,7 @@ fun HomeworkRoute(
 		viewModel.fetch()
 	}
 
+	val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 	ActivityPager(
 			title = stringResource(R.string.homework),
 			snackbar = snackbarHostState,
@@ -89,8 +93,14 @@ fun HomeworkRoute(
 	) { page ->
 		when (page) {
 			0 -> StatePage(state = uiState, onRetry = { viewModel.fetch() }) {
-				HomeworkList(items = viewModel.items) { url ->
-					backStack.add(Browser(url))
+				DesignPullToRefresh(
+					isRefreshing = isRefreshing,
+					onRefresh = { viewModel.refresh() },
+					modifier = Modifier.fillMaxSize(),
+				) {
+					HomeworkList(items = viewModel.items) { url ->
+						backStack.add(Browser(url))
+					}
 				}
 			}
 
@@ -104,27 +114,37 @@ private fun HomeworkList(
 	items: List<HomeworkItem>,
 	onOpen: (String) -> Unit,
 ) {
+	val listState = rememberLazyListState()
 	val pad = dimensionResource(R.dimen.content_padding)
 	val bottomOverlay = LocalBottomOverlayPadding.current
-	LazyColumn(
-			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(
-				start = pad,
-				top = pad,
-				end = pad,
-				bottom = pad + bottomOverlay,
-			),
-			verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
-	) {
-		items(items) { item ->
-			Column {
-				Text(
-						text = item.course,
-						style = MaterialTheme.typography.titleMedium,
-						color = MaterialTheme.colorScheme.primary,
-						modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.horizontal_padding)),
-				)
-				HomeworkCard(event = item.event, onOpen = onOpen)
+	DesignFastScrollBarBox(
+		state = listState,
+					trackPadding = PaddingValues(bottom = bottomOverlay),
+		modifier = Modifier.fillMaxSize(),
+	) { scrollBarModifier ->
+		LazyColumn(
+				state = listState,
+				modifier = Modifier
+					.fillMaxSize()
+					.then(scrollBarModifier),
+				contentPadding = PaddingValues(
+					start = pad,
+					top = pad,
+					end = pad,
+					bottom = pad + bottomOverlay,
+				),
+				verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
+		) {
+			items(items) { item ->
+				Column {
+					Text(
+							text = item.course,
+							style = MaterialTheme.typography.titleMedium,
+							color = MaterialTheme.colorScheme.primary,
+							modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.horizontal_padding)),
+					)
+					HomeworkCard(event = item.event, onOpen = onOpen)
+				}
 			}
 		}
 	}

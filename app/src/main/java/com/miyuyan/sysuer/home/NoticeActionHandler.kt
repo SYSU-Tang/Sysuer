@@ -166,7 +166,7 @@ fun executeNoticeAction(
 						coroutineScope.launch {
 							val result = snackbarHostState.showSnackbar(
 								message = context.getString(R.string.notice_download_complete, safeName),
-								actionLabel = context.getString(R.string.notice_open_file),
+								actionLabel = context.getString(R.string.open),
 								duration = SnackbarDuration.Long,
 							)
 							if (result == SnackbarResult.ActionPerformed) {

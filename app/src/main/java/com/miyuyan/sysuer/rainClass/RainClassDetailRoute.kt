@@ -93,9 +93,10 @@ fun RainClassDetailRoute(
 		viewModel.getCourseInfo(navKey.classId)
 	}
 
-	val courseName = courseInfo?.getString("course_name") ?: remember(navKey.classId, courseList) {
+	val courseDetailFallback = stringResource(R.string.rain_class_course_detail)
+	val courseName = courseInfo?.getString("course_name") ?: remember(navKey.classId, courseList, courseDetailFallback) {
 		courseList.find { it.getString("classroom_id") == navKey.classId }?.getJsonObject("course")
-			?.getString("name") ?: "课程详情"
+			?.getString("name") ?: courseDetailFallback
 	}
 
 	// 学习日志子 Tab / Pager 状态
@@ -110,14 +111,14 @@ fun RainClassDetailRoute(
 	var announcementSearchQuery by remember { mutableStateOf("") }
 
 	val tabs = listOf(
-			MenuItem(title = "课程信息"),
-			MenuItem(title = "学习日志"),
-			MenuItem(title = "学习内容"),
-			MenuItem(title = "未完成"),
-			MenuItem(title = "讨论区"),
-			MenuItem(title = "公告"),
-			MenuItem(title = "分组"),
-			MenuItem(title = "错题集"),
+			MenuItem(title = stringResource(R.string.rain_class_tab_course_info)),
+			MenuItem(title = stringResource(R.string.rain_class_tab_study_log)),
+			MenuItem(title = stringResource(R.string.rain_class_tab_study_content)),
+			MenuItem(title = stringResource(R.string.unfinished)),
+			MenuItem(title = stringResource(R.string.discussion)),
+			MenuItem(title = stringResource(R.string.announcement)),
+			MenuItem(title = stringResource(R.string.group)),
+			MenuItem(title = stringResource(R.string.wrong_questions)),
 	)
 
 	ActivityPager(
@@ -141,7 +142,7 @@ fun RainClassDetailRoute(
 					5 -> DesignSearchBar(
 							query = announcementSearchQuery,
 							onQueryChange = { announcementSearchQuery = it },
-							placeholder = "搜索公告",
+							placeholder = stringResource(R.string.rain_class_search_announcements),
 							modifier = Modifier.padding(bottom = 8.dp),
 					)
 				}
@@ -279,7 +280,7 @@ private fun DiscussionSubTabsWithSearch(
 		DesignSearchBar(
 			query = query,
 			onQueryChange = onQueryChange,
-			placeholder = "搜索讨论内容",
+			placeholder = stringResource(R.string.rain_class_search_discussions),
 			modifier = Modifier.padding(bottom = 8.dp),
 		)
 	}
@@ -674,89 +675,124 @@ private fun CourseInfoPage() {
 	val courseInfo by viewModel.courseInfo.collectAsStateWithLifecycle()
 	val courseInfoUiState by viewModel.courseInfoUiState.collectAsStateWithLifecycle()
 	val noneString = stringResource(R.string.none)
-	val sections = remember(courseInfo) {
+	val courseNameLabel = stringResource(R.string.course_name)
+	val courseShortNameLabel = stringResource(R.string.course_short_name)
+	val classroomNameLabel = stringResource(R.string.classroom_name_label)
+	val classroomShortNameLabel = stringResource(R.string.classroom_short_name)
+	val courseIdLabel = stringResource(R.string.course_id)
+	val classroomIdLabel = stringResource(R.string.classroom_id_label)
+	val basicInfoTitle = stringResource(R.string.basic_info)
+	val teacherLabel = stringResource(R.string.teacher_label)
+	val studentsCountLabel = stringResource(R.string.students_count_label)
+	val teacherEnrollmentTitle = stringResource(R.string.rain_class_section_teacher_enrollment)
+	val courseStartLabel = stringResource(R.string.course_start_time)
+	val courseEndLabel = stringResource(R.string.course_end_time)
+	val scheduleTitle = stringResource(R.string.rain_class_section_schedule)
+	val userRoleLabel = stringResource(R.string.user_role_label)
+	val roleAdmin = stringResource(R.string.admin)
+	val roleTeacher = stringResource(R.string.teacher)
+	val roleAssistant = stringResource(R.string.assistant)
+	val roleStudent = stringResource(R.string.role_student)
+	val platformLabel = stringResource(R.string.platform_label)
+	val platformOther = stringResource(R.string.other)
+	val platformXuetangx = stringResource(R.string.xuetangx)
+	val platformRainClass = stringResource(R.string.rain_class)
+	val schoolDomainLabel = stringResource(R.string.school_domain)
+	val platformInfoTitle = stringResource(R.string.rain_class_section_platform)
+	val groupFeatureLabel = stringResource(R.string.group_feature)
+	val discussionFeatureLabel = stringResource(R.string.discussion_feature)
+	val classmatesFeatureLabel = stringResource(R.string.classmates_feature)
+	val questionsFeatureLabel = stringResource(R.string.questions_feature)
+	val featuresTitle = stringResource(R.string.rain_class_section_features)
+	val classEndedLabel = stringResource(R.string.class_ended_label)
+	val extraInfoTitle = stringResource(R.string.rain_class_section_extra)
+	val statusOn = stringResource(R.string.rain_class_status_on)
+	val statusOff = stringResource(R.string.rain_class_status_off)
+	val boolYes = stringResource(R.string.yes)
+	val boolNo = stringResource(R.string.no)
+	val sections = remember(courseInfo, noneString) {
 		mutableStateListOf<SectionData>().apply {
 			courseInfo?.let { info ->
 				val basicRows = mutableStateListOf<RowData>()
-				basicRows += RowData("课程名称", info.getString("course_name", noneString))
+				basicRows += RowData(courseNameLabel, info.getString("course_name", noneString))
 				info.getString("course_short_name")?.takeIf { it.isNotEmpty() }?.let {
-					basicRows += RowData("课程简称", it)
+					basicRows += RowData(courseShortNameLabel, it)
 				}
-				basicRows += RowData("课堂名称", info.getString("name", noneString))
+				basicRows += RowData(classroomNameLabel, info.getString("name", noneString))
 				info.getString("short_name")?.takeIf { it.isNotEmpty() }?.let {
-					basicRows += RowData("课堂简称", it)
+					basicRows += RowData(classroomShortNameLabel, it)
 				}
-				basicRows += RowData("课程ID", info.getString("course_id", noneString))
-				basicRows += RowData("课堂ID", info.getString("id", noneString))
-				add(SectionData(title = "基本信息", rows = basicRows))
+				basicRows += RowData(courseIdLabel, info.getString("course_id", noneString))
+				basicRows += RowData(classroomIdLabel, info.getString("id", noneString))
+				add(SectionData(title = basicInfoTitle, rows = basicRows))
 
 				val teacherRows = mutableStateListOf(
-						RowData("授课教师", info.getString("teacher_name", noneString)),
-						RowData("选课人数", info.getString("students_count", noneString))
+						RowData(teacherLabel, info.getString("teacher_name", noneString)),
+						RowData(studentsCountLabel, info.getString("students_count", noneString))
 				)
-				add(SectionData(title = "教师与选课", rows = teacherRows))
+				add(SectionData(title = teacherEnrollmentTitle, rows = teacherRows))
 
 				val timeRows = mutableStateListOf(
 						RowData(
-								"开课时间",
+								courseStartLabel,
 								RainClassViewModel.formatTimestampMillie(info.getLong("class_start"))
 						), RowData(
-						"结课时间",
+						courseEndLabel,
 						RainClassViewModel.formatTimestampMillie(info.getLong("class_end"))
 				)
 				)
-				add(SectionData(title = "时间安排", rows = timeRows))
+				add(SectionData(title = scheduleTitle, rows = timeRows))
 
 				val platformRows = mutableStateListOf(
 						RowData(
-								"用户角色", when (info.getIntValue("user_role")) {
-							1 -> "管理员"
-							2 -> "教师"
-							3 -> "助教"
-							5 -> "学生"
+								userRoleLabel, when (info.getIntValue("user_role")) {
+							1 -> roleAdmin
+							2 -> roleTeacher
+							3 -> roleAssistant
+							5 -> roleStudent
 							else -> info.getIntValue("user_role").toString()
 						}
 						), RowData(
-						"所属平台", when (info.getIntValue("platform")) {
-					1 -> "其他"
-					2 -> "学堂在线"
-					3 -> "雨课堂"
+						platformLabel, when (info.getIntValue("platform")) {
+					1 -> platformOther
+					2 -> platformXuetangx
+					3 -> platformRainClass
 					else -> info.getString("platform", noneString)
 				}
 				)
 				)
 				info.getString("university_domain")?.takeIf { it.isNotEmpty() }?.let {
-					platformRows += RowData("学校域名", it)
+					platformRows += RowData(schoolDomainLabel, it)
 				}
-				add(SectionData(title = "平台信息", rows = platformRows))
+				add(SectionData(title = platformInfoTitle, rows = platformRows))
 
 				info.getJsonObject("settings")?.let { settings ->
 					val settingsRows = mutableStateListOf(
 							RowData(
-									"分组功能",
-									if (settings.getBooleanValue("group")) "开启" else "关闭"
+									groupFeatureLabel,
+									if (settings.getBooleanValue("group")) statusOn else statusOff
 							), RowData(
-							"讨论功能",
-							if (settings.getBooleanValue("discussion")) "开启" else "关闭"
+							discussionFeatureLabel,
+							if (settings.getBooleanValue("discussion")) statusOn else statusOff
 					), RowData(
-							"同学功能",
-							if (settings.getBooleanValue("classmates")) "开启" else "关闭"
+							classmatesFeatureLabel,
+							if (settings.getBooleanValue("classmates")) statusOn else statusOff
 					), RowData(
-							"提问功能",
-							if (settings.getBooleanValue("questions")) "开启" else "关闭"
+							questionsFeatureLabel,
+							if (settings.getBooleanValue("questions")) statusOn else statusOff
 					)
 					)
-					add(SectionData(title = "功能设置", rows = settingsRows))
+					add(SectionData(title = featuresTitle, rows = settingsRows))
 				}
 
 				info.getJsonObject("extra_info")?.let { extraInfo ->
 					val extraRows = mutableStateListOf(
 							RowData(
-									"已结课",
-									if (extraInfo.getBooleanValue("has_classend")) "是" else "否"
+									classEndedLabel,
+									if (extraInfo.getBooleanValue("has_classend")) boolYes else boolNo
 							)
 					)
-					add(SectionData(title = "附加信息", rows = extraRows))
+					add(SectionData(title = extraInfoTitle, rows = extraRows))
 				}
 			}
 		}

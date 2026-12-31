@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.model.PjxtModel
 import com.miyuyan.sysuer.view.UiState
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -68,6 +69,15 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 	private val _questionnaireState = model.getUiState(Code.QUESTIONNAIRE)
 	val questionnaireState: StateFlow<UiState> = _questionnaireState.asStateFlow()
 
+	private val _isRefreshingTasks = MutableStateFlow(false)
+	val isRefreshingTasks: StateFlow<Boolean> = _isRefreshingTasks.asStateFlow()
+
+	private val _isRefreshingCourses = MutableStateFlow(false)
+	val isRefreshingCourses: StateFlow<Boolean> = _isRefreshingCourses.asStateFlow()
+
+	private var coursesNeedRefresh = false
+	private var tasksNeedRefresh = false
+
 	// ============================================================================================
 	// 分页
 	// ============================================================================================
@@ -107,11 +117,14 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 		viewModelScope.launch {
 			model.message.collect { [code, response] ->
 				if (response.getIntValue("code", -1) != 200) {
+					if (code == Code.TASKS) _isRefreshingTasks.value = false
+					if (code == Code.COURSES) _isRefreshingCourses.value = false
 					model.getUiState(code).value = UiState.Error
 					return@collect
 				}
 				when (code) {
 					Code.TASKS -> {
+						_isRefreshingTasks.value = false
 						val result = response.getJsonObject("result") ?: return@collect
 						if (taskPage == 1) {
 							taskTotal = result.getIntValue("total", -1)
@@ -126,6 +139,7 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 					}
 
 					Code.COURSES -> {
+						_isRefreshingCourses.value = false
 						val result = response.getJsonObject("result") ?: return@collect
 						if (coursePage == 1) {
 							courseTotal = result.getIntValue("total", -1)
@@ -142,13 +156,17 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 					Code.QUESTIONNAIRE ->
 						parseQuestionnaire(response.getJsonObject("result"))
 
-					Code.SAVE -> model.contextUtil.toast(
-							R.string.save_successful
-					)
+					Code.SAVE -> {
+						coursesNeedRefresh = true
+						tasksNeedRefresh = true
+						model.contextUtil.toast(R.string.save_success)
+					}
 
-					Code.SUBMIT -> model.contextUtil.toast(
-							R.string.submit_successful
-					)
+					Code.SUBMIT -> {
+						coursesNeedRefresh = true
+						tasksNeedRefresh = true
+						model.contextUtil.toast(R.string.submit_successful)
+					}
 				}
 			}
 		}
@@ -157,6 +175,22 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 	// ============================================================================================
 	// 取数
 	// ============================================================================================
+
+	/** 下拉刷新任务列表 */
+	fun refreshTasks() {
+		if (_isRefreshingTasks.value) return
+		taskPage = 1
+		taskTotal = -1
+		_isRefreshingTasks.value = true
+		fetchTasks(1)
+	}
+
+	/** 返回任务列表时若有保存/提交操作则刷新 */
+	fun refreshTasksIfDirty() {
+		if (!tasksNeedRefresh) return
+		tasksNeedRefresh = false
+		refreshTasks()
+	}
 
 	/** 加载第一页任务；进入评教首页时调用 */
 	fun loadTasks() {
@@ -184,6 +218,22 @@ class EvaluationViewModel(application: Application) : AndroidViewModel(applicati
 				"personnelEvaluation/listObtainPersonnelEvaluationTasks?pageNum=$page&pageSize=$TASK_PAGE_SIZE",
 				Code.TASKS
 		)
+	}
+
+	/** 下拉刷新当前任务的课程列表 */
+	fun refreshCourses() {
+		if (_isRefreshingCourses.value || rwid.isEmpty() || firstwjid == null || pjrdm == null) return
+		coursePage = 1
+		courseTotal = -1
+		_isRefreshingCourses.value = true
+		fetchCourses(1)
+	}
+
+	/** 返回课程列表时若有保存/提交操作则刷新 */
+	fun refreshCoursesIfDirty() {
+		if (!coursesNeedRefresh) return
+		coursesNeedRefresh = false
+		refreshCourses()
 	}
 
 	/** 选定任务，加载其课程列表（第一页） */

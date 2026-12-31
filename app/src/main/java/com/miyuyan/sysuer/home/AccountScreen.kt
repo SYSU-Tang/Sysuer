@@ -114,44 +114,54 @@ fun AccountScreen(
 			}
 			item {
 				EditPreference(
-						title = "昵称",
+						title = stringResource(R.string.nickname),
 						onChange = { _, _, _ -> },
 				)
 			}
 			item {
 				SliderPreference(
-						title = "周数上限",
+						title = stringResource(R.string.week_limit),
 						valueRange = 1f..25f,
 						steps = 23,
 						initialValue = 17f,
-						valueText = { "第 ${it.roundToInt()} 周" },
+						valueText = { stringResource(R.string.week_number_format, it.roundToInt()) },
 						onValueChangeFinished = {},
 				)
 			}
 			item {
 				ChoicePreference(
-						title = "主题模式",
-						entries = listOf("亮色", "暗色", "跟随系统"),
+						title = stringResource(R.string.theme_mode),
+						entries = listOf(
+								stringResource(R.string.theme_light),
+								stringResource(R.string.theme_dark),
+								stringResource(R.string.follow_system),
+						),
 						entryValues = listOf("light", "dark", "auto"),
 						icon = { Icon(painterResource(R.drawable.info), null) },
 				)
 			}
 			item {
 				FilteredEditMenuPreference(
-						title = "开课单位",
-						entries = listOf("全部", "大一", "大二", "大三", "大四"),   // 选项文案
-						entryValues = listOf("all", "1", "2", "3", "4"), // 业务值（如院系编号）
-						name = "全部",                          // 当前值：entryValue 或自定义文本
+						title = stringResource(R.string.department),
+						entries = listOf(
+								stringResource(R.string.all),
+								"1",
+								"2",
+								"3",
+								"4",
+						),
+						entryValues = listOf("all", "1", "2", "3", "4"),
+						name = stringResource(R.string.all),
 						onChange = { _, _, _ -> },
-						requireSelection = false,                      // false 时允许自由输入
-						placeholder = "点击输入筛选",
+						requireSelection = false,
+						placeholder = stringResource(R.string.tap_to_filter),
 						icon = { Icon(painterResource(R.drawable.home), null) },
 				)
 			}
 			item {
 				WheelPreference(
-						title = "入学年级",
-						entries = listOf("2023级", "2024级", "2025级", "2026级"),
+						title = stringResource(R.string.enrollment_grade),
+						entries = listOf("2023", "2024", "2025", "2026"),
 						entryValues = listOf("2023", "2024", "2025", "2026"),
 						selectedIndex = 0,          // Int?，越界/null 落到首个有效项
 						onChange = { index, name, value -> },

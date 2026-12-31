@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,6 +30,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +54,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -77,7 +82,9 @@ import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.DesignPullToRefresh
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
 
 /**
@@ -92,8 +99,19 @@ fun EnergyRoute(
 ) {
 	val viewModel: EnergyViewModel = viewModel()
 	val activity = LocalActivity.current
+	val lifecycleOwner = LocalLifecycleOwner.current
 	val snackbarHostState = remember { SnackbarHostState() }
 	val pagerState = rememberPagerState(pageCount = { 4 })
+
+	DisposableEffect(lifecycleOwner) {
+		val observer = LifecycleEventObserver { _, event ->
+			if (event == Lifecycle.Event.ON_RESUME) {
+				viewModel.refreshAfterRecharge()
+			}
+		}
+		lifecycleOwner.lifecycle.addObserver(observer)
+		onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+	}
 
 	LaunchedEffect(Unit) {
 		viewModel.snackbarMessage.collect {
@@ -141,9 +159,15 @@ private fun DashboardPage(viewModel: EnergyViewModel) {
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 	val electricityStats by viewModel.electricityStats.collectAsStateWithLifecycle()
 	val waterStats by viewModel.waterStats.collectAsStateWithLifecycle()
+	val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
 	StatePage(state = uiState, onRetry = { viewModel.retry() }) {
-		Column(
+		DesignPullToRefresh(
+			isRefreshing = isRefreshing,
+			onRefresh = { viewModel.refresh(0) },
+			modifier = Modifier.fillMaxSize(),
+		) {
+			Column(
 				modifier = Modifier
 					.fillMaxSize()
 					.verticalScroll(rememberScrollState()),
@@ -245,6 +269,7 @@ private fun DashboardPage(viewModel: EnergyViewModel) {
 					}
 				}
 			}
+			}
 		}
 	}
 }
@@ -295,63 +320,78 @@ private fun WaterFeePage(
 	val roomName by viewModel.waterRoomName.collectAsStateWithLifecycle()
 	val monthText by viewModel.waterMonthText.collectAsStateWithLifecycle()
 	val detail by viewModel.waterDetail.collectAsStateWithLifecycle()
+	val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+	val waterListState = rememberLazyListState()
 
 	StatePage(state = uiState, onRetry = { viewModel.retry() }) {
-		FeeCalendar(
-				schemes = schemes,
-				onMonthChange = { year, month ->
-					viewModel.dispatch(EnergyEvent.WaterMonthChange(year, month))
-				},
+		DesignPullToRefresh(
+			isRefreshing = isRefreshing,
+			onRefresh = { viewModel.refresh(1) },
+			modifier = Modifier.fillMaxSize(),
 		) {
-			LazyColumn(
-					modifier = Modifier
-						.background(MaterialTheme.colorScheme.surfaceBright)
-						.padding(
-								horizontal = dimensionResource(R.dimen.horizontal_margin),
-								vertical = dimensionResource(R.dimen.vertical_margin)
-						)
+			FeeCalendar(
+					schemes = schemes,
+					onMonthChange = { year, month ->
+						viewModel.dispatch(EnergyEvent.WaterMonthChange(year, month))
+					},
 			) {
-				item {
-					PreferenceCategory(title = monthText) {
-						item {
-							RoomMenuPreference(
-									title = stringResource(R.string.dorm),
-									rooms = viewModel.rooms,
-									selectedName = roomName,
-							) { code ->
-								viewModel.dispatch(EnergyEvent.SelectWaterRoom(code))
+				DesignFastScrollBarBox(
+					state = waterListState,
+					modifier = Modifier,
+				) { scrollBarModifier ->
+					LazyColumn(
+							state = waterListState,
+							modifier = Modifier
+								.background(MaterialTheme.colorScheme.surfaceBright)
+								.then(scrollBarModifier)
+								.padding(
+									horizontal = dimensionResource(R.dimen.horizontal_margin),
+									vertical = dimensionResource(R.dimen.vertical_margin)
+							)
+				) {
+					item {
+						PreferenceCategory(title = monthText) {
+							item {
+								RoomMenuPreference(
+										title = stringResource(R.string.dorm),
+										rooms = viewModel.rooms,
+										selectedName = roomName,
+								) { code ->
+									viewModel.dispatch(EnergyEvent.SelectWaterRoom(code))
+								}
+							}
+						}
+					}
+					items(viewModel.waterBills) { bill ->
+						PreferenceCategory(title = bill.duration) {
+							bill.rows.forEach { row ->
+								item {
+									ItemPreference(
+											title = row.key, icon = row.icon, summary = row.value
+									)
+								}
+							}
+							item {
+								ItemPreference(
+										title = stringResource(R.string.view_detail),
+										icon = R.drawable.view,
+								) {
+									viewModel.dispatch(EnergyEvent.WaterBillDetail(bill.id))
+								}
+								if (bill.canPay) {
+									DesignFilledTonalButton(
+											onClick = {
+												viewModel.dispatch(EnergyEvent.PayWaterBill(bill))
+											},
+											shapes = ButtonDefaults.shapes(),
+											modifier = Modifier
+												.fillMaxWidth(),
+									) { Text(stringResource(R.string.pay_fee)) }
+								}
 							}
 						}
 					}
 				}
-				items(viewModel.waterBills) { bill ->
-					PreferenceCategory(title = bill.duration) {
-						bill.rows.forEach { row ->
-							item {
-								ItemPreference(
-										title = row.key, icon = row.icon, summary = row.value
-								)
-							}
-						}
-						item {
-							ItemPreference(
-									title = stringResource(R.string.view_detail),
-									icon = R.drawable.view,
-							) {
-								viewModel.dispatch(EnergyEvent.WaterBillDetail(bill.id))
-							}
-							if (bill.canPay) {
-								DesignFilledTonalButton(
-										onClick = {
-											viewModel.dispatch(EnergyEvent.PayWaterBill(bill))
-										},
-										shapes = ButtonDefaults.shapes(),
-										modifier = Modifier
-											.fillMaxWidth(),
-								) { Text(stringResource(R.string.pay_fee)) }
-							}
-						}
-					}
 				}
 			}
 		}
@@ -375,69 +415,84 @@ private fun ElectricityFeePage(
 	val roomName by viewModel.electricityRoomName.collectAsStateWithLifecycle()
 	val monthText by viewModel.electricityMonthText.collectAsStateWithLifecycle()
 	val detail by viewModel.electricityDetail.collectAsStateWithLifecycle()
+	val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+	val electricityListState = rememberLazyListState()
 
 	StatePage(state = uiState, onRetry = { viewModel.retry() }) {
-		FeeCalendar(
-				schemes = schemes,
-				onMonthChange = { year, month ->
-					viewModel.dispatch(EnergyEvent.ElectricityMonthChange(year, month))
-				},
+		DesignPullToRefresh(
+			isRefreshing = isRefreshing,
+			onRefresh = { viewModel.refresh(2) },
+			modifier = Modifier.fillMaxSize(),
 		) {
-			LazyColumn(
-					modifier = Modifier
-						.background(MaterialTheme.colorScheme.surfaceBright)
-						.padding(
-								horizontal = dimensionResource(R.dimen.horizontal_padding),
-								vertical = dimensionResource(R.dimen.vertical_padding)
-						),
+			FeeCalendar(
+					schemes = schemes,
+					onMonthChange = { year, month ->
+						viewModel.dispatch(EnergyEvent.ElectricityMonthChange(year, month))
+					},
 			) {
-				item {
-					PreferenceCategory(title = monthText) {
-						item {
-							RoomMenuPreference(
-									title = stringResource(R.string.dorm),
-									rooms = viewModel.rooms,
-									selectedName = roomName,
-							) { code ->
-								viewModel.dispatch(EnergyEvent.SelectElectricityRoom(code))
+				DesignFastScrollBarBox(
+					state = electricityListState,
+					modifier = Modifier,
+				) { scrollBarModifier ->
+					LazyColumn(
+							state = electricityListState,
+							modifier = Modifier
+								.background(MaterialTheme.colorScheme.surfaceBright)
+								.then(scrollBarModifier)
+								.padding(
+									horizontal = dimensionResource(R.dimen.horizontal_padding),
+									vertical = dimensionResource(R.dimen.vertical_padding)
+							),
+				) {
+					item {
+						PreferenceCategory(title = monthText) {
+							item {
+								RoomMenuPreference(
+										title = stringResource(R.string.dorm),
+										rooms = viewModel.rooms,
+										selectedName = roomName,
+								) { code ->
+									viewModel.dispatch(EnergyEvent.SelectElectricityRoom(code))
+								}
 							}
+						}
+					}
+					items(viewModel.electricityBills) { bill ->
+						PreferenceCategory(title = bill.title) {
+							bill.rows.forEach { row ->
+								item {
+									ItemPreference(
+											title = row.key, icon = row.icon, summary = row.value
+									)
+								}
+							}
+							item {
+								ItemPreference(
+										title = stringResource(R.string.view_detail),
+										icon = R.drawable.view,
+								) {
+									viewModel.dispatch(
+											EnergyEvent.ElectricityBillDetail(bill.id)
+									)
+								}
+								if (bill.canPay) {
+									DesignFilledTonalButton(
+											onClick = {
+												viewModel.dispatch(EnergyEvent.PayElectricityBill(bill))
+											},
+											shapes = ButtonDefaults.shapes(),
+											modifier = Modifier
+												.fillMaxWidth()
+												.padding(
+														vertical = dimensionResource(R.dimen.vertical_padding)
+												),
+									) { Text(stringResource(R.string.pay_fee)) }
+								}
+							}
+
 						}
 					}
 				}
-				items(viewModel.electricityBills) { bill ->
-					PreferenceCategory(title = bill.title) {
-						bill.rows.forEach { row ->
-							item {
-								ItemPreference(
-										title = row.key, icon = row.icon, summary = row.value
-								)
-							}
-						}
-						item {
-							ItemPreference(
-									title = stringResource(R.string.view_detail),
-									icon = R.drawable.view,
-							) {
-								viewModel.dispatch(
-										EnergyEvent.ElectricityBillDetail(bill.id)
-								)
-							}
-							if (bill.canPay) {
-								DesignFilledTonalButton(
-										onClick = {
-											viewModel.dispatch(EnergyEvent.PayElectricityBill(bill))
-										},
-										shapes = ButtonDefaults.shapes(),
-										modifier = Modifier
-											.fillMaxWidth()
-											.padding(
-													vertical = dimensionResource(R.dimen.vertical_padding)
-											),
-								) { Text(stringResource(R.string.pay_fee)) }
-							}
-						}
-
-					}
 				}
 			}
 		}
@@ -466,6 +521,7 @@ private fun AccountPage(viewModel: EnergyViewModel) {
 	val recharge = stringResource(R.string.recharge)
 	LaunchedEffect(Unit) {
 		viewModel.wechatLink.collect { location ->
+			viewModel.markPendingRechargeRefresh()
 			clipboard.setClipEntry(ClipData.newPlainText("recharge", location).toClipEntry())
 			context.startActivity(
 					Intent.createChooser(

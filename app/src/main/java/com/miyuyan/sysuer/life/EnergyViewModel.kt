@@ -12,7 +12,9 @@ import com.miyuyan.sysuer.view.UiState
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Callback
@@ -134,6 +136,13 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	private val _snackbarMessage = MutableSharedFlow<String>(extraBufferCapacity = 16)
 	val snackbarMessage: SharedFlow<String> = _snackbarMessage.asSharedFlow()
 
+	private val _isRefreshing = MutableStateFlow(false)
+	val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+	private var currentUsername: String? = null
+	@Volatile
+	private var pendingRechargeRefresh = false
+
 	private val _events = MutableSharedFlow<EnergyEvent>(extraBufferCapacity = 16)
 
 	/** UI 层通过 [dispatch] 发送交互事件 */
@@ -212,8 +221,12 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 				val data = response.get("data")
 				when (code) {
 					USER_INFO -> {
-						val userObj = data as? JsonObject ?: return@collect
+						val userObj = data as? JsonObject ?: run {
+							_isRefreshing.value = false
+							return@collect
+						}
 						val username = userObj.getString("username")
+						currentUsername = username
 						userRows.value = buildInfoRows(
 								context, userObj, listOf(
 								Triple(R.string.name, R.drawable.account, "name"),
@@ -261,7 +274,12 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 									code, LocalDate.now().format(MONTH_FORMATTER)
 							)
 						}
-						uiState.value = if (rooms.isEmpty()) UiState.Empty else UiState.Content
+						if (rooms.isEmpty()) {
+							_isRefreshing.value = false
+							uiState.value = UiState.Empty
+						} else {
+							uiState.value = UiState.Content
+						}
 					}
 
 					WATER_USAGE_STATS -> (data as? JsonObject)?.let {
@@ -427,7 +445,11 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 
 					WATER_PAY -> {
 						_snackbarMessage.tryEmit(response.getString("msg") ?: "")
-						waterRoomCode.value?.let { getWaterBillList(it) }
+						waterRoomCode.value?.let {
+							getWaterBillList(it)
+							getBalance(it)
+						}
+						getWaterUsageStats()
 					}
 
 					ELE_DAY_CONSUME -> {
@@ -542,11 +564,18 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 
 					ELE_PAY -> {
 						_snackbarMessage.tryEmit(response.getString("msg") ?: "")
-						electricityRoomCode.value?.let { getElectricityBillList(it) }
+						electricityRoomCode.value?.let {
+							getElectricityBillList(it)
+							getBalance(it)
+						}
+						currentUsername?.let { getElectricitySituation(it) }
 					}
 
-					ACCOUNT_BALANCE -> (data as? JsonObject)?.let {
-						balance.value = it.getString("balance")
+					ACCOUNT_BALANCE -> {
+						_isRefreshing.value = false
+						(data as? JsonObject)?.let {
+							balance.value = it.getString("balance")
+						}
 					}
 
 					ACCOUNT_RECHARGE -> (data as? JsonObject)?.getJsonObject("data")?.let {
@@ -567,6 +596,58 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 		if (uiState.value == UiState.Loading) return
 		uiState.value = UiState.Loading
 		getUserInfo()
+	}
+
+	fun refresh(page: Int = 0) {
+		_isRefreshing.value = true
+		when (page) {
+			1 -> {
+				waterRoomCode.value?.let {
+					getWaterMonthUsage(it)
+					getWaterBillList(it)
+					getBalance(it)
+				} ?: getUserInfo()
+			}
+
+			2 -> {
+				val room = electricityRoomCode.value
+				if (!room.isNullOrEmpty()) {
+					val [year, month] = parseMonth(electricityMonthText.value)
+					val date = LocalDate.of(year, month, 1)
+					getElectricityDayConsume(
+						room,
+						date.withDayOfMonth(1).format(DAY_FORMATTER),
+						date.withDayOfMonth(date.lengthOfMonth()).format(DAY_FORMATTER),
+					)
+					getElectricityBillList(room)
+					getBalance(room)
+				} else {
+					getUserInfo()
+				}
+			}
+
+			else -> {
+				getWaterUsageStats()
+				currentUsername?.let { getElectricitySituation(it) }
+				waterRoomCode.value?.let {
+					getWaterBillList(it)
+					getBalance(it)
+					getRoomBalanceRecords(it, LocalDate.now().format(MONTH_FORMATTER))
+				}
+				electricityRoomCode.value?.let { getElectricityBillList(it) }
+				if (currentUsername == null && waterRoomCode.value == null) getUserInfo()
+			}
+		}
+	}
+
+	fun markPendingRechargeRefresh() {
+		pendingRechargeRefresh = true
+	}
+
+	fun refreshAfterRecharge() {
+		if (!pendingRechargeRefresh) return
+		pendingRechargeRefresh = false
+		refresh(0)
 	}
 
 	fun showRecharge() {

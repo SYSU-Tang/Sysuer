@@ -62,9 +62,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
-import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
-import kotlinx.coroutines.launch
 import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignPullToRefresh
+import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
+import kotlinx.coroutines.launch
 
 data class RowData(
 	val key: String?,
@@ -305,12 +307,30 @@ fun KeyValueRow(row: RowData, orientation: RowOrientation = RowOrientation.Horiz
 	}
 }
 
+/** 列表剩余不可见项不超过该数量时提前请求下一页。 */
+internal const val LOAD_MORE_REMAINING_ITEMS = 3
+
+/**
+ * 判断懒加载列表是否已滚到需要请求下一页的位置：
+ * 当最后一个可见项之后剩余的不可见项数量 `<= remainingThreshold`（默认 3）时返回 true。
+ */
+internal fun shouldLoadMore(
+	totalItemsCount: Int,
+	lastVisibleIndex: Int?,
+	remainingThreshold: Int = LOAD_MORE_REMAINING_ITEMS,
+): Boolean {
+	if (totalItemsCount <= 0 || lastVisibleIndex == null) return false
+	return (totalItemsCount - 1 - lastVisibleIndex) <= remainingThreshold
+}
+
 @Composable
 fun StaggerScreen(
 	modifier: Modifier = Modifier,
 	sections: SnapshotStateList<SectionData> = mutableStateListOf(),
 	isHideNull: Boolean = false,
 	isNestedEnabled: Boolean = true,
+	isRefreshing: Boolean = false,
+	onRefresh: (() -> Unit)? = null,
 	onScrollBottom: (() -> Unit)? = null,
 	onScrollTopChanged: ((Boolean) -> Unit)? = null,
 	sharedTransitionScope: SharedTransitionScope? = null,
@@ -323,9 +343,14 @@ fun StaggerScreen(
 	LaunchedEffect(isTop.value) {
 		onScrollTopChanged?.invoke(isTop.value)
 	}
-	val canScrollForward = remember { derivedStateOf { state.canScrollForward } }
-	LaunchedEffect(canScrollForward.value) {
-		if (!canScrollForward.value && sections.isNotEmpty()) {
+	val shouldTriggerLoadMore = remember {
+		derivedStateOf {
+			val info = state.layoutInfo
+			shouldLoadMore(info.totalItemsCount, info.visibleItemsInfo.lastOrNull()?.index)
+		}
+	}
+	LaunchedEffect(shouldTriggerLoadMore.value, sections.size) {
+		if (shouldTriggerLoadMore.value && sections.isNotEmpty()) {
 			onScrollBottom?.invoke()
 		}
 	}
@@ -366,29 +391,48 @@ fun StaggerScreen(
 			}
 		}
 		val columns = minOf(maxColumns, sections.size.coerceAtLeast(1))
-		LazyVerticalStaggeredGrid(
+		val gridContent: @Composable () -> Unit = {
+			DesignFastScrollBarBox(
 				state = state,
-				columns = StaggeredGridCells.Fixed(columns),
-				modifier = Modifier
-					.fillMaxSize()
-					.nestedScroll(nestedScrollConnection),
-				contentPadding = PaddingValues(
-					start = margin,
-					top = margin,
-					end = margin,
-					bottom = margin + bottomOverlay,
-				),
-				verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
-				horizontalArrangement = Arrangement.spacedBy(gap)
-		) {
-			itemsIndexed(sections) { _, section ->
-				SectionCard(
-						section,
-						isHideNull = isHideNull,
-						sharedTransitionScope = sharedTransitionScope,
-						animatedVisibilityScope = animatedVisibilityScope
-				)
+						trackPadding = PaddingValues(top = 4.dp, bottom = bottomOverlay + 4.dp),
+				modifier = Modifier.fillMaxSize(),
+			) { scrollBarModifier ->
+				LazyVerticalStaggeredGrid(
+					state = state,
+					columns = StaggeredGridCells.Fixed(columns),
+					modifier = Modifier
+						.fillMaxSize()
+						.then(scrollBarModifier)
+						.nestedScroll(nestedScrollConnection),
+					contentPadding = PaddingValues(
+						start = margin,
+						top = margin,
+						end = margin,
+						bottom = margin + bottomOverlay,
+					),
+					verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
+					horizontalArrangement = Arrangement.spacedBy(gap),
+				) {
+					itemsIndexed(sections) { _, section ->
+						SectionCard(
+							section,
+							isHideNull = isHideNull,
+							sharedTransitionScope = sharedTransitionScope,
+							animatedVisibilityScope = animatedVisibilityScope,
+						)
+					}
+				}
 			}
+		}
+		if (onRefresh != null) {
+			DesignPullToRefresh(
+				isRefreshing = isRefreshing,
+				onRefresh = onRefresh,
+				modifier = Modifier.fillMaxSize(),
+				content = gridContent,
+			)
+		} else {
+			gridContent()
 		}
 	}
 }

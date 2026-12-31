@@ -1,7 +1,11 @@
 package com.miyuyan.sysuer.theme.design
 
+import android.content.res.Configuration
 import android.os.Build
+import android.view.Gravity
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +17,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -30,20 +38,32 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.graphics.drawable.toDrawable
 import com.itos.coui.button.CouiButtonColors
+import com.itos.coui.button.CouiButtonDefaults
 import com.itos.coui.dialog.CouiDialogAction
 import com.itos.coui.dialog.CouiDialogActionStyle
 import com.itos.coui.dialog.CouiDialogDefaults
 import com.itos.coui.effect.couiButtonFeedback
 import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.text.CouiTextKind
 import com.itos.coui.theme.CouiTheme
 import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.LocalUiStyle
@@ -54,8 +74,10 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.window.WindowDialog
+import com.itos.coui.button.Button as CouiButton
 import com.itos.coui.dialog.Dialog as CouiDialog
 import com.itos.coui.progressbar.ProgressBar as CouiProgressBar
+import com.itos.coui.text.Text as CouiText
 import io.github.suqi8.coui.kmp.basic.Card as SuqiCard
 import io.github.suqi8.coui.kmp.basic.CardDefaults as SuqiCardDefaults
 import io.github.suqi8.coui.kmp.basic.LinearProgressIndicator as SuqiLinearProgressIndicator
@@ -480,6 +502,49 @@ internal fun <T> buildDialogActionRows(actions: List<T>, maxRows: Int = 4): List
 }
 
 /**
+ * 规避 `coui:17.0.2` 原生 `Dialog` 在横屏下硬编码 `landscapeMaxHeight = 306.dp`（平板与多按钮弹窗会被压到 274.dp，
+ * 导致 3~4 行竖排按钮占满高度、正文被挤没/遮住）的布局参数。
+ */
+internal data class CouiDialogLayoutPolicy(
+	val useAdaptiveDialog: Boolean,
+	val maxCardHeightDp: Int,
+	val maxActionRows: Int,
+	val centerPlacement: Boolean,
+)
+
+internal fun resolveCouiDialogLayout(
+	isLandscape: Boolean,
+	screenHeightDp: Int,
+	actionCount: Int,
+): CouiDialogLayoutPolicy {
+	if (!isLandscape) {
+		return CouiDialogLayoutPolicy(
+			useAdaptiveDialog = false,
+			maxCardHeightDp = 600,
+			maxActionRows = 4,
+			centerPlacement = false,
+		)
+	}
+	val isTallLandscape = screenHeightDp >= 560
+	if (isTallLandscape) {
+		val maxHeight = minOf(632, (screenHeightDp * 0.85f).toInt()).coerceAtLeast(306)
+		return CouiDialogLayoutPolicy(
+			useAdaptiveDialog = true,
+			maxCardHeightDp = maxHeight,
+			maxActionRows = 4,
+			centerPlacement = true,
+		)
+	}
+	val compactMaxHeight = minOf(306, (screenHeightDp * 0.85f).toInt()).coerceAtLeast(240)
+	return CouiDialogLayoutPolicy(
+		useAdaptiveDialog = actionCount >= 3,
+		maxCardHeightDp = compactMaxHeight,
+		maxActionRows = if (actionCount >= 3) 2 else 4,
+		centerPlacement = true,
+	)
+}
+
+/**
  * 三风格统一的弹窗原语（常规 1~3 按钮便捷重载），按 [LocalUiStyle] 自动分派至
  * Material 3 / Miuix / COUI 原生弹窗，并保证 COUI 弹窗内置规范内边距与主次按钮层级。
  */
@@ -628,31 +693,51 @@ fun DesignAlertDialog(
 						)
 					}
 				}
-				CouiDialog(
-					onDismissRequest = onDismissRequest,
-					title = title,
-					properties = DialogProperties(
-						dismissOnBackPress = properties.dismissOnBackPress,
-						dismissOnClickOutside = properties.dismissOnClickOutside,
-						usePlatformDefaultWidth = false,
-					),
-					actionRows = buildDialogActionRows(couiActions),
-				) {
-					Box(
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(
-								start = CouiDialogDefaults.contentPadding,
-								end = CouiDialogDefaults.contentPadding,
-								top = 8.dp,
-								bottom = 12.dp,
-							),
+				val configuration = LocalConfiguration.current
+				val layoutPolicy = resolveCouiDialogLayout(
+					isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
+					screenHeightDp = configuration.screenHeightDp,
+					actionCount = couiActions.size,
+				)
+				val actionRows = buildDialogActionRows(couiActions, maxRows = layoutPolicy.maxActionRows)
+				if (layoutPolicy.useAdaptiveDialog) {
+					CouiAdaptiveDialog(
+						onDismissRequest = onDismissRequest,
+						title = title,
+						actionRows = actionRows,
+						dark = dark,
+						maxCardHeightDp = layoutPolicy.maxCardHeightDp,
+						centerPlacement = layoutPolicy.centerPlacement,
+						properties = properties,
+						content = content,
+					)
+				} else {
+					CouiDialog(
+						onDismissRequest = onDismissRequest,
+						title = title,
+						properties = DialogProperties(
+							dismissOnBackPress = properties.dismissOnBackPress,
+							dismissOnClickOutside = properties.dismissOnClickOutside,
+							usePlatformDefaultWidth = false,
+						),
+						actionRows = actionRows,
 					) {
-						CompositionLocalProvider(
-							LocalBottomSheetProvidesScroll provides true,
-							LocalContentColor provides CouiTheme.colorScheme.onSurface,
+						Box(
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(
+									start = CouiDialogDefaults.contentPadding,
+									end = CouiDialogDefaults.contentPadding,
+									top = 8.dp,
+									bottom = 12.dp,
+								),
 						) {
-							content()
+							CompositionLocalProvider(
+								LocalBottomSheetProvidesScroll provides true,
+								LocalContentColor provides CouiTheme.colorScheme.onSurface,
+							) {
+								content()
+							}
 						}
 					}
 				}
@@ -663,6 +748,147 @@ fun DesignAlertDialog(
 
 		else -> {
 			Material3DialogFallback(title, onDismissRequest, actions, properties, content)
+		}
+	}
+}
+
+@Composable
+private fun CouiAdaptiveDialog(
+	onDismissRequest: () -> Unit,
+	title: String,
+	actionRows: List<List<CouiDialogAction>>,
+	dark: Boolean,
+	maxCardHeightDp: Int,
+	centerPlacement: Boolean,
+	properties: DialogProperties,
+	content: @Composable () -> Unit,
+) {
+	val dialogColors = CouiDialogDefaults.themeColors(dark)
+	val primaryColors = CouiButtonDefaults.primaryColors(dark)
+	val secondaryColors = CouiButtonDefaults.secondaryColors(dark)
+	val maxCardHeight = maxCardHeightDp.dp
+	Dialog(
+		onDismissRequest = onDismissRequest,
+		properties = DialogProperties(
+			dismissOnBackPress = properties.dismissOnBackPress,
+			dismissOnClickOutside = properties.dismissOnClickOutside,
+			usePlatformDefaultWidth = false,
+		),
+	) {
+		val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+		SideEffect {
+			window?.apply {
+				setGravity(
+					if (centerPlacement) Gravity.CENTER
+					else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+				)
+				setBackgroundDrawable(android.graphics.Color.TRANSPARENT.toDrawable())
+				setDimAmount(dialogColors.dimAmount)
+				addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+			}
+		}
+		Box(
+			modifier = Modifier
+				.widthIn(max = CouiDialogDefaults.maxWidth)
+				.fillMaxWidth()
+				.padding(
+					horizontal = CouiDialogDefaults.horizontalMargin,
+					vertical = if (centerPlacement) 16.dp else CouiDialogDefaults.bottomMargin,
+				)
+				.heightIn(max = maxCardHeight)
+				.clip(CouiDialogDefaults.shape)
+				.background(dialogColors.surface),
+		) {
+			Column(modifier = Modifier.fillMaxWidth()) {
+				if (title.isNotEmpty()) {
+					Box(
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(
+								start = CouiDialogDefaults.contentPadding,
+								end = CouiDialogDefaults.contentPadding,
+								top = CouiDialogDefaults.titleTop,
+								bottom = CouiDialogDefaults.titleBottom,
+							),
+					) {
+						Text(
+							text = title,
+							color = dialogColors.title,
+							fontSize = 18.sp,
+							fontWeight = FontWeight.SemiBold,
+							textAlign = TextAlign.Center,
+							modifier = Modifier
+								.fillMaxWidth()
+								.heightIn(max = 120.dp)
+								.verticalScroll(rememberScrollState()),
+						)
+					}
+				}
+				Box(
+					modifier = Modifier
+						.weight(1f, fill = false)
+						.fillMaxWidth()
+						.verticalScroll(rememberScrollState())
+						.padding(
+							start = CouiDialogDefaults.contentPadding,
+							end = CouiDialogDefaults.contentPadding,
+							top = 8.dp,
+							bottom = 12.dp,
+						),
+				) {
+					CompositionLocalProvider(
+						LocalBottomSheetProvidesScroll provides true,
+						LocalContentColor provides CouiTheme.colorScheme.onSurface,
+					) {
+						content()
+					}
+				}
+				Column(
+					modifier = Modifier
+						.fillMaxWidth()
+						.heightIn(max = maxCardHeight * 0.55f)
+						.verticalScroll(rememberScrollState())
+						.padding(
+							start = CouiDialogDefaults.buttonEdgePadding,
+							end = CouiDialogDefaults.buttonEdgePadding,
+							top = CouiDialogDefaults.buttonTopPadding,
+							bottom = CouiDialogDefaults.buttonBottomPadding,
+						),
+					verticalArrangement = Arrangement.spacedBy(CouiDialogDefaults.buttonInsidePadding * 2),
+				) {
+					actionRows.forEach { row ->
+						Row(
+							modifier = Modifier.fillMaxWidth(),
+							horizontalArrangement = Arrangement.spacedBy(CouiDialogDefaults.buttonInsidePadding * 2),
+						) {
+							row.forEach { action ->
+								val actionColors = action.colors ?: when (action.style) {
+									CouiDialogActionStyle.Primary -> primaryColors
+									else -> secondaryColors
+								}
+								CouiButton(
+									onClick = action.onClick,
+									enabled = action.enabled,
+									dark = dark,
+									style = action.style,
+									colors = actionColors,
+									modifier = Modifier
+										.weight(1f)
+										.heightIn(min = CouiDialogDefaults.buttonHeight),
+								) {
+									CouiText(
+										text = action.text,
+										kind = CouiTextKind.Button,
+										color = if (action.enabled) actionColors.content else actionColors.disabledContent,
+										maxLines = 2,
+										overflow = TextOverflow.Ellipsis,
+									)
+								}
+							}
+						}
+					}
+				}
+			}
 		}
 	}
 }

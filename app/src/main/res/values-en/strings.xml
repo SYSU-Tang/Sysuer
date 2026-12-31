@@ -32,7 +32,7 @@
     <string name="no_exam">NO Exams Today🎉</string>
     <string name="no_exam_today">NO Exams Today🎉</string>
     <string name="next_exam">Next Exam</string>
-    <string name="classTime">Section</string>
+    <string name="class_time">Section</string>
     <string name="name">Label</string>
     <string name="college">School</string>
     <string name="grade">Grade</string>
@@ -61,7 +61,6 @@
     <string name="calendar">School Calendar</string>
     <string name="week18">Week 18</string>
     <string name="week19">Week 19</string>
-    <string name="last">Recent</string>
     <string name="setting">Preference</string>
     <string name="privacy">Privacy</string>
     <string name="official_website">Official Website</string>
@@ -86,7 +85,6 @@
     <string name="course_selection">Course Selection</string>
     <string name="seminar_room">Seminar Room</string>
     <string name="default_class">Class 1~11</string>
-    <string name="section_range_x">Class %s~%s</string>
     <string name="my_major">Major Compulsory</string>
     <string name="public_selection">Public Selective</string>
     <string name="transdisciplinary">Transdisciplinary</string>
@@ -141,7 +139,6 @@
     <string name="add_filter">Advanced Filter</string>
     <string name="school_public_selective">School Public Selective</string>
     <string name="course_detail">Course Detail</string>
-    <string name="course_draft">Course Outline</string>
     <string name="course_intro">Course Introduction</string>
     <string name="course_goal">Course Goal</string>
     <string name="course_resource">Course Resource</string>
@@ -190,8 +187,6 @@
     <string name="none">None</string>
     <string name="on_time">On Time</string>
     <string name="please_enter_content">Please enter the content</string>
-    <string name="save_successful">Save successfully</string>
-    <string name="save_fail">Fail to Save</string>
     <string name="submit_successful">Succeed in submitting</string>
     <string name="submit_fail">Fail to submit</string>
     <string name="fill">Fill</string>
@@ -221,13 +216,11 @@
     <string name="no_app">The APP is not installed on your device.</string>
 
     <!-- School Roll Related Strings -->
-    <string name="school_enrollment_basic_info">Basic Info</string>
     <string name="school_enrollment_family_info">Family Members and Social Relations</string>
     <string name="school_enrollment_education_info">Education and Experience</string>
     <string name="school_enrollment_exchange_info">Exchange Experience</string>
     <string name="school_enrollment_change_info">Status Changes</string>
     <string name="school_enrollment_major_info">Double Major/Minor Programs</string>
-    <string name="school_enrollment_register_info">Registration Status</string>
     <string name="school_enrollment_punish_info">Disciplinary Actions</string>
 
     <string name="school_enrollment_personal_info">Personal Basic Information</string>
@@ -235,7 +228,6 @@
     <string name="school_enrollment_contact_info">Contact Information</string>
 
     <!-- Personal Basic Information Fields -->
-    <string name="school_enrollment_student_number">Student ID</string>
     <string name="school_enrollment_name">Name</string>
     <string name="school_enrollment_english_name">English Name</string>
     <string name="school_enrollment_name_pinyin">Name Pinyin</string>
@@ -246,7 +238,6 @@
     <string name="school_enrollment_id_number">ID Number</string>
     <string name="school_enrollment_former_id_type">Former ID Type</string>
     <string name="school_enrollment_former_id_number">Former ID Number</string>
-    <string name="school_enrollment_gender">Gender</string>
     <string name="school_enrollment_birthday">Date of Birth</string>
     <string name="school_enrollment_marital_status">Marital Status</string>
     <string name="school_enrollment_health_status">Health Status</string>
@@ -263,9 +254,7 @@
     <string name="school_enrollment_exam_number">Examinee Number</string>
 
     <!-- Student Status Information Fields -->
-    <string name="school_enrollment_college">College</string>
     <string name="school_enrollment_department">Department</string>
-    <string name="school_enrollment_grade">Grade</string>
     <string name="school_enrollment_grade_direction">Grade Major Direction</string>
     <string name="school_enrollment_campus">Current Campus</string>
     <string name="school_enrollment_grade_category">Grade Major Category</string>
@@ -275,7 +264,6 @@
     <string name="school_enrollment_cross_college">Cross-College Category</string>
     <string name="school_enrollment_education_system">Education System</string>
     <string name="school_enrollment_student_type">Student Type</string>
-    <string name="school_enrollment_discipline">Discipline Category</string>
     <string name="school_enrollment_degree_type">Degree Type</string>
     <string name="school_enrollment_credit_system">Comprehensive Credit System</string>
     <string name="school_enrollment_need_confirm">Requires Confirmation</string>
@@ -327,7 +315,6 @@
 
     <!-- Contact Information Fields -->
     <string name="school_enrollment_phone">Phone Number</string>
-    <string name="school_enrollment_email">Email</string>
     <string name="school_enrollment_train_station">Train Station</string>
     <string name="school_enrollment_qq_wechat">QQ/WeChat</string>
     <string name="school_enrollment_postal_code">Postal Code</string>
@@ -395,7 +382,6 @@
     <string name="school_enrollment_punish_department">Disciplinary Unit</string>
     <string name="school_enrollment_punish_clause">Applicable Clause</string>
     <string name="school_enrollment_punish_money">Penalty Amount</string>
-    <string name="school_enrollment_punish_status">Student Status</string>
     <string name="school_enrollment_punish_in_school">On Campus</string>
     <string name="educational_wifi_warning">Campus network required</string>
     <string name="js">JS Script</string>
@@ -542,12 +528,7 @@
     <string name="major_select_hour">Major Suggest. Hour</string>
     <string name="public_select_hour">Pub. Sel. Hour</string>
     <string name="major_select_set_credit">Major Sel. Set Credit</string>
-    <string name="total_hour">Total Hour</string>
     <string name="curriculum_count">Course Count</string>
-    <string name="total_all_credit">Total Credit</string>
-    <string name="total_all_period">Total Period</string>
-    <string name="total_theoretical_period">Theoretical Period</string>
-    <string name="total_practice_period">Practice Period</string>
     <string name="total_practice_period_week">Practice Weeks</string>
     <string name="practice_course">Practice Course</string>
     <string name="course_outline">Course Outline</string>
@@ -685,6 +666,7 @@
     <string name="passenger">Passenger</string>
     <string name="vehicles">Vehicle</string>
     <string name="login_too_frequently">Login Frequency Too High</string>
+    <string name="jwxt_account_locked">Your account has been locked due to abnormal access. Please contact the Academic Affairs Office.</string>
     <string name="undeveloped_warning">This feature is not yet developed. Please use with caution.</string>
     <string name="activity_not_found">Activity Not Found</string>
     <string name="username_password_warning">Please check the NetID and Password</string>
@@ -869,8 +851,6 @@
     <string name="ticket_title_tip">Default ticket title is your name</string>
     <string name="pending_pay_order">Pending Orders</string>
     <string name="print_leave_slip">Print Leave Slip</string>
-    <string name="leave_start_time">Start Time</string>
-    <string name="leave_end_time">End Time</string>
     <string name="leave_start_date">Start Date</string>
     <string name="leave_end_date">End Date</string>
     <string name="actual_leave_days">Actual Leave Days</string>
@@ -955,7 +935,6 @@
     <string name="second">s</string>
 
     <string name="first_week_warning">Already the first week</string>
-    <string name="no_data">No data available</string>
 
     <string name="retry">Retry</string>
     <string name="load_failed">Load failed</string>
@@ -992,7 +971,6 @@
     <string name="allow_retry">Max retries</string>
     <string name="manual_review">Manual review</string>
     <string name="force_confirm">Force confirm</string>
-    <string name="label_start_time">Start time</string>
     <string name="deadline">Deadline</string>
     <string name="limit_early_submission">Early submission limit</string>
     <string name="enabled_with_minutes">On (%1$s min)</string>
@@ -1005,7 +983,6 @@
     <string name="encrypted_transmission">Encrypted transmission</string>
     <string name="entry_restriction">Entry restriction</string>
     <string name="proctor_rules">Proctoring rules</string>
-    <string name="label_name">Name</string>
     <string name="examinee_identity">Examinee identity</string>
     <string name="examinee_avatar">Examinee avatar</string>
     <string name="exam_instructions">Instructions</string>
@@ -1034,7 +1011,6 @@
     <string name="normal_discussion">Normal</string>
     <string name="search_discussion">Search discussions</string>
     <string name="search_announcement">Search announcements</string>
-    <string name="created_time">Created at</string>
     <string name="completed">Completed</string>
     <string name="completion">Completion</string>
     <string name="question_count_label">Questions</string>
@@ -1049,7 +1025,6 @@
     <string name="course_short_name">Short name</string>
     <string name="classroom_name_label">Classroom</string>
     <string name="classroom_short_name">Short name</string>
-    <string name="course_id_label">Course ID</string>
     <string name="classroom_id_label">Classroom ID</string>
     <string name="teacher_label">Teacher</string>
     <string name="students_count_label">Students</string>
@@ -1058,14 +1033,9 @@
     <string name="course_end_time">Ends</string>
     <string name="schedule_label">Schedule</string>
     <string name="user_role_label">Role</string>
-    <string name="role_admin">Admin</string>
-    <string name="role_teacher">Teacher</string>
-    <string name="role_assistant">Teaching assistant</string>
     <string name="role_student">Student</string>
     <string name="platform_label">Platform</string>
-    <string name="others">Other</string>
     <string name="xuetangx">XuetangX</string>
-    <string name="rain_classroom">Rain Classroom</string>
     <string name="school_domain">School domain</string>
     <string name="platform_info_label">Platform info</string>
     <string name="group_feature">Groups</string>
@@ -1075,11 +1045,6 @@
     <string name="feature_settings">Features</string>
     <string name="class_ended_label">Class ended</string>
     <string name="extra_info">Extra info</string>
-    <string name="label_grade">Grade</string>
-    <string name="label_cultivation_level">Degree level</string>
-    <string name="label_major">Major</string>
-    <string name="label_college">College</string>
-    <string name="label_phone">Phone</string>
     <string name="label_dorm_address">Dorm address</string>
     <string name="emergency_contact">Emergency contact</string>
     <string name="emergency_contact_phone">Emergency contact phone</string>
@@ -1101,7 +1066,6 @@
     <string name="week_limit">Max weeks</string>
     <string name="value_week">Week %1$d</string>
     <string name="theme_mode">Theme</string>
-    <string name="course_department">Department</string>
     <string name="grade_year_1">Year 1</string>
     <string name="grade_year_2">Year 2</string>
     <string name="grade_year_3">Year 3</string>
@@ -1144,8 +1108,8 @@
     <string name="clear_all_filter">Clear all filters</string>
     <string name="date_field">Date field</string>
 
-    <string name="collected">已收藏</string>
-    <string name="uncollected">已取消收藏</string>
+    <string name="collected">Collected</string>
+    <string name="uncollected">Uncollected</string>
     <string name="take_photo">Take Photo</string>
     <string name="pick_image">Photos</string>
     <string name="record_audio">Record Audio</string>
@@ -1153,7 +1117,6 @@
     <string name="recording">Recording…</string>
     <string name="tap_to_stop">Tap to finish</string>
     <string name="audio_attachment">Audio</string>
-    <string name="file_attachment">File</string>
     <string name="attachment_count">Attachments %1$d</string>
     <string name="record_permission_denied">Microphone permission is required for recording</string>
     <string name="add_attachment_failed">Failed to add attachment</string>
@@ -1173,19 +1136,14 @@
     <string name="save_failed">Save failed</string>
     <string name="remote_notice">Remote Notices</string>
     <string name="remote_notice_summary">Show remote announcements from GitHub at the top of the dashboard</string>
-    <string name="notice_view_details">View Details</string>
     <string name="notice_dismiss">Dismiss notice</string>
     <string name="notice_next">Next notice</string>
-    <string name="notice_action_download">Download</string>
     <string name="notice_action_update">Update</string>
     <string name="notice_action_external">Open Externally</string>
     <string name="notice_action_open">Open</string>
-    <string name="notice_action_copy">Copy</string>
-    <string name="notice_action_share">Share</string>
     <string name="notice_download_started">Downloading: %1$s</string>
     <string name="notice_download_complete">Downloaded: %1$s</string>
     <string name="notice_download_failed">Download failed: %1$s</string>
-    <string name="notice_open_file">Open</string>
     <string name="notice_invalid_action">Unable to perform this action</string>
     <string name="service_sort_category">Category</string>
     <string name="service_sort_alphabet">A–Z</string>
@@ -1193,7 +1151,87 @@
     <string name="service_layout_mode">Layout</string>
     <string name="service_layout_auto">Follow Theme</string>
     <string name="service_layout_flow">Flow</string>
-    <string name="service_layout_two_column">Two Columns</string>
+    <string name="service_layout_multi_column">Multi-Column</string>
     <string name="service_layout_grid">Grid</string>
     <string name="service_layout_list">List</string>
+    <string name="pull_to_refresh_pulling">Pull down to refresh</string>
+    <string name="pull_to_refresh_release">Release to refresh</string>
+    <string name="pull_to_refresh_refreshing">Refreshing…</string>
+    <string name="pull_to_refresh_complete">Refresh complete</string>
+    <string name="week_number_format">Week %1$d</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_follow_system">Follow System</string>
+    <string name="grade_all">All</string>
+    <string name="enrollment_grade">Enrollment Grade</string>
+    <string name="leave_slip_file_types">File types: jpg, jpeg, png, gif, pdf</string>
+    <string name="room_query_range_warning">Date range cannot exceed 30 days and week range cannot exceed 4 weeks.</string>
+    <string name="download_complete_saved_to">Download complete, saved to: %1$s</string>
+    <string name="dev_compose_calendar_title">Compose Calendar</string>
+    <string name="dev_compose_calendar_summary">Month/week horizontal paging and drag-to-collapse demo</string>
+    <string name="uncategorized">Uncategorized</string>
+    <string name="complaint_no_public_reply">No public reply yet</string>
+    <string name="complaint_field_required">%1$s cannot be empty</string>
+    <string name="complaint_invalid_phone">Invalid phone number. Please enter a valid 11-digit phone number.</string>
+    <string name="complaint_content_too_long">Content cannot exceed 1,000 characters.</string>
+    <string name="complaint_sms_interval_warning">Please wait at least one minute before requesting another code.</string>
+    <string name="complaint_sms_send_failed_http">Failed to send SMS code! HTTP %1$s</string>
+    <string name="complaint_sms_send_failed_reason">Failed to send SMS code: %1$s</string>
+    <string name="complaint_sms_sent">SMS verification code sent.</string>
+    <string name="complaint_field_phone">Phone Number</string>
+    <string name="complaint_field_sms_code">SMS Verification Code</string>
+    <string name="complaint_field_subject">Subject</string>
+    <string name="complaint_field_content">Content</string>
+    <string name="complaint_field_captcha">Verification Code</string>
+    <string name="dorm_address">Dorm Address</string>
+    <string name="return_checkin_period">Return Check-in Window</string>
+    <string name="leave_campus">Leave Campus</string>
+    <string name="transport_mode">Transportation</string>
+    <string name="province">Province</string>
+    <string name="city">City</string>
+    <string name="rain_class_teacher_avatar">Teacher avatar</string>
+    <string name="rain_class_school_logo">School logo</string>
+    <string name="rain_class_candidate_avatar">Candidate avatar</string>
+    <string name="rain_class_unknown_teacher">Unknown Teacher</string>
+    <string name="rain_class_unknown_course">Unknown Course</string>
+    <string name="rain_class_start_exam">Start Exam</string>
+    <string name="rain_class_submit_exam">Submit Exam</string>
+    <string name="rain_class_exam_in_progress">Exam in Progress</string>
+    <string name="rain_class_proctor_rules">Proctoring Rules</string>
+    <string name="rain_class_candidate_identity">Candidate Identity</string>
+    <string name="rain_class_exam_instructions">Exam Instructions</string>
+    <string name="rain_class_answer_placeholder">Enter your answer</string>
+    <string name="rain_class_unsupported_question">This question type is not supported yet</string>
+    <string name="rain_class_scan_to_login">Scan the QR code to sign in to Rain Classroom</string>
+    <string name="rain_class_problem_index">Question %1$d</string>
+    <string name="rain_class_score_points">%1$s pts</string>
+    <string name="rain_class_problem_count_value">%1$s questions</string>
+    <string name="rain_class_duration_minutes">%1$d min</string>
+    <string name="rain_class_retry_count">%1$d times</string>
+    <string name="rain_class_course_detail">Course Details</string>
+    <string name="rain_class_tab_course_info">Course Info</string>
+    <string name="rain_class_tab_study_log">Study Log</string>
+    <string name="rain_class_tab_study_content">Content</string>
+    <string name="rain_class_tab_unfinished">Unfinished</string>
+    <string name="rain_class_tab_discussion">Discussion</string>
+    <string name="rain_class_tab_announcement">Announcements</string>
+    <string name="rain_class_tab_group">Groups</string>
+    <string name="rain_class_tab_wrong_questions">Wrong Answers</string>
+    <string name="rain_class_search_announcements">Search announcements</string>
+    <string name="rain_class_search_discussions">Search discussions</string>
+    <string name="rain_class_section_teacher_enrollment">Instructor &amp; Enrollment</string>
+    <string name="rain_class_section_schedule">Schedule</string>
+    <string name="rain_class_section_platform">Platform Info</string>
+    <string name="rain_class_section_features">Feature Settings</string>
+    <string name="rain_class_section_extra">Additional Info</string>
+    <string name="rain_class_status_on">On</string>
+    <string name="rain_class_status_off">Off</string>
+    <string name="rain_class_bool_yes">Yes</string>
+    <string name="rain_class_bool_no">No</string>
+    <string name="rain_class_unknown">Unknown</string>
+    <string name="rain_class_status_not_started">Not Started</string>
+    <string name="rain_class_status_in_progress">In Progress</string>
+    <string name="rain_class_status_submitted">Submitted</string>
+    <string name="action_back">Back</string>
+    <string name="rain_class_classroom_id">Classroom ID</string>
 </resources>

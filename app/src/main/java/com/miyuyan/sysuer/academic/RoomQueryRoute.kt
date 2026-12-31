@@ -188,7 +188,7 @@ private fun QueryPage(viewModel: RoomQueryViewModel) {
 		PreferenceCategory {
 			item {
 				ItemPreference(
-						title = stringResource(R.string.warning), icon = R.drawable.warning, summary = "时间范围不能大于30天！周次范围不能大于4周！"
+						title = stringResource(R.string.warning), icon = R.drawable.warning, summary = stringResource(R.string.room_query_range_warning)
 				)
 			}
 		}

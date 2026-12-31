@@ -14,6 +14,8 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -50,6 +55,23 @@ fun LeaveReturnRegistrationRoute(
 	val selectedYear by viewModel.selectedYear.collectAsStateWithLifecycle()
 	val workList by viewModel.workList.collectAsStateWithLifecycle()
 	val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+	val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+	val lifecycleOwner = LocalLifecycleOwner.current
+
+	LaunchedEffect(Unit) {
+		if (LeaveReturnRegistrationViewModel.consumeNeedsRefresh()) {
+			viewModel.refresh()
+		}
+	}
+	DisposableEffect(lifecycleOwner) {
+		val observer = LifecycleEventObserver { _, event ->
+			if (event == Lifecycle.Event.ON_RESUME && LeaveReturnRegistrationViewModel.consumeNeedsRefresh()) {
+				viewModel.refresh()
+			}
+		}
+		lifecycleOwner.lifecycle.addObserver(observer)
+		onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+	}
 
 	val activity = LocalActivity.current
 
@@ -152,6 +174,8 @@ fun LeaveReturnRegistrationRoute(
 				StatePage(state = uiState) {
 					StaggerScreen(
 							sections = sections,
+							isRefreshing = isRefreshing,
+							onRefresh = { viewModel.refresh() },
 							animatedVisibilityScope = animatedVisibilityScope,
 							sharedTransitionScope = sharedTransitionScope
 					)

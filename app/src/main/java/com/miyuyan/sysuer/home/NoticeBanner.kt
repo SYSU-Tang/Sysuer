@@ -74,13 +74,13 @@ private fun NoticeAction.resolveDisplayLabel(isEnglish: Boolean): String {
 	val custom = localizedLabel(isEnglish)
 	if (custom.isNotBlank()) return custom
 	return when (type) {
-		NoticeActionType.DOWNLOAD -> stringResource(R.string.notice_action_download)
+		NoticeActionType.DOWNLOAD -> stringResource(R.string.download)
 		NoticeActionType.UPDATE -> stringResource(R.string.notice_action_update)
 		NoticeActionType.EXTERNAL -> stringResource(R.string.notice_action_external)
 		NoticeActionType.ROUTE -> stringResource(R.string.notice_action_open)
-		NoticeActionType.COPY -> stringResource(R.string.notice_action_copy)
-		NoticeActionType.SHARE -> stringResource(R.string.notice_action_share)
-		NoticeActionType.VIEW -> stringResource(R.string.notice_view_details)
+		NoticeActionType.COPY -> stringResource(R.string.copy)
+		NoticeActionType.SHARE -> stringResource(R.string.share)
+		NoticeActionType.VIEW -> stringResource(R.string.view_detail)
 		NoticeActionType.NONE -> stringResource(R.string.close)
 	}
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +49,7 @@ import com.miyuyan.sysuer.view.UiState
 import java.time.LocalDate
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import kotlinx.serialization.json.JsonObject
 import com.miyuyan.sysuer.api.getString
 
@@ -149,17 +151,26 @@ fun AgendaRoute(
  */
 @Composable
 private fun AgendaList(entries: List<JsonObject>, onClick: (JsonObject) -> Unit) {
-	LazyColumn(
-			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(
-					horizontal = dimensionResource(R.dimen.horizontal_margin),
-					vertical = dimensionResource(R.dimen.vertical_margin),
-			),
-			verticalArrangement = Arrangement.spacedBy(
-					dimensionResource(R.dimen.vertical_margin)
-			),
-	) {
-		items(entries) { entry -> AgendaGroup(entry, onClick) }
+	val listState = rememberLazyListState()
+	DesignFastScrollBarBox(
+		state = listState,
+		modifier = Modifier.fillMaxSize(),
+	) { scrollBarModifier ->
+		LazyColumn(
+				state = listState,
+				modifier = Modifier
+					.fillMaxSize()
+					.then(scrollBarModifier),
+				contentPadding = PaddingValues(
+						horizontal = dimensionResource(R.dimen.horizontal_margin),
+						vertical = dimensionResource(R.dimen.vertical_margin),
+				),
+				verticalArrangement = Arrangement.spacedBy(
+						dimensionResource(R.dimen.vertical_margin)
+				),
+		) {
+			items(entries) { entry -> AgendaGroup(entry, onClick) }
+		}
 	}
 }
 

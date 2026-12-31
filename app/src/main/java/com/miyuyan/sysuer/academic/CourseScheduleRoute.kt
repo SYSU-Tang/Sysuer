@@ -740,7 +740,7 @@ private fun CourseDetailContent(course: CourseCard) {
 			),
 			DetailRowData(
 					R.drawable.calendar,
-					stringResource(R.string.classTime),
+					stringResource(R.string.class_time),
 					stringResource(
 							R.string.from_to_section, course.startSection, course.endSection
 					),

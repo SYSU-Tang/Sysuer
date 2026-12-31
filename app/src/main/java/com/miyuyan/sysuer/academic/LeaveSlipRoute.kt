@@ -463,6 +463,6 @@ fun ApplyPage(viewModel: LeaveSlipViewModel, backStack: MutableList<NavKey>, onU
 									})
 						})
 		)
-		Text("文件类型：jpg,jpeg,png,gif,pdf", style = MaterialTheme.typography.labelMedium)
+		Text(stringResource(R.string.leave_slip_file_types), style = MaterialTheme.typography.labelMedium)
 	}
 }

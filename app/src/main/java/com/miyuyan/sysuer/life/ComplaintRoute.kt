@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -88,6 +89,7 @@ import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignHorizontalDivider
 import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 import com.miyuyan.sysuer.theme.design.DesignButton
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
 import kotlinx.serialization.json.JsonObject
 import com.miyuyan.sysuer.api.getString
@@ -478,22 +480,32 @@ private fun SquarePage(
 
 @Composable
 private fun SquareGrid(items: List<JsonObject>) {
+	val gridState = rememberLazyStaggeredGridState()
 	val horizontalMargin = dimensionResource(R.dimen.horizontal_margin)
 	val bottomOverlay = LocalBottomOverlayPadding.current
-	LazyVerticalStaggeredGrid(
-			columns = StaggeredGridCells.Adaptive(240.dp),
-			modifier = Modifier.fillMaxSize(),
-			contentPadding = PaddingValues(
-					start = horizontalMargin,
-					top = horizontalMargin,
-					end = horizontalMargin,
-					bottom = horizontalMargin + bottomOverlay,
-			),
-			verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
-			horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
-	) {
-		items(items) { item ->
-			SquareCard(item = item)
+	DesignFastScrollBarBox(
+		state = gridState,
+					trackPadding = PaddingValues(bottom = bottomOverlay),
+		modifier = Modifier.fillMaxSize(),
+	) { scrollBarModifier ->
+		LazyVerticalStaggeredGrid(
+				state = gridState,
+				columns = StaggeredGridCells.Adaptive(240.dp),
+				modifier = Modifier
+					.fillMaxSize()
+					.then(scrollBarModifier),
+				contentPadding = PaddingValues(
+						start = horizontalMargin,
+						top = horizontalMargin,
+						end = horizontalMargin,
+						bottom = horizontalMargin + bottomOverlay,
+				),
+				verticalItemSpacing = dimensionResource(R.dimen.vertical_margin),
+				horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.horizontal_gap)),
+		) {
+			items(items) { item ->
+				SquareCard(item = item)
+			}
 		}
 	}
 }
@@ -515,7 +527,7 @@ private fun SquareCard(item: JsonObject) {
 						text = "#${item.getString("createDate")}  #${
 							item.getString(
 									"questionType",
-									"未分类"
+									stringResource(R.string.uncategorized)
 							)
 						}",
 						style = MaterialTheme.typography.bodyMedium,
@@ -524,7 +536,7 @@ private fun SquareCard(item: JsonObject) {
 				DesignHorizontalDivider(
 						modifier = Modifier.padding(vertical = dimensionResource(R.dimen.vertical_margin)),
 				)
-				Text(text = item.getString("description", "暂无公开答复内容"))
+				Text(text = item.getString("description", stringResource(R.string.complaint_no_public_reply)))
 				Surface(
 						color = MaterialTheme.colorScheme.surface,
 						shape = MaterialTheme.shapes.medium,
