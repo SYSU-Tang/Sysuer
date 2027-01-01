@@ -12,8 +12,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import com.miyuyan.sysuer.api.AuthorizationManager
 import org.junit.Test
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class SysuerCliTest {
 
@@ -206,5 +210,38 @@ class SysuerCliTest {
 		assertEquals("done", cliResp.message)
 		assertEquals(2, (cliResp.data as JsonArray).size)
 		assertEquals(9, cliResp.requestCode)
+	}
+
+	@Test
+	fun webVpnFallback_detectsUnreachableErrorsAndSwitchesOnce() {
+		assertTrue(SysuerCli.shouldFallbackToWebVpn(UnknownHostException("gym.sysu.edu.cn")))
+		assertTrue(SysuerCli.shouldFallbackToWebVpn(ConnectException("refused")))
+		assertTrue(SysuerCli.shouldFallbackToWebVpn(SocketTimeoutException("timeout")))
+		assertTrue(SysuerCli.shouldFallbackToWebVpn(IOException("wrap", UnknownHostException("jwxt.sysu.edu.cn"))))
+		assertFalse(SysuerCli.shouldFallbackToWebVpn(IOException("other")))
+
+		val withFallback = AuthorizationManager("gym.sysu.edu.cn", "gym-443.webvpn.sysu.edu.cn")
+		assertTrue(SysuerCli.trySwitchToWebVpn(withFallback))
+		assertEquals("gym-443.webvpn.sysu.edu.cn", withFallback.host)
+		// Already switched: should not trigger another fallback loop.
+		assertFalse(SysuerCli.trySwitchToWebVpn(withFallback))
+
+		val withoutFallback = AuthorizationManager("lms.sysu.edu.cn")
+		assertFalse(SysuerCli.trySwitchToWebVpn(withoutFallback))
+		assertTrue(withoutFallback.isAccessible)
+
+		assertTrue(SysuerCli.shouldRevertWebVpnFallback(true, SysuerCliStatus.NETWORK_ERROR))
+		assertFalse(SysuerCli.shouldRevertWebVpnFallback(true, SysuerCliStatus.NEEDS_LOGIN))
+		assertFalse(SysuerCli.shouldRevertWebVpnFallback(false, SysuerCliStatus.NETWORK_ERROR))
+
+		SysuerCli.revertWebVpnFallback(withFallback)
+		assertTrue(withFallback.isAccessible)
+		assertEquals("gym.sysu.edu.cn", withFallback.host)
+
+		assertTrue(SysuerCli.isTransientConnectionAbort(java.net.SocketException("Software caused connection abort")))
+		assertTrue(SysuerCli.isTransientConnectionAbort(java.net.SocketException("Connection reset")))
+		assertTrue(SysuerCli.isTransientConnectionAbort(java.io.EOFException()))
+		assertFalse(SysuerCli.isTransientConnectionAbort(UnknownHostException("iportal.sysu.edu.cn")))
+		assertFalse(SysuerCli.shouldFallbackToWebVpn(java.net.SocketException("Software caused connection abort")))
 	}
 }

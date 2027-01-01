@@ -8,6 +8,17 @@
     <color name="widget_on_background">#231815</color>
     <color name="widget_title_on_background">#005826</color>
 
+    <!-- Widget Semantic Tokens (Light, API 26-30) -->
+    <color name="widget_surface">#F4F8F4</color>
+    <color name="widget_surface_item">#FFFFFF</color>
+    <color name="widget_surface_stroke">#DCE6DE</color>
+    <color name="widget_badge_background">#E1F0E6</color>
+    <color name="widget_badge_text">#005826</color>
+    <color name="widget_text_primary">#161D18</color>
+    <color name="widget_text_secondary">#4C574F</color>
+    <color name="widget_accent">#006B3A</color>
+    <color name="widget_accent_muted">#A7B5AA</color>
+
     <!-- Light Theme -->
     <color name="md_theme_primary">#006B3A</color>
     <color name="md_theme_onPrimary">#FFFFFF</color>

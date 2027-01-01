@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ShortcutInfo
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.application
@@ -51,6 +52,15 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+
+internal fun resolveDashboardShortcutConfig(
+	entity: DashboardShortcutEntity,
+	localizedItems: Map<Int, ServiceConfig>,
+): ServiceConfig? {
+	entity.shortcutId?.let { localizedItems[it] }?.let { return it }
+	val raw = entity.shortcutJson ?: return null
+	return runCatching { SysuerJson.decodeFromString<ServiceConfig>(raw) }.getOrNull()
+}
 
 class DashboardViewModel(application: Application) : AndroidViewModel(application) {
 	private val model = JwxtModel(application)
@@ -182,6 +192,36 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 	val dashboardShortcuts: StateFlow<List<DashboardShortcutEntity>> =
 		_dashboardShortcuts.asStateFlow()
 
+	private val _localizedServiceItems = MutableStateFlow<Map<Int, ServiceConfig>>(emptyMap())
+	val localizedServiceItems: StateFlow<Map<Int, ServiceConfig>> =
+		_localizedServiceItems.asStateFlow()
+	private var loadedServiceLocales: String? = null
+	private var loadingServiceLocales: String? = null
+	private var loadServiceItemsJob: Job? = null
+	private var currentLocales: LocaleListCompat? = null
+
+	fun loadLocalizedServiceItems(fallbackLocales: LocaleListCompat? = null) {
+		val targetLocales = resolveCurrentLocales(application, fallbackLocales)
+		val normalized = targetLocales.toLanguageTags()
+		val localeChanged = currentLocales?.toLanguageTags() != normalized
+		currentLocales = targetLocales
+		if (localeChanged && (_todayCourses.value.isNotEmpty() || _recentCourses.value.isNotEmpty() || _week18Exams.value.isNotEmpty() || _week19Exams.value.isNotEmpty())) {
+			updateNextClassMarkdown(lastBeforeSize, lastIsAfterEmpty, targetLocales)
+		}
+		if (_localizedServiceItems.value.isNotEmpty() && normalized == loadedServiceLocales) return
+		if (normalized == loadingServiceLocales && loadServiceItemsJob?.isActive == true) return
+		loadServiceItemsJob?.cancel()
+		loadingServiceLocales = normalized
+		loadServiceItemsJob = viewModelScope.launch(Dispatchers.IO) {
+			val items = loadServiceGroupsForLocales(application, targetLocales)
+				.flatMap { it.items }
+				.associateBy { it.id }
+			_localizedServiceItems.value = items
+			loadedServiceLocales = normalized
+			loadingServiceLocales = null
+		}
+	}
+
 	fun shouldEnqueueWidgetUpdate(term: String): Boolean =
 		WidgetUpdateScheduler.shouldEnqueueImmediate(term)
 
@@ -303,22 +343,27 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 		} ?: model.toast(R.string.set_sysu_code_warning)
 	}
 
-	private fun updateNextClassMarkdown(beforeSize: Int, isAfterEmpty: Boolean) {
+	private fun updateNextClassMarkdown(
+		beforeSize: Int,
+		isAfterEmpty: Boolean,
+		fallbackLocales: LocaleListCompat? = currentLocales,
+	) {
 		lastBeforeSize = beforeSize
 		lastIsAfterEmpty = isAfterEmpty
+		val res = localizedResources(application, resolveCurrentLocales(application, fallbackLocales))
 		if (isExamWeek(_week.value)) {
 			_nextClassInfo.value = if (!examsLoaded && _week18Exams.value.isEmpty() && _week19Exams.value.isEmpty()) {
-				mapOf("title" to application.getString(R.string.loading))
+				mapOf("title" to res.getString(R.string.loading))
 			} else {
 				buildExamNextInfo(
 					exams = _week18Exams.value + _week19Exams.value,
-					noExamTodayTitle = application.getString(R.string.no_exam_today),
-					noExamTitle = application.getString(R.string.no_exam),
-					nextExamLabel = application.getString(R.string.next_exam),
-					locationLabel = application.getString(R.string.location),
-					timeLabel = application.getString(R.string.time),
-					dateLabel = application.getString(R.string.date),
-					noneText = application.getString(R.string.none),
+					noExamTodayTitle = res.getString(R.string.no_exam_today),
+					noExamTitle = res.getString(R.string.no_exam),
+					nextExamLabel = res.getString(R.string.next_exam),
+					locationLabel = res.getString(R.string.location),
+					timeLabel = res.getString(R.string.time),
+					dateLabel = res.getString(R.string.date),
+					noneText = res.getString(R.string.none),
 				)
 			}
 			return
@@ -326,22 +371,22 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
 		val info = if (isAfterEmpty) {
 			val next = _recentCourses.value.getOrNull(0)
 			mapOf(
-					"title" to application.getString(R.string.no_class_today),
-					application.getString(R.string.next_class) to (next?.courseName
-						?: application.getString(R.string.none)),
-					application.getString(R.string.location) to (next?.location
-						?: application.getString(R.string.none)),
-					application.getString(R.string.time) to (next?.let { "${it.startTime}~${it.endTime}" }
-						?: application.getString(R.string.none)))
+					"title" to res.getString(R.string.no_class_today),
+					res.getString(R.string.next_class) to (next?.courseName
+						?: res.getString(R.string.none)),
+					res.getString(R.string.location) to (next?.location
+						?: res.getString(R.string.none)),
+					res.getString(R.string.time) to (next?.let { "${it.startTime}~${it.endTime}" }
+						?: res.getString(R.string.none)))
 		} else {
 			val current = _todayCourses.value.getOrNull(beforeSize)
 			mapOf(
-					"title" to (current?.courseName ?: application.getString(R.string.none)),
-					application.getString(R.string.location) to (current?.location
-						?: application.getString(R.string.none)),
-					application.getString(R.string.time) to (current?.let { "${it.startTime}~${it.endTime}" }
-						?: application.getString(R.string.none)),
-					application.getString(R.string.date) to (current?.date ?: application.getString(
+					"title" to (current?.courseName ?: res.getString(R.string.none)),
+					res.getString(R.string.location) to (current?.location
+						?: res.getString(R.string.none)),
+					res.getString(R.string.time) to (current?.let { "${it.startTime}~${it.endTime}" }
+						?: res.getString(R.string.none)),
+					res.getString(R.string.date) to (current?.date ?: res.getString(
 							R.string.none
 					)))
 		}

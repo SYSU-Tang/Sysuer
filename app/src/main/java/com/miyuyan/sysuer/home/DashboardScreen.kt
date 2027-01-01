@@ -95,9 +95,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
+import androidx.core.os.LocaleListCompat
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.dimensionResource
@@ -164,9 +166,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -692,6 +691,7 @@ private fun DashboardOrderDialog(
 ) {
 	if (!show) return
 	val shortcuts by dashboardViewModel.orderShortcuts.collectAsStateWithLifecycle()
+	val localizedItems by dashboardViewModel.localizedServiceItems.collectAsStateWithLifecycle()
 	val confirmText = stringResource(R.string.confirm)
 	val orderText = stringResource(R.string.service_order)
 	DesignBottomSheet(
@@ -713,11 +713,8 @@ private fun DashboardOrderDialog(
 		) {
 			shortcuts.forEachIndexed { index, entity ->
 				key(entity.shortcutId ?: index) {
-					val name = remember(entity.shortcutId) {
-						val raw = entity.shortcutJson ?: return@remember ""
-						runCatching {
-							Json.parseToJsonElement(raw).jsonObject["name"]?.jsonPrimitive?.contentOrNull
-						}.getOrNull() ?: ""
+					val name = remember(entity.shortcutId, entity.shortcutJson, localizedItems) {
+						resolveDashboardShortcutConfig(entity, localizedItems)?.name.orEmpty()
 					}
 					ListItem(overlineContent = {
 						Text(
@@ -955,7 +952,14 @@ private fun ShortcutSection(
 	val qrcode = stringResource(R.string.qrcode)
 	val courseSchedule = stringResource(R.string.course_schedule)
 	val shortcuts by vm.dashboardShortcuts.collectAsStateWithLifecycle()
-	LaunchedEffect(Unit) { vm.loadDashboardShortcuts() }
+	val localizedItems by vm.localizedServiceItems.collectAsStateWithLifecycle()
+	val configuration = LocalConfiguration.current
+	val currentLocales = remember(configuration) { LocaleListCompat.wrap(configuration.locales) }
+	val localeTags = currentLocales.toLanguageTags()
+	LaunchedEffect(localeTags) {
+		vm.loadLocalizedServiceItems(currentLocales)
+		vm.loadDashboardShortcuts()
+	}
 	Row(
 			modifier = Modifier
 				.fillMaxWidth()
@@ -1013,9 +1017,8 @@ private fun ShortcutSection(
 				),
 		)
 		val customActions = shortcuts.mapNotNull { entity ->
-			val shortcutJson = entity.shortcutJson ?: return@mapNotNull null
-			val shortcut = remember(entity.shortcutId) {
-				runCatching { Json.decodeFromString<ServiceConfig>(shortcutJson) }.getOrNull()
+			val shortcut = remember(entity.shortcutId, entity.shortcutJson, localizedItems) {
+				resolveDashboardShortcutConfig(entity, localizedItems)
 			} ?: return@mapNotNull null
 			val name = shortcut.name ?: return@mapNotNull null
 			DesignSegmentAction(

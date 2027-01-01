@@ -11,12 +11,21 @@ import com.miyuyan.sysuer.api.TargetUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.Request
 import okhttp3.Response
+import java.io.EOFException
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.security.cert.CertPathValidatorException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -34,6 +43,11 @@ class SysuerCli(context: Context) {
 	private val contextUtil: ContextUtil = ContextUtil(appContext)
 	private val sessions = ConcurrentHashMap<SysuerSystem, SystemSession>()
 	private val loginInFlight = ConcurrentHashMap<SysuerSystem, AtomicBoolean>()
+	private val externalHttp: HttpManager by lazy {
+		HttpManager().apply {
+			setCache(appContext.cacheDir)
+		}
+	}
 
 	/** 单个系统的独立会话配置（不复用任何 `*Model` 类）。 */
 	private class SystemSession(
@@ -278,21 +292,38 @@ class SysuerCli(context: Context) {
 
 	/**
 	 * 同步执行请求并直接返回统一 [SysuerCliResponse]（不触发自动登录）。
+	 * 遇到校园网直连不可达（DNS 解析失败/连接超时/证书校验失败）且存在 WebVPN 备用地址时，
+	 * 自动切换至 WebVPN Host 并标记 [SysuerCliStatus.NEEDS_CAMPUS_NETWORK]。
 	 */
+	private data class ExecuteResult(
+		val response: SysuerCliResponse,
+		val switchedToWebVpn: Boolean,
+		val error: Throwable? = null,
+	)
+
+	private fun executeSyncInternal(
+		system: SysuerSystem,
+		request: Request,
+		requestCode: Int = 0,
+	): ExecuteResult = try {
+		session(system).http.client.newCall(request).execute().use { response ->
+			ExecuteResult(parseHttpResponse(system, response, requestCode), false, null)
+		}
+	} catch (e: IOException) {
+		val switched = handleNetworkFailure(system, e)
+		val base = SysuerCliFormatter.fromFailure(system, e, requestCode)
+		ExecuteResult(
+			if (switched) base.copy(status = SysuerCliStatus.NEEDS_CAMPUS_NETWORK) else base,
+			switched,
+			e,
+		)
+	}
+
 	fun executeSync(
 		system: SysuerSystem,
 		request: Request,
 		requestCode: Int = 0,
-	): SysuerCliResponse = try {
-		session(system).http.client.newCall(request).execute().use { response ->
-			parseHttpResponse(system, response, requestCode)
-		}
-	} catch (e: IOException) {
-		if (hasCertPathError(e)) {
-			session(system).authorizationManager.isAccessible = false
-		}
-		SysuerCliFormatter.fromFailure(system, e, requestCode)
-	}
+	): SysuerCliResponse = executeSyncInternal(system, request, requestCode).response
 
 	fun executeSync(
 		system: SysuerSystem,
@@ -322,6 +353,65 @@ class SysuerCli(context: Context) {
 	): SysuerCliResponse = execute(system, buildRequest(system, path, data, type), requestCode)
 
 	/**
+	 * 执行无需校内登录会话的公开外部端点（`system = "external"`），返回统一 8 字段信封。
+	 */
+	suspend fun executeExternal(
+		url: String,
+		body: String? = null,
+		contentType: String? = null,
+		method: String? = null,
+		requestCode: Int = 0,
+	): SysuerCliResponse = withContext(Dispatchers.IO) {
+		var lastError: IOException? = null
+		for (attempt in 0..1) {
+			try {
+				val builder = externalHttp.generateRequest(url, body, contentType)
+				if (!method.isNullOrBlank() && method.equals("GET", ignoreCase = true) && body == null) {
+					builder.get()
+				}
+				return@withContext externalHttp.client.newCall(builder.build()).execute().use { response ->
+					val content = response.body.string()
+					val parsed = runCatching { com.miyuyan.sysuer.api.SysuerJson.parseToJsonElement(content) }.getOrNull()
+					val wrapped = when (parsed) {
+						is JsonObject -> parsed
+						is JsonArray -> buildJsonObject { put("data", parsed) }
+						else -> null
+					}
+					val ok = response.isSuccessful
+					SysuerCliResponse(
+						ok = ok,
+						status = if (ok) SysuerCliStatus.NORMAL else SysuerCliStatus.HTTP_ERROR,
+						httpCode = response.code,
+						code = wrapped?.get("code")?.let { (it as? JsonPrimitive)?.content?.toIntOrNull() }
+							?: response.code,
+						message = if (ok) "" else "HTTP ${response.code}",
+						data = parsed ?: if (content.isNotEmpty()) JsonPrimitive(content) else JsonNull,
+						system = "external",
+						requestCode = requestCode,
+					)
+				}
+			} catch (e: IOException) {
+				lastError = e
+				if (attempt == 0 && isTransientConnectionAbort(e)) {
+					externalHttp.client.connectionPool.evictAll()
+					continue
+				}
+				break
+			}
+		}
+		SysuerCliResponse(
+			ok = false,
+			status = SysuerCliStatus.NETWORK_ERROR,
+			httpCode = 0,
+			code = null,
+			message = lastError?.message.orEmpty(),
+			data = JsonNull,
+			system = "external",
+			requestCode = requestCode,
+		)
+	}
+
+	/**
 	 * 挂起执行请求，并在遇到 `NEEDS_LOGIN` 或 `NEEDS_CAMPUS_NETWORK` 时独立完成登录/WebVPN 切换后自动重试。
 	 */
 	suspend fun executeAndWait(
@@ -330,7 +420,7 @@ class SysuerCli(context: Context) {
 		data: String? = null,
 		type: String? = null,
 		requestCode: Int = 0,
-		maxRetries: Int = 2,
+		maxRetries: Int = 3,
 	): SysuerCliResponse = executeAndWait(
 			system = system,
 			request = buildRequest(system, path, data, type),
@@ -342,16 +432,48 @@ class SysuerCli(context: Context) {
 		system: SysuerSystem,
 		request: Request,
 		requestCode: Int = 0,
-		maxRetries: Int = 2,
+		maxRetries: Int = 3,
 	): SysuerCliResponse {
 		var currentRequest = request
 		var attempt = 0
+		var fallbackAttempted = false
+		var abortRetried = false
 		while (true) {
-			val response = execute(system, currentRequest, requestCode)
-			if (attempt >= maxRetries) return response
+			val result = withContext(Dispatchers.IO) {
+				executeSyncInternal(system, currentRequest, requestCode)
+			}
+			val response = result.response
+			if (
+				!abortRetried &&
+				attempt < maxRetries &&
+				response.status == SysuerCliStatus.NETWORK_ERROR &&
+				result.error != null &&
+				isTransientConnectionAbort(result.error)
+			) {
+				// 后台切换/休眠/网络抖动导致的连接中止（如 Software caused connection abort），清空连接池后重试一次
+				abortRetried = true
+				session(system).http.client.connectionPool.evictAll()
+				currentRequest = refreshRequest(system, currentRequest)
+				attempt++
+				continue
+			}
+			if (shouldRevertWebVpnFallback(fallbackAttempted, response.status)) {
+				revertWebVpnFallback(session(system).authorizationManager)
+				return response
+			}
+			if (attempt >= maxRetries) {
+				if (result.switchedToWebVpn) {
+					revertWebVpnFallback(session(system).authorizationManager)
+				}
+				return response
+			}
 			when (response.status) {
 				SysuerCliStatus.NEEDS_CAMPUS_NETWORK -> {
-					session(system).authorizationManager.isAccessible = false
+					if (result.switchedToWebVpn) {
+						fallbackAttempted = true
+					} else {
+						session(system).authorizationManager.isAccessible = false
+					}
 					currentRequest = refreshRequest(system, currentRequest)
 					attempt++
 				}
@@ -380,10 +502,9 @@ class SysuerCli(context: Context) {
 	) {
 		session(system).http.client.newCall(request).enqueue(object : Callback {
 			override fun onFailure(call: Call, e: IOException) {
-				if (hasCertPathError(e)) {
-					session(system).authorizationManager.isAccessible = false
-				}
-				onResult(SysuerCliFormatter.fromFailure(system, e, requestCode))
+				val switched = handleNetworkFailure(system, e)
+				val base = SysuerCliFormatter.fromFailure(system, e, requestCode)
+				onResult(if (switched) base.copy(status = SysuerCliStatus.NEEDS_CAMPUS_NETWORK) else base)
 			}
 
 			override fun onResponse(call: Call, response: Response) {
@@ -426,12 +547,70 @@ class SysuerCli(context: Context) {
 		}
 	}
 
-	private fun hasCertPathError(error: Throwable): Boolean {
-		var cause: Throwable? = error
-		while (cause != null) {
-			if (cause is CertPathValidatorException) return true
-			cause = cause.cause
+	private fun handleNetworkFailure(system: SysuerSystem, error: Throwable): Boolean {
+		if (!shouldFallbackToWebVpn(error)) return false
+		return trySwitchToWebVpn(session(system).authorizationManager)
+	}
+
+	companion object {
+		/** 判断异常是否表明直连校内域名不可达，应尝试切换至 WebVPN 备用地址。 */
+		internal fun shouldFallbackToWebVpn(error: Throwable): Boolean {
+			var cause: Throwable? = error
+			while (cause != null) {
+				if (
+					cause is CertPathValidatorException ||
+					cause is UnknownHostException ||
+					cause is ConnectException ||
+					cause is SocketTimeoutException
+				) {
+					return true
+				}
+				cause = cause.cause
+			}
+			return false
 		}
-		return false
+
+		/** 若当前为直连模式且存在不同的 WebVPN 备用 Host，则切换并返回 true。 */
+		internal fun trySwitchToWebVpn(auth: AuthorizationManager): Boolean {
+			if (!auth.isAccessible) return false
+			val previousHost = auth.host
+			auth.isAccessible = false
+			if (auth.host == previousHost) {
+				auth.isAccessible = true
+				return false
+			}
+			return true
+		}
+
+		/** 若自动切换至 WebVPN 后重试仍为网络/DNS 错误，则应回滚为直连模式，避免误判后锁死在 WebVPN。 */
+		internal fun shouldRevertWebVpnFallback(
+			fallbackAttempted: Boolean,
+			retryStatus: SysuerCliStatus,
+		): Boolean = fallbackAttempted && retryStatus == SysuerCliStatus.NETWORK_ERROR
+
+		/** 判断是否为后台/休眠/连接池复用导致的瞬时连接中止（清空连接池重试即可恢复，不应切 WebVPN）。 */
+		internal fun isTransientConnectionAbort(error: Throwable): Boolean {
+			var cause: Throwable? = error
+			while (cause != null) {
+				if (cause is EOFException) return true
+				if (cause is SocketException) {
+					val msg = cause.message.orEmpty()
+					if (
+						msg.contains("connection abort", ignoreCase = true) ||
+						msg.contains("connection reset", ignoreCase = true) ||
+						msg.contains("broken pipe", ignoreCase = true)
+					) {
+						return true
+					}
+				}
+				cause = cause.cause
+			}
+			return false
+		}
+
+		/** 将因自动回退而切换至 WebVPN 的 [AuthorizationManager] 恢复为直连模式。 */
+		internal fun revertWebVpnFallback(auth: AuthorizationManager) {
+			auth.isAccessible = true
+		}
 	}
 }

@@ -1,10 +1,8 @@
 package com.miyuyan.sysuer.widget
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
@@ -13,19 +11,17 @@ import android.widget.RemoteViews
 import androidx.core.widget.RemoteViewsCompat
 import androidx.core.widget.RemoteViewsCompat.setRemoteAdapter
 import com.miyuyan.sysuer.R
-import com.miyuyan.sysuer.academic.AgendaActivity
 import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.api.HttpManager
 import com.miyuyan.sysuer.api.TargetUrl
-import java.time.LocalDate
-import java.util.Locale
-import kotlinx.serialization.json.JsonObject
-import com.miyuyan.sysuer.api.parseJsonObject
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getInteger
 import com.miyuyan.sysuer.api.getBoolean
-import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getInteger
 import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.parseJsonObject
+import kotlinx.serialization.json.JsonObject
+import java.time.LocalDate
 
 class TomorrowClassWidget : AppWidgetProvider() {
 	lateinit var http: HttpManager
@@ -37,14 +33,14 @@ class TomorrowClassWidget : AppWidgetProvider() {
 		http = HttpManager().apply {
 			handler = object : Handler(Looper.getMainLooper()) {
 				override fun handleMessage(msg: Message) {
-					if (msg.what != -1 && msg.getData().getBoolean("isJSON")) {
+					if (msg.what != -1 && msg.data.getBoolean("isJSON")) {
 						val response = parseJsonObject(msg.obj as String?)
 						val remoteViews =
 							RemoteViews(context.packageName, R.layout.widget_today_class)
 						if (response?.getJsonObject("meta")?.getInteger("statusCode") == 200) {
 							val data = response.getJsonObject("data") ?: return
 							if (msg.what == 0) {
-								remoteViews.setTextViewText(R.id.day, data.getString("chooseTime"))
+								remoteViews.setTextViewText(R.id.day, data.getString("chooseTime").orEmpty())
 								val items = RemoteViewsCompat.RemoteCollectionItems.Builder()
 								val list = data.getJsonArray("list")
 								if (list != null) {
@@ -52,46 +48,38 @@ class TomorrowClassWidget : AppWidgetProvider() {
 										val item = e as? JsonObject ?: return@forEach
 										val view =
 											RemoteViews(context.packageName, R.layout.widget_item)
-										view.setTextViewText(
-												R.id.content,
-												"${context.getString(R.string.location)}：${
-													item.getString("place")
-												}\n${context.getString(R.string.time)}：${
-													item.getString(
-															"timeZone"
-													)
-												}"
+										val detail = WidgetUiHelper.formatCourseDetail(
+											context,
+											item.getString("place"),
+											item.getString("timeZone"),
 										)
-										view.setTextViewText(R.id.title, item.getString("title"))
+										WidgetUiHelper.bindCourseItem(
+											context,
+											view,
+											item.getString("title"),
+											detail,
+											withFillIn = true,
+										)
 										items.addItem(View.generateViewId().toLong(), view)
 									}
 									setRemoteAdapter(
-											context,
-											remoteViews,
-											R.layout.widget_item,
-											R.id.list,
-											items.build()
+										context,
+										remoteViews,
+										R.layout.widget_item,
+										R.id.list,
+										items.build(),
 									)
 									WidgetUpdateScheduler.scheduleDailyWidget(context)
 									remoteViews.setTextViewText(
-											R.id.week, String.format(
-											Locale.getDefault(),
-											"共%d节",
-											list.size
-									)
+										R.id.week,
+										context.getString(R.string.widget_total_classes, list.size),
 									)
 								}
 							}
-							remoteViews.setOnClickPendingIntent(
-									android.R.id.background, PendingIntent.getActivity(
-									context,
-									0,
-									Intent(context, AgendaActivity::class.java),
-									PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-							)
-							)
+							WidgetUiHelper.bindRootClick(context, remoteViews)
+							WidgetUiHelper.bindListBehaviors(context, remoteViews)
 							remoteViews.setTextViewText(
-									R.id.widget_name, context.getString(R.string.tomorrow_class)
+								R.id.widget_name, context.getString(R.string.tomorrow_class),
 							)
 							appWidgetIds.forEach {
 								appWidgetManager.updateAppWidget(it, remoteViews)
@@ -107,9 +95,9 @@ class TomorrowClassWidget : AppWidgetProvider() {
 	private fun tomorrowSchedule() {
 		val tomorrow = LocalDate.now().plusDays(1)
 		http.postRequest(
-				"https://mportal.sysu.edu.cn/newClient/api/schedule/newSchedule/getNextDaySchedule",
-				"{\"types\":[],\"startTime\":\"$tomorrow\",\"endTime\":\"${tomorrow.plusDays(1)}\"}",
-				0
+			"https://mportal.sysu.edu.cn/newClient/api/schedule/newSchedule/getNextDaySchedule",
+			"{\"types\":[],\"startTime\":\"$tomorrow\",\"endTime\":\"${tomorrow.plusDays(1)}\"}",
+			0,
 		)
 	}
 }

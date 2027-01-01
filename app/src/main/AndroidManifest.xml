@@ -48,54 +48,58 @@
         tools:ignore="UnusedAttribute">
         <activity
             android:name=".extra.DeveloperActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".browser.RichTextActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustPan" />
         <activity
             android:name=".life.ComplaintActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustPan" />
         <activity
             android:name=".extra.UpdateActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.HomeworkActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".life.EnergyActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.AgendaActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".browser.JsActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.AssistantEvaluationActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.PersonalInformationActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.DormActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.RoomQueryActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.ComposeCalendarDemoActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:label="Compose 日历" />
 
@@ -106,174 +110,185 @@
             android:foregroundServiceType="specialUse"
             android:permission="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+        <service
+            android:name=".model.McpForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Localhost MCP HTTP server for developer debugging" />
+        </service>
+
         <activity
             android:name=".academic.GradeForLevelActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.AssistantInfoActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.PhysicalFitnessTestResultActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.LeaveReturnRegistrationActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".life.NetPayActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".extra.CrashActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.CourseSelectedActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".todo.TodoActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.ExamActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".life.SchoolBusActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.AcademyNotificationActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".life.PayActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.SchoolWorkWarningActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.CourseCompletionActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.MajorInfoActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.RegistrationActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.CETActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
             android:name=".academic.SchoolEnrollmentActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.CourseQueryActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.CourseDetailActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.CourseSelectionActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".extra.PrivacyActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".extra.SysuCardActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:excludeFromRecents="true"
             android:exported="false"
             android:noHistory="true" />
         <activity
             android:name=".extra.SettingActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".extra.AboutActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.GradeActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".life.GymReservationActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".life.NewsActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.TrainingProgramActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.SchoolCalendarActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.EvaluationActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.CourseScheduleActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".browser.BrowserActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.ClassroomQueryActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".studentAffair.StudentPartTimeActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/icon"
@@ -291,6 +306,7 @@
 
         <activity-alias
             android:name=".MainActivityDark"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/icon_dark"
@@ -307,6 +323,7 @@
         </activity-alias>
         <activity-alias
             android:name=".MainActivityLight"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/icon_light"
@@ -323,6 +340,7 @@
         </activity-alias>
         <activity-alias
             android:name=".MainActivityDefault"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:enabled="false"
             android:exported="true"
             android:icon="@mipmap/icon"
@@ -415,18 +433,22 @@
 
         <activity
             android:name=".rainClass.RainClassActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.GradeForOnlineMarkingActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.PersonalTrainingProgramActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".academic.LeaveSlipActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
 

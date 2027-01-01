@@ -13,9 +13,9 @@ version: 1.0.0
 应用运行时向你提供以下能力（由 `SysuerCli` / `SysuerMcp` 与导航路由驱动）：
 
 1. **检索端点**：`list_endpoints(system?, keyword?, readOnly?)`
-   - 数据源：`assets/skills/sysuer-mcp/endpoints.json`（`schemaVersion: "2.0.0"`, `format: "agent-tools"`，与 `SysuerMcp.endpoints` 一致，共 170 个去重端点：143 只读 / 27 写操作）。
-   - 顶层提供 `description`、`responseEnvelope` 与 `systems`（13 个校园系统及 `external` 的中文名称、域名与功能简介）；每个端点包含 `id`、`name`、`description`、`readOnly`、`requiresConfirmation`、`method`、`path`、`bodyTemplate` 与 JSON Schema 格式的 `parameters`。
-   - 调用接口前必须先检索确认真实的 `id`、`method`、`path`、`parameters`、`readOnly` 与 `requiresConfirmation` 属性，**不得编造未收录的路径或参数**。
+   - 数据源：`assets/skills/sysuer-mcp/endpoints.json`（`schemaVersion: "3.0.0"`, `format: "agent-tools"`，与运行时 `SysuerMcp.endpoints` 一致，共 171 个去重端点：144 只读 / 27 写操作）。
+   - 顶层提供 `description`、`parameterSchemaGuide`、`responseEnvelope` 与 `systems`（13 个校园系统及 `external` 的中文名称、域名与功能简介）；每个端点包含 `id`、`name`、`description`、`readOnly`、`requiresConfirmation`、`method`、`path`、`bodyTemplate` 与增强版 JSON Schema `parameters`（每个参数均标注 `in` 位置、`format` 格式、可选值 `enum`/`enumDescriptions`、`default`/`example` 与参数来源 `source`：`endpoint`/`static_enum`/`user_input`/`derived`/`session`）。
+   - 调用接口前必须先检索确认真实的 `id`、`method`、`path`、`parameters`、`readOnly` 与 `requiresConfirmation` 属性；当参数 `source.type == "endpoint"` 时，先调用 `source.endpointId` 并从 `source.field` 提取真实取值，**不得编造未收录的路径或参数**。
 2. **调用接口**：`call_endpoint(endpointId, path?, body?, autoLogin?)`
    - 底层使用独立的 `SysuerCli` 执行请求，返回统一 8 字段 JSON 信封。
    - 默认 `autoLogin = true`（遇到登录过期或校园网不可达时自动尝试登录/切换 WebVPN 并重试）。
@@ -63,7 +63,7 @@ version: 1.0.0
 | `netpay` | 校园网费 | 网费账户、套餐、订单与缴费 | 9（3） |
 | `xinfang` | 投诉反馈 | 反馈记录查询、附件上传与提交 | 5（2） |
 | `iportal` | 逸讯资讯 | 新闻/活动/通知检索与详情 | 3（3） |
-| `pjxt` | 评教系统 | 评教任务、课程列表与问卷提交 | 3（2） |
+| `pjxt` | 评教系统 | 评教任务、课程列表、问卷题目与问卷提交 | 4（3） |
 | `tice` | 体测与体育积分 | 体测总分、体育积分与游泳达标（HTML 页面） | 3（3） |
 | `portal` | 统一门户 | 个人日程、校车线路与时刻表 | 2（2） |
 | `lms` | 在线教学平台（Moodle） | 近期作业与截止日程 | 1（1） |

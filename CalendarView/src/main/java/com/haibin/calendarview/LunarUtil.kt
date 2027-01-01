@@ -68,13 +68,14 @@ object LunarUtil {
 		val lunarY = index + SOLAR[0]
 		var lunarM = 1
 		offset += 1
-		(0..12).forEach {
-			val dm = if (getBitInt(days, 1, 12 - it) == 1) 30 else 29
+		for (i in 0..12) {
+			val dm = if (getBitInt(days, 1, 12 - i) == 1) 30 else 29
 			if (offset > dm) {
 				lunarM++
 				offset -= dm.toLong()
+			} else {
+				break
 			}
-			else return@forEach
 		}
 		val lunarD: Int = (offset).toInt()
 		val intArray = IntArray(4)

@@ -404,8 +404,9 @@ fun SettingRoute(
 								value?.let {
 									sp.language = it
 									// 必须在 Activity 存活时应用语言：attachBaseContext 里调用
-									// setApplicationLocales 会因没有已注册的 delegate 而被忽略，
-									// 这里由 appcompat/系统应用并自动重建所有 Activity
+									// setApplicationLocales 会因没有已注册的 delegate 而被忽略；
+									// Manifest 已声明 locale|layoutDirection，切换时不重建 Activity，
+									// 由 onConfigurationChanged 驱动 Compose 就地更新资源。
 									SettingManager.getInstance(context).setLanguage()
 								}
 							},

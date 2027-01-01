@@ -4,38 +4,55 @@
     android:id="@+id/item"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/widget_item_background"
+    android:baselineAligned="false"
     android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="8dp"
     tools:showIn="@layout/widget_next_class">
 
-    <TextView
+    <ImageView
+        android:id="@+id/accent_bar"
         android:layout_width="3dp"
         android:layout_height="match_parent"
-        android:layout_marginEnd="4dp"
-        android:background="@drawable/widget_divider_background" />
+        android:layout_marginEnd="8dp"
+        android:importantForAccessibility="no"
+        android:minHeight="32dp"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_divider_background" />
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/title"
-            style="@style/TextAppearance.Material3.TitleMedium.Emphasized"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="middle"
-            android:text="@string/course_name"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
             android:maxLines="2"
-            android:textColor="@color/widget_title_on_background" />
+            android:text="@string/course_name"
+            android:textColor="@color/widget_text_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/content"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:lineSpacingExtra="2sp"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="2"
             android:text="@string/course_detail"
-            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-            android:textColor="@color/widget_on_background" />
+            android:textColor="@color/widget_text_secondary"
+            android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

@@ -4,6 +4,17 @@
     <color name="widget_background">#231815</color>
     <color name="widget_on_background">#8C8C8C</color>
     <color name="widget_title_on_background">#ffffff</color>
+
+    <!-- Widget Semantic Tokens (Dark, API 26-30) -->
+    <color name="widget_surface">#181E1A</color>
+    <color name="widget_surface_item">#232B25</color>
+    <color name="widget_surface_stroke">#313B34</color>
+    <color name="widget_badge_background">#1D4730</color>
+    <color name="widget_badge_text">#9FE6B5</color>
+    <color name="widget_text_primary">#E6EDE8</color>
+    <color name="widget_text_secondary">#A6B2A9</color>
+    <color name="widget_accent">#7ED49A</color>
+    <color name="widget_accent_muted">#4E5B52</color>
     <!-- Dark Theme -->
     <color name="md_theme_primary">#80D59A</color>
     <color name="md_theme_onPrimary">#00391C</color>

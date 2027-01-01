@@ -14,4 +14,10 @@
     <dimen name="text_margin">16dp</dimen>
     <dimen name="zero_space">0dp</dimen>
     <dimen name="icon_size">24dp</dimen>
+
+    <!-- Widget Dimensions (API 26-30; overridden by system radii on API 31+) -->
+    <dimen name="widget_background_radius">20dp</dimen>
+    <dimen name="widget_inner_radius">12dp</dimen>
+    <dimen name="widget_padding">12dp</dimen>
+    <dimen name="widget_padding_compact">10dp</dimen>
 </resources>

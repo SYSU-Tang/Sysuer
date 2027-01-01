@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget Semantic Tokens (Light, API 31+ Material You Dynamic Colors) -->
+    <color name="widget_surface">@android:color/system_neutral1_10</color>
+    <color name="widget_surface_item">@android:color/system_neutral1_0</color>
+    <color name="widget_surface_stroke">@android:color/system_neutral2_100</color>
+    <color name="widget_badge_background">@android:color/system_accent1_100</color>
+    <color name="widget_badge_text">@android:color/system_accent1_800</color>
+    <color name="widget_text_primary">@android:color/system_neutral1_900</color>
+    <color name="widget_text_secondary">@android:color/system_neutral2_600</color>
+    <color name="widget_accent">@android:color/system_accent1_600</color>
+    <color name="widget_accent_muted">@android:color/system_neutral2_300</color>
+</resources>

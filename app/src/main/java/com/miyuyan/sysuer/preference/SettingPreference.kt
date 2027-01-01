@@ -3,6 +3,7 @@ package com.miyuyan.sysuer.preference
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.StateFlow
@@ -118,6 +119,34 @@ class SettingPreference(context: Context) {
 			store.set(BETA_CHECK, value)
 		}
 
+	/** 开发者模式：是否开启本地 MCP 服务 @default false */
+	var mcpEnabled: Boolean
+		get() = store.get(MCP_ENABLED, false)
+		set(value) {
+			store.set(MCP_ENABLED, value)
+		}
+
+	/** 开发者模式：本地 MCP 服务端口 @default 18765 */
+	var mcpPort: Int
+		get() = store.get(MCP_PORT, DEFAULT_MCP_PORT)
+		set(value) {
+			store.set(MCP_PORT, value.coerceIn(1024, 65535))
+		}
+
+	/** 开发者模式：本地 MCP 是否仅允许只读端点 @default true */
+	var mcpReadOnly: Boolean
+		get() = store.get(MCP_READ_ONLY, true)
+		set(value) {
+			store.set(MCP_READ_ONLY, value)
+		}
+
+	/** 开发者模式：本地 MCP 可选访问令牌（为空时不校验） @default "" */
+	var mcpToken: String
+		get() = store.get(MCP_TOKEN, "")
+		set(value) {
+			store.set(MCP_TOKEN, value.trim())
+		}
+
 	/** 逸仙码小程序的捷径链接 */
 	var qrCode: String
 		get() = store.get(QRCODE, "")
@@ -183,6 +212,8 @@ class SettingPreference(context: Context) {
 	companion object {
 		private const val FILE_NAME = "settings"
 
+		const val DEFAULT_MCP_PORT = 18765
+
 		internal val THEME = stringPreferencesKey("theme")
 		internal val UI_STYLE = stringPreferencesKey("ui_style")
 		internal val LANGUAGE = stringPreferencesKey("language")
@@ -195,6 +226,10 @@ class SettingPreference(context: Context) {
 		internal val SHARED_ANIMATION = booleanPreferencesKey("shared_animation")
 		internal val DEVELOPER_MODE = booleanPreferencesKey("developer_mode")
 		internal val BETA_CHECK = booleanPreferencesKey("beta_check")
+		internal val MCP_ENABLED = booleanPreferencesKey("mcp_enabled")
+		internal val MCP_PORT = intPreferencesKey("mcp_port")
+		internal val MCP_READ_ONLY = booleanPreferencesKey("mcp_read_only")
+		internal val MCP_TOKEN = stringPreferencesKey("mcp_token")
 		internal val QRCODE = stringPreferencesKey("qrcode")
 		internal val COURSE_DATE = stringPreferencesKey("course_date")
 		internal val DASHBOARD = stringSetPreferencesKey("dashboard")

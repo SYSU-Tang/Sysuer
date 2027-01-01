@@ -37,6 +37,7 @@ import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +70,7 @@ import com.miyuyan.sysuer.theme.LocalMiuixGlassEnabled
 import com.miyuyan.sysuer.theme.UiStyle
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.DropdownImpl
+import top.yukonga.miuix.kmp.basic.PopupPositionProvider as MiuixPopupPositionProvider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
@@ -266,96 +268,20 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 		onClear: () -> Unit,
 	) {
 		val hasDisabledEntry = entryEnabled?.any { !it } == true
+		val showClearAction = selectedIndex != null && !required
+		val safeIndex = selectedIndex?.takeIf { it in entries.indices } ?: 0
+		val showSummary = if (selectedIndex == null || (summary != null && summary != entries.getOrNull(selectedIndex))) {
+			summary
+		} else null
 		Column(modifier = modifier.fillMaxWidth()) {
-			if (entries.isNotEmpty() && (required || selectedIndex == null)) {
-				val safeIndex = selectedIndex?.takeIf { it in entries.indices } ?: 0
-				val showSummary = if (selectedIndex == null || (summary != null && summary != entries.getOrNull(selectedIndex))) {
-					summary
-				} else null
-				if (hasDisabledEntry) {
-					var expanded by remember { mutableStateOf(false) }
-					var anchorBounds by remember { mutableStateOf(Rect.Zero) }
-					val backdrop = LocalMiuixBackdrop.current
-					Box(modifier = Modifier.onGloballyPositioned { anchorBounds = it.boundsInWindow() }) {
-						BasicComponent(
-							modifier = Modifier.fillMaxWidth(),
-							title = title,
-							summary = showSummary ?: entries.getOrNull(safeIndex),
-							startAction = icon,
-							enabled = enabled,
-							onClick = if (enabled) { { expanded = true } } else null,
-							endActions = {
-								Icon(
-									imageVector = Icons.Rounded.KeyboardArrowDown,
-									tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-									contentDescription = null,
-									modifier = Modifier.size(20.dp),
-								)
-							},
-						)
-						if (expanded) {
-							if (LocalMiuixGlassEnabled.current && backdrop != null) {
-								val mounted = remember { mutableStateOf(true) }
-								PopupLayout(
-									visible = mounted,
-									enableWindowDim = false,
-									enableBackHandler = false,
-									enterTransition = EnterTransition.None,
-									exitTransition = ExitTransition.None,
-								) {
-									Box(modifier = Modifier.fillMaxSize()) {
-										GlassDropdownPopup(
-											show = true,
-											onDismissRequest = { expanded = false },
-											anchorBounds = anchorBounds,
-											backdrop = backdrop,
-										) {
-											entries.forEachIndexed { idx, label ->
-												val itemEnabled = entryEnabled.getOrNull(idx) ?: true
-												GlassPopupItem(
-													text = label,
-													selected = idx == selectedIndex,
-													enabled = itemEnabled,
-													onClick = {
-														expanded = false
-														onSelect(idx)
-													},
-												)
-											}
-										}
-									}
-								}
-							} else {
-								WindowListPopup(
-									show = true,
-									onDismissRequest = { expanded = false },
-								) {
-									Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-										entries.forEachIndexed { idx, label ->
-											val itemEnabled = entryEnabled.getOrNull(idx) ?: true
-											DropdownImpl(
-												text = label,
-												optionSize = entries.size,
-												isSelected = idx == selectedIndex,
-												index = idx,
-												enabled = itemEnabled,
-												onSelectedIndexChange = {
-													expanded = false
-													onSelect(idx)
-												},
-											)
-										}
-									}
-								}
-							}
-						}
-					}
-				} else if (LocalMiuixGlassEnabled.current && LocalMiuixBackdrop.current != null) {
+			if (entries.isNotEmpty() && !hasDisabledEntry && !showClearAction) {
+				val backdrop = LocalMiuixBackdrop.current
+				if (LocalMiuixGlassEnabled.current && backdrop != null) {
 					GlassDropdownPreference(
 						items = entries,
 						selectedIndex = safeIndex,
 						title = title,
-						backdrop = LocalMiuixBackdrop.current,
+						backdrop = backdrop,
 						summary = showSummary,
 						startAction = icon,
 						enabled = enabled,
@@ -375,24 +301,111 @@ object MiuixPreferenceStyleRenderer : PreferenceStyleRenderer {
 					)
 				}
 			} else {
-				BasicComponent(
-					modifier = Modifier.fillMaxWidth(),
-					title = title,
-					summary = summary,
-					startAction = icon,
-					enabled = enabled,
-					endActions = if (selectedIndex != null && !required) {
-						{
-							IconButton(onClick = onClear) {
-								Icon(
-									imageVector = Icons.Rounded.Close,
-									tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
-									contentDescription = stringResource(R.string.clear),
-								)
+				var expanded by remember { mutableStateOf(false) }
+				var anchorBounds by remember { mutableStateOf(Rect.Zero) }
+				val backdrop = LocalMiuixBackdrop.current
+				val canOpenMenu = enabled && entries.isNotEmpty()
+				val displaySummary = if (showClearAction) {
+					summary
+				} else {
+					showSummary ?: entries.getOrNull(safeIndex)
+				}
+				LaunchedEffect(canOpenMenu) {
+					if (!canOpenMenu) expanded = false
+				}
+				Box(modifier = Modifier.onGloballyPositioned { anchorBounds = it.boundsInWindow() }) {
+					BasicComponent(
+						modifier = Modifier.fillMaxWidth(),
+						title = title,
+						summary = displaySummary,
+						startAction = icon,
+						enabled = enabled,
+						onClick = if (canOpenMenu) { { expanded = true } } else null,
+						endActions = when {
+							showClearAction -> {
+								{
+									IconButton(onClick = onClear) {
+										Icon(
+											imageVector = Icons.Rounded.Close,
+											tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+											contentDescription = stringResource(R.string.clear),
+										)
+									}
+								}
+							}
+							entries.isNotEmpty() -> {
+								{
+									Icon(
+										imageVector = Icons.Rounded.KeyboardArrowDown,
+										tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
+										contentDescription = null,
+										modifier = Modifier.size(20.dp),
+									)
+								}
+							}
+							else -> null
+						},
+					)
+					if (canOpenMenu) {
+						if (LocalMiuixGlassEnabled.current && backdrop != null) {
+							if (expanded) {
+								val mounted = remember { mutableStateOf(true) }
+								PopupLayout(
+									visible = mounted,
+									enableWindowDim = false,
+									enableBackHandler = false,
+									enterTransition = EnterTransition.None,
+									exitTransition = ExitTransition.None,
+								) {
+									Box(modifier = Modifier.fillMaxSize()) {
+										GlassDropdownPopup(
+											show = true,
+											onDismissRequest = { expanded = false },
+											anchorBounds = anchorBounds,
+											backdrop = backdrop,
+										) {
+											entries.forEachIndexed { idx, label ->
+												val itemEnabled = entryEnabled?.getOrNull(idx) ?: true
+												GlassPopupItem(
+													text = label,
+													selected = idx == selectedIndex,
+													enabled = itemEnabled,
+													onClick = {
+														expanded = false
+														onSelect(idx)
+													},
+												)
+											}
+										}
+									}
+								}
+							}
+						} else {
+							WindowListPopup(
+								show = expanded,
+								alignment = MiuixPopupPositionProvider.Align.End,
+								onDismissRequest = { expanded = false },
+							) {
+								Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+									entries.forEachIndexed { idx, label ->
+										val itemEnabled = entryEnabled?.getOrNull(idx) ?: true
+										DropdownImpl(
+											text = label,
+											optionSize = entries.size,
+											isSelected = idx == selectedIndex,
+											index = idx,
+											enabled = itemEnabled,
+											onSelectedIndexChange = {
+												expanded = false
+												onSelect(idx)
+											},
+										)
+									}
+								}
 							}
 						}
-					} else null,
-				)
+					}
+				}
 			}
 		}
 	}

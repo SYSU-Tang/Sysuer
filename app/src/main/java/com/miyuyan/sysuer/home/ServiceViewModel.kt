@@ -24,6 +24,50 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 
+/**
+ * 获取当前生效的应用语言：优先取 AppCompat 应用内语言（兼容 API ≤ 32），
+ * 未指定（跟随系统）时回落到调用方传入的配置语言或 Application 资源配置语言。
+ */
+internal fun resolveCurrentLocales(
+	application: Application,
+	fallbackLocales: LocaleListCompat? = null,
+): LocaleListCompat {
+	val appLocales = AppCompatDelegate.getApplicationLocales()
+	return when {
+		!appLocales.isEmpty -> appLocales
+		fallbackLocales != null && !fallbackLocales.isEmpty -> fallbackLocales
+		else -> LocaleListCompat.wrap(application.resources.configuration.locales)
+	}
+}
+
+/**
+ * 返回匹配 [targetLocales] 的 [android.content.res.Resources]（API ≤ 32 下
+ * `application.resources` 不会自动跟随 AppCompat 应用内语言）。
+ */
+internal fun localizedResources(
+	application: Application,
+	targetLocales: LocaleListCompat = resolveCurrentLocales(application),
+): android.content.res.Resources {
+	val baseConfig = Configuration(application.resources.configuration)
+	(targetLocales.unwrap() as? android.os.LocaleList)
+		?.takeIf { !it.isEmpty }?.let(baseConfig::setLocales)
+	return application.createConfigurationContext(baseConfig).resources
+}
+
+/**
+ * 按 [targetLocales] 读取并解析 `R.raw.service` 服务分组配置。
+ */
+internal fun loadServiceGroupsForLocales(
+	application: Application,
+	targetLocales: LocaleListCompat = resolveCurrentLocales(application),
+): List<ServiceGroup> {
+	val text = localizedResources(application, targetLocales)
+		.openRawResource(R.raw.service).bufferedReader().use { it.readText() }
+	return runCatching {
+		SysuerJson.decodeFromString<List<ServiceGroup>>(text)
+	}.getOrDefault(emptyList())
+}
+
 class ServiceViewModel(application: Application) : AndroidViewModel(application) {
 	private val db by lazy { CollectionDatabase.getDatabase(application) }
 	private val _collection = mutableStateListOf<ServiceConfig>()
@@ -50,40 +94,23 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 	private val collectionGuard = LoadGuard<Unit>()
 
 	/**
-	 * 获取当前生效的应用语言：优先取 AppCompat 应用内语言（兼容 API ≤ 32），
-	 * 未指定（跟随系统）时回落到 Application 资源配置语言
-	 * */
-	private fun resolveCurrentLocales(): LocaleListCompat {
-		val appLocales = AppCompatDelegate.getApplicationLocales()
-		return if (!appLocales.isEmpty) appLocales
-		else LocaleListCompat.wrap(application.resources.configuration.locales)
-	}
-
-	/**
 	 * 异步加载服务数据。数据源为带语言限定符的 raw 资源（raw / raw-en），
-	 * 语言切换后 Activity 会重建但 ViewModel 保留，
-	 * 因此仅在当前生效的语言变化时清空并按新语言重新加载
-	 * */
-	fun loadServiceData() {
-		val targetLocales = resolveCurrentLocales()
+	 * 仅在当前生效的语言变化时清空并按新语言重新加载，同时同步刷新收藏列表文案。
+	 */
+	fun loadServiceData(fallbackLocales: LocaleListCompat? = null) {
+		val targetLocales = resolveCurrentLocales(application, fallbackLocales)
 		val normalized = targetLocales.toLanguageTags()
 		if (allItems.isNotEmpty() && normalized == loadedLocales) return
 		if (normalized == loadingLocales && loadServiceDataJob?.isActive == true) return
 		loadServiceDataJob?.cancel()
 		loadingLocales = normalized
 		loadServiceDataJob = viewModelScope.launch(Dispatchers.IO) {
-			val baseConfig = Configuration(application.resources.configuration)
-			(targetLocales.unwrap() as? android.os.LocaleList)
-				?.takeIf { !it.isEmpty }?.let(baseConfig::setLocales)
-			val resources = application.createConfigurationContext(baseConfig).resources
-			val text = resources.openRawResource(R.raw.service).bufferedReader().use { it.readText() }
-			val groups = runCatching {
-				SysuerJson.decodeFromString<List<ServiceGroup>>(text)
-			}.getOrDefault(emptyList())
+			val groups = loadServiceGroupsForLocales(application, targetLocales)
 			val newServiceData = groups.map { Pair(it.name, it.items) }
 			val newAllItems = groups.flatMap { it.items }
 			val newAlphabetData = ServiceIndexHelper.groupAlphabetically(newAllItems)
 			withContext(Dispatchers.Main) {
+				val prevLoadedLocales = loadedLocales
 				serviceData.clear()
 				serviceData.addAll(newServiceData)
 				alphabetData.clear()
@@ -92,6 +119,19 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 				allItems.addAll(newAllItems)
 				loadedLocales = normalized
 				loadingLocales = null
+				if (prevLoadedLocales != null && prevLoadedLocales != normalized) {
+					val itemById = newAllItems.associateBy { it.id }
+					if (_collection.isNotEmpty()) {
+						val localized = _collection.map { itemById[it.id] ?: it }
+						_collection.clear()
+						_collection.addAll(localized)
+					}
+					if (_orderCollection.isNotEmpty()) {
+						val localized = _orderCollection.map { itemById[it.id] ?: it }
+						_orderCollection.clear()
+						_orderCollection.addAll(localized)
+					}
+				}
 			}
 		}
 	}
@@ -100,9 +140,9 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 	val orderCollection: SnapshotStateList<ServiceConfig> = _orderCollection
 
 	/**
-	 * 收藏项展示名跟随当前语言：优先用 [allItems] 中当前语言的配置，
+	 * 收藏项展示名跟随当前语言：优先用 [items] 中当前语言的配置，
 	 * 找不到（如数据尚未加载或服务已下架）时回落到收藏时存储的 JSON 快照
-	 * */
+	 */
 	private fun List<ServiceCollectionEntity>.resolveConfigs(
 		items: List<ServiceConfig> = allItems
 	): List<ServiceConfig> =
@@ -132,9 +172,13 @@ class ServiceViewModel(application: Application) : AndroidViewModel(application)
 
 	fun loadOrderCollection() {
 		viewModelScope.launch(Dispatchers.IO) {
-			val refreshed = db.collectionDao().getCollectedServices().resolveConfigs()
-			_orderCollection.clear()
-			_orderCollection.addAll(refreshed)
+			loadServiceDataJob?.join()
+			val itemsSnapshot = withContext(Dispatchers.Main) { allItems.toList() }
+			val refreshed = db.collectionDao().getCollectedServices().resolveConfigs(itemsSnapshot)
+			withContext(Dispatchers.Main) {
+				_orderCollection.clear()
+				_orderCollection.addAll(refreshed)
+			}
 		}
 	}
 

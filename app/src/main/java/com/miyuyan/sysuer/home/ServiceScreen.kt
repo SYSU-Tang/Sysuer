@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
@@ -98,6 +99,7 @@ import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.net.toUri
+import androidx.core.os.LocaleListCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.navigation3.runtime.NavKey
 import com.mikepenz.markdown.compose.Markdown
@@ -193,8 +195,11 @@ internal fun ServiceScreen(
 		}
 	}
 
-	LaunchedEffect(Unit) {
-		serviceViewModel.loadServiceData()
+	val configuration = LocalConfiguration.current
+	val currentLocales = remember(configuration) { LocaleListCompat.wrap(configuration.locales) }
+	val localeTags = currentLocales.toLanguageTags()
+	LaunchedEffect(localeTags) {
+		serviceViewModel.loadServiceData(currentLocales)
 		serviceViewModel.loadCollection()
 	}
 	LaunchedEffect(Unit) {
