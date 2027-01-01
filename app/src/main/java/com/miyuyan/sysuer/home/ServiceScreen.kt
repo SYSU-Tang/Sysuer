@@ -262,9 +262,13 @@ internal fun ServiceScreen(
 		}
 	}
 
-	// 切换排序方式时回到列表顶部
+	// 仅在用户实际切换排序方式时回到列表顶部，避免从子页面返回重组时重置滚动位置
+	var lastSortModeName by rememberSaveable { mutableStateOf(sortMode.name) }
 	LaunchedEffect(sortMode) {
-		listState.scrollToItem(0)
+		if (sortMode.name != lastSortModeName) {
+			lastSortModeName = sortMode.name
+			listState.scrollToItem(0)
+		}
 	}
 
 	// 仅在滚动、触摸拖动或焦点落在滑动条上时显示快速滑动条，闲置后自动淡出

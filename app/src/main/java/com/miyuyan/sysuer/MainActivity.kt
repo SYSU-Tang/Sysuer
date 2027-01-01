@@ -97,6 +97,9 @@ import com.miyuyan.sysuer.extra.SettingRoute
 import com.miyuyan.sysuer.extra.UpdateRoute
 import com.miyuyan.sysuer.home.DashboardViewModel
 import com.miyuyan.sysuer.home.ServiceConfig
+import com.miyuyan.sysuer.ketangpai.KetangpaiDetailRoute
+import com.miyuyan.sysuer.ketangpai.KetangpaiHomeworkRoute
+import com.miyuyan.sysuer.ketangpai.KetangpaiRoute
 import com.miyuyan.sysuer.life.EnergyRoute
 import com.miyuyan.sysuer.life.GymRoute
 import com.miyuyan.sysuer.life.NetPayRoute
@@ -130,6 +133,9 @@ import com.miyuyan.sysuer.nav.Home
 import com.miyuyan.sysuer.nav.Homework
 import com.miyuyan.sysuer.nav.JsDetail
 import com.miyuyan.sysuer.nav.JsList
+import com.miyuyan.sysuer.nav.Ketangpai
+import com.miyuyan.sysuer.nav.KetangpaiDetail
+import com.miyuyan.sysuer.nav.KetangpaiHomework
 import com.miyuyan.sysuer.nav.LeaveReturnRegistration
 import com.miyuyan.sysuer.nav.LeaveReturnRegistrationDetail
 import com.miyuyan.sysuer.nav.LeaveSlip
@@ -143,6 +149,7 @@ import com.miyuyan.sysuer.nav.PhysicalFitnessTestResult
 import com.miyuyan.sysuer.nav.Privacy
 import com.miyuyan.sysuer.nav.RainClass
 import com.miyuyan.sysuer.nav.RainClassDetail
+import com.miyuyan.sysuer.nav.RainClassHomework
 import com.miyuyan.sysuer.nav.Registration
 import com.miyuyan.sysuer.nav.RichText
 import com.miyuyan.sysuer.nav.RoomQuery
@@ -157,6 +164,7 @@ import com.miyuyan.sysuer.nav.Todo
 import com.miyuyan.sysuer.nav.TrainingProgram
 import com.miyuyan.sysuer.nav.Update
 import com.miyuyan.sysuer.rainClass.RainClassDetailRoute
+import com.miyuyan.sysuer.rainClass.RainClassHomeworkRoute
 import com.miyuyan.sysuer.rainClass.RainClassRoute
 import com.miyuyan.sysuer.studentAffair.StudentPartTimeRoute
 import com.miyuyan.sysuer.theme.SysuerTheme
@@ -635,6 +643,37 @@ class MainActivity : BaseActivity() {
 								it,
 								sharedTransitionScope = this@SharedTransitionLayout,
 								animatedVisibilityScope = LocalNavAnimatedContentScope.current
+						)
+					}
+					entry<RainClassHomework>(metadata = ListDetailSceneStrategy.extraPane()) {
+						RainClassHomeworkRoute(
+								backStack = backStack,
+								navKey = it,
+								sharedTransitionScope = this@SharedTransitionLayout,
+								animatedVisibilityScope = LocalNavAnimatedContentScope.current,
+						)
+					}
+					entry<Ketangpai>(metadata = ListDetailSceneStrategy.detailPane()) {
+						KetangpaiRoute(
+								backStack,
+								sharedTransitionScope = this@SharedTransitionLayout,
+								animatedVisibilityScope = LocalNavAnimatedContentScope.current
+						)
+					}
+					entry<KetangpaiDetail>(metadata = ListDetailSceneStrategy.extraPane()) {
+						KetangpaiDetailRoute(
+								backStack,
+								it,
+								sharedTransitionScope = this@SharedTransitionLayout,
+								animatedVisibilityScope = LocalNavAnimatedContentScope.current
+						)
+					}
+					entry<KetangpaiHomework>(metadata = ListDetailSceneStrategy.extraPane()) {
+						KetangpaiHomeworkRoute(
+								backStack = backStack,
+								navKey = it,
+								sharedTransitionScope = this@SharedTransitionLayout,
+								animatedVisibilityScope = LocalNavAnimatedContentScope.current,
 						)
 					}
 					entry<AssistantEvaluation>(metadata = ListDetailSceneStrategy.detailPane()) {

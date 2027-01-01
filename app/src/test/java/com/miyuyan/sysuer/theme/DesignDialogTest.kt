@@ -1,5 +1,8 @@
 package com.miyuyan.sysuer.theme
 
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import com.miyuyan.sysuer.theme.design.DesignOverlayDefaults
 import com.miyuyan.sysuer.theme.design.buildDialogActionRows
 import com.miyuyan.sysuer.theme.design.resolveCouiDialogLayout
 import org.junit.Assert.assertEquals
@@ -61,5 +64,22 @@ class DesignDialogTest {
 		assertTrue(compactLandscapeManyActions.useAdaptiveDialog)
 		assertEquals(2, compactLandscapeManyActions.maxActionRows)
 		assertEquals(2, buildDialogActionRows(listOf("a", "b", "c", "d"), maxRows = 2).size)
+	}
+
+	@Test
+	fun overlayDefaults_keepCrossThemePaddingContractConsistent() {
+		assertEquals(24.dp, DesignOverlayDefaults.DialogContentHorizontalPadding)
+		assertEquals(16.dp, DesignOverlayDefaults.DialogContentToActionsSpacing)
+		assertEquals(
+			DesignOverlayDefaults.DialogContentToActionsSpacing,
+			DesignOverlayDefaults.DialogContentBottomPadding + 4.dp,
+		)
+		assertEquals(
+			DpSize(24.dp, 24.dp),
+			DesignOverlayDefaults.DialogInsideMargin,
+		)
+		assertEquals(DpSize(0.dp, 0.dp), DesignOverlayDefaults.SheetBodyInsideMargin)
+		assertEquals(16.dp, DesignOverlayDefaults.SheetHeaderHorizontalPadding)
+		assertEquals(16.dp, DesignOverlayDefaults.SheetBottomPadding)
 	}
 }

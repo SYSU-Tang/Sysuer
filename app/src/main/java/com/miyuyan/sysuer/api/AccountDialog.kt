@@ -1,6 +1,7 @@
 package com.miyuyan.sysuer.api
 
 import android.graphics.BitmapFactory
+import android.widget.ImageView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,7 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Visibility
@@ -18,7 +22,9 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -33,8 +40,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.model.RainClassModel
+import com.miyuyan.sysuer.rainClass.QrCode
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
+import com.miyuyan.sysuer.theme.design.DesignFilterChip
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 
 internal data class AccountDialogState(
@@ -73,11 +85,18 @@ internal fun AccountDialog(
 	onDismiss: () -> Unit,
 	onRefreshCaptcha: () -> Unit,
 	onConfirm: (username: String, password: String, captcha: String) -> Boolean,
+	title: String = stringResource(R.string.privacy),
+	initialHost: String = TargetHost.SYSU,
+	hostOptions: List<Pair<String, String>> = emptyList(),
+	onConfirmWithHost: ((host: String, username: String, password: String, captcha: String) -> Boolean)? = null,
+	onQrLoginSuccess: (() -> Unit)? = null,
 ) {
+	var selectedHost by remember(state.version, initialHost) { mutableStateOf(initialHost) }
 	var username by remember(state.version) { mutableStateOf(state.initialUsername) }
 	var password by remember(state.version) { mutableStateOf(state.initialPassword) }
 	var captcha by remember(state.version) { mutableStateOf(state.initialCaptcha) }
 	var passwordVisible by remember(state.version) { mutableStateOf(false) }
+	val isQrOnlyHost = selectedHost == TargetHost.YU_KE_TANG && onQrLoginSuccess != null
 
 	val captchaBitmap = remember(state.captchaBytes) {
 		state.captchaBytes?.let { bytes ->
@@ -86,31 +105,118 @@ internal fun AccountDialog(
 		}
 	}
 
+	val usernameLabel = stringResource(
+		if (hostOptions.isEmpty() || selectedHost == TargetHost.SYSU) R.string.net_id
+		else R.string.username
+	)
+
 	DesignAlertDialog(
-			title = stringResource(R.string.privacy),
+			title = title,
 			onDismissRequest = onDismiss,
-			confirmText = stringResource(android.R.string.ok),
+			confirmText = if (isQrOnlyHost) stringResource(R.string.close) else stringResource(android.R.string.ok),
 			onConfirm = {
-				if (onConfirm(username, password, captcha)) {
+				if (isQrOnlyHost) {
+					onDismiss()
+					return@DesignAlertDialog
+				}
+				val handled = if (onConfirmWithHost != null) {
+					onConfirmWithHost(selectedHost, username.trim(), password, captcha)
+				} else {
+					onConfirm(username, password, captcha)
+				}
+				if (handled) {
 					onDismiss()
 				}
 			},
-			dismissText = stringResource(R.string.cancel),
-			onDismiss = onDismiss,
+			dismissText = if (isQrOnlyHost) null else stringResource(R.string.cancel),
+			onDismiss = if (isQrOnlyHost) null else onDismiss,
 	) {
 		Column(
 				modifier = Modifier.fillMaxWidth(),
 				verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
+			if (hostOptions.isNotEmpty()) {
+				Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+					Text(
+						text = stringResource(R.string.account_host),
+						style = MaterialTheme.typography.labelMedium,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+					DesignChipGroup(
+						horizontalSpacing = 8.dp,
+						verticalSpacing = 4.dp,
+					) {
+						hostOptions.forEach { [host, label] ->
+							DesignFilterChip(
+								selected = selectedHost == host,
+								onClick = { selectedHost = host },
+								label = { Text(label) },
+							)
+						}
+					}
+					Text(
+						text = selectedHost,
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+				}
+			}
+
+			if (isQrOnlyHost) {
+				var qrSession by remember(selectedHost, state.version) { mutableStateOf<QrCode?>(null) }
+				DisposableEffect(selectedHost, state.version) {
+					onDispose {
+						qrSession?.cancel()
+						qrSession = null
+					}
+				}
+				Column(
+					modifier = Modifier.fillMaxWidth(),
+					horizontalAlignment = Alignment.CenterHorizontally,
+					verticalArrangement = Arrangement.spacedBy(10.dp),
+				) {
+					Text(
+						text = stringResource(R.string.rain_class_qr_only_hint),
+						style = MaterialTheme.typography.bodySmall,
+						color = MaterialTheme.colorScheme.onSurfaceVariant,
+					)
+					Box(
+						modifier = Modifier
+							.clip(RoundedCornerShape(12.dp))
+							.background(Color.White)
+							.padding(10.dp),
+						contentAlignment = Alignment.Center,
+					) {
+						AndroidView(
+							factory = { ctx ->
+								ImageView(ctx).apply {
+									scaleType = ImageView.ScaleType.FIT_CENTER
+									val rcModel = RainClassModel(ctx)
+									qrSession = rcModel.contextUtil.loginByQrCode(
+										host = TargetHost.YU_KE_TANG,
+										imageView = this,
+										afterLogin = {
+											post { onQrLoginSuccess.invoke() }
+										},
+									)
+								}
+							},
+							modifier = Modifier.size(200.dp),
+						)
+					}
+				}
+				return@Column
+			}
+
 			DesignOutlinedTextField(
 					value = username,
 					onValueChange = { username = it },
-					labelText = stringResource(R.string.net_id),
+					labelText = usernameLabel,
 					singleLine = true,
 					leadingIcon = {
 						Icon(
 								painter = painterResource(R.drawable.account),
-								contentDescription = stringResource(R.string.net_id),
+								contentDescription = usernameLabel,
 						)
 					},
 					keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),

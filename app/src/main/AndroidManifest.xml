@@ -82,6 +82,11 @@
             android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />
         <activity
+            android:name=".browser.JSEditorActivity"
+            android:configChanges="orientation|screenSize|locale|layoutDirection"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".academic.AssistantEvaluationActivity"
             android:configChanges="orientation|screenSize|locale|layoutDirection"
             android:exported="true" />

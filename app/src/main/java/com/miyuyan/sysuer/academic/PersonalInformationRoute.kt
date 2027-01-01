@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.miyuyan.sysuer.R
-import com.miyuyan.sysuer.api.CommonUtil.toStringOrDefault
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
@@ -22,6 +21,7 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.exportMarkdownMenuItem
 import kotlinx.serialization.json.JsonObject
+import com.miyuyan.sysuer.api.asStringOrEmpty
 import com.miyuyan.sysuer.api.getString
 import com.miyuyan.sysuer.api.getJsonObject
 import com.miyuyan.sysuer.api.getJsonArray
@@ -73,7 +73,7 @@ fun PersonalInformationRoute(
             if (data != null && data.isNotEmpty()) {
                 val rows = mutableStateListOf<RowData>()
                 data.forEach { [k, v] ->
-                    rows.add(RowData(dict.getOrDefault(k, k), toStringOrDefault<Any?>(v)))
+                    rows.add(RowData(dict.getOrDefault(k, k), v.asStringOrEmpty()))
                 }
                 sections.add(SectionData(title = item.getString("zdflmc"), rows = rows))
             } else {
@@ -83,7 +83,7 @@ fun PersonalInformationRoute(
                     j.forEach { [k, v] ->
                         val value = when (k) {
                             "gx", "gxrzzmm", "qdxl" -> (v as? JsonObject)?.getString("label")
-                            else -> "$v"
+                            else -> v.asStringOrEmpty()
                         }
                         rows.add(RowData(dict.getOrDefault(k, k), value))
                     }

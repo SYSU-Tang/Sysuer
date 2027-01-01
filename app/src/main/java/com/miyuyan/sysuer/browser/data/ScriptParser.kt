@@ -1,13 +1,13 @@
 package com.miyuyan.sysuer.browser.data
 
 import android.util.Log
+import com.miyuyan.sysuer.api.asStringOrEmpty
+import com.miyuyan.sysuer.api.toJsonArray
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
-import com.miyuyan.sysuer.api.toJsonArray
-import kotlinx.serialization.json.JsonArray
 
 object ScriptParser {
 	private val client = OkHttpClient()
@@ -174,14 +174,14 @@ object ScriptParser {
 		entity.downloadURL?.let { sb.append("// @downloadURL  $it\n") }
 		entity.supportURL?.let { sb.append("// @supportURL   $it\n") }
 
-		entity.matches.forEach { sb.append("// @match        $it\n") }
-		entity.includes.forEach { sb.append("// @include      $it\n") }
-		entity.excludes.forEach { sb.append("// @exclude      $it\n") }
-		entity.requires.forEach { sb.append("// @require      $it\n") }
-		entity.resources.forEach { sb.append("// @resource     $it\n") }
-		entity.connects.forEach { sb.append("// @connect      $it\n") }
-		entity.grants.forEach { sb.append("// @grant        $it\n") }
-		entity.antifeatures.forEach { sb.append("// @antifeature  $it\n") }
+		entity.matches.forEach { sb.append("// @match        ${it.asStringOrEmpty()}\n") }
+		entity.includes.forEach { sb.append("// @include      ${it.asStringOrEmpty()}\n") }
+		entity.excludes.forEach { sb.append("// @exclude      ${it.asStringOrEmpty()}\n") }
+		entity.requires.forEach { sb.append("// @require      ${it.asStringOrEmpty()}\n") }
+		entity.resources.forEach { sb.append("// @resource     ${it.asStringOrEmpty()}\n") }
+		entity.connects.forEach { sb.append("// @connect      ${it.asStringOrEmpty()}\n") }
+		entity.grants.forEach { sb.append("// @grant        ${it.asStringOrEmpty()}\n") }
+		entity.antifeatures.forEach { sb.append("// @antifeature  ${it.asStringOrEmpty()}\n") }
 
 		if (entity.runAt != "document-idle") sb.append("// @run-at       ${entity.runAt}\n")
 		if (entity.noframes == true) sb.append("// @noframes\n")

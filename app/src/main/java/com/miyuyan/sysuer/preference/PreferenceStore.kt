@@ -118,6 +118,9 @@ class PreferenceStore private constructor(
 
 	fun <T> get(key: Preferences.Key<T>, default: T): T = snapshot[key] ?: default
 
+	/** 返回当前全部键值对快照 */
+	fun asMap(): Map<Preferences.Key<*>, Any> = snapshot.asMap()
+
 	fun <T> set(key: Preferences.Key<T>, value: T) {
 		updateSnapshot { it[key] = value }
 		scope.launch { dataStore.edit { prefs -> prefs[key] = value } }

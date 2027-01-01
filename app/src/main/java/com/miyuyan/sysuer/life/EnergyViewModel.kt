@@ -34,6 +34,7 @@ import com.miyuyan.sysuer.api.getDouble
 import com.miyuyan.sysuer.api.getFloat
 import com.miyuyan.sysuer.api.getJsonObject
 import com.miyuyan.sysuer.api.getJsonArray
+import com.miyuyan.sysuer.api.asStringOrEmpty
 import com.miyuyan.sysuer.api.jsonObjects
 
 /** 单行键值信息（对应原 PreferenceAdapter 的 title/content/icon） */
@@ -776,7 +777,7 @@ class EnergyViewModel(application: Application) : AndroidViewModel(application){
 	private fun gotoWechat(data: JsonObject) {
 		val form = FormBody.Builder()
 		data.forEach { (key, value) ->
-			key?.let { form.add(it, "$value") }
+			form.add(key, value.asStringOrEmpty())
 		}
 		val request = model.http.generateRequest(
 				"https://fee.sysu.edu.cn/gateway/unifiedorder/pagepay", null, null

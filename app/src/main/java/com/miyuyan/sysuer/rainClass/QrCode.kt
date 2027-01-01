@@ -22,14 +22,28 @@ import com.miyuyan.sysuer.api.parseJsonObject
 import com.miyuyan.sysuer.api.jsonObjectOf
 import com.miyuyan.sysuer.api.getString
 
-class QrCode(private val imageView: ImageView? = null) {
+class QrCode(
+	private val imageView: ImageView? = null,
+	private val onQrCodeBitmap: ((Bitmap) -> Unit)? = null,
+) {
 	private var fetchQrcodeTimer: Timer? = null
 	private var webSocket: WebSocket? = null
 	private var loginMessage: JsonObject? = null
+	@Volatile
+	private var isCancelled = false
 	private val latch = CountDownLatch(1)
 
 	companion object {
 		private const val TAG = "QrCode"
+	}
+
+	fun cancel() {
+		isCancelled = true
+		fetchQrcodeTimer?.cancel()
+		fetchQrcodeTimer = null
+		webSocket?.close(1000, "Cancelled")
+		webSocket = null
+		latch.countDown()
 	}
 
 	fun run(): JsonObject? {
@@ -38,6 +52,10 @@ class QrCode(private val imageView: ImageView? = null) {
 
 		client.newWebSocket(request, object : WebSocketListener() {
 			override fun onOpen(webSocket: WebSocket, response: Response) {
+				if (isCancelled) {
+					webSocket.close(1000, "Cancelled")
+					return
+				}
 				Log.d(TAG, "Connection opened")
 				this@QrCode.webSocket = webSocket
 
@@ -120,6 +138,7 @@ class QrCode(private val imageView: ImageView? = null) {
 					bitmap[x, y] = if (imageMatrix.get(x, y)) Color.BLACK else Color.WHITE
 				}
 			}
+			onQrCodeBitmap?.invoke(bitmap)
 			imageView?.let { iv ->
 				iv.post {
 					Glide.with(iv.context).load(bitmap).into(iv)

@@ -917,7 +917,21 @@ internal fun MiuixActivityShell(
 						)
 					}
 				},
-				floatingActionButton = { floatingActionButton(pagerState.currentPage) },
+				floatingActionButton = {
+					val useRailNow = shouldUseNavigationRail() && navs.isNotEmpty()
+					val isFloatingOverlayBar = !useRailNow && navs.isNotEmpty() && (
+						navBarStyle == NavBarStyle.COUI ||
+							navBarStyle == NavBarStyle.MIUIX_GLASS ||
+							(navBarStyle == NavBarStyle.LIQUID_GLASS && isNavBarVisible)
+					)
+					val fabBottomOffset by androidx.compose.animation.core.animateDpAsState(
+						targetValue = if (isFloatingOverlayBar) 84.dp else 0.dp,
+						label = "miuixFabBottomOffset",
+					)
+					Box(modifier = Modifier.padding(bottom = fabBottomOffset)) {
+						floatingActionButton(pagerState.currentPage)
+					}
+				},
 			) { innerPadding ->
 				val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
 				val isFloatingCoui = !useRail && navBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
@@ -1162,10 +1176,18 @@ internal fun CouiActivityShell(
 					}
 				},
 				floatingActionButton = {
+					val isFloatingOverlayBar = !useRail && navs.isNotEmpty() && (
+						isFloatingMiuixGlass ||
+							(navBarStyle == NavBarStyle.LIQUID_GLASS && isNavBarVisible)
+					)
+					val fabBottomOffset by androidx.compose.animation.core.animateDpAsState(
+						targetValue = if (isFloatingOverlayBar) 84.dp else 0.dp,
+						label = "couiFabBottomOffset",
+					)
 					Box(
 						modifier = Modifier
 							.align(Alignment.BottomEnd)
-							.padding(16.dp),
+							.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + fabBottomOffset),
 					) {
 						floatingActionButton(pagerState.currentPage)
 					}
@@ -1270,10 +1292,11 @@ private fun SharedPagerBody(
 			end = innerPadding.calculateRightPadding(layoutDirection),
 		)
 	} else innerPadding
-	val overlayPadding = maxOf(
-		if (isFloatingBottomBar) 88.dp else 0.dp,
-		if (hasFab) 88.dp else 0.dp,
-	)
+	val overlayPadding = when {
+		isFloatingBottomBar && hasFab -> 160.dp
+		isFloatingBottomBar || hasFab -> 88.dp
+		else -> 0.dp
+	}
 	CompositionLocalProvider(LocalBottomOverlayPadding provides overlayPadding) {
 		if (tabs.isNotEmpty() || navs.isNotEmpty()) {
 			Box(modifier = Modifier.fillMaxSize()) {

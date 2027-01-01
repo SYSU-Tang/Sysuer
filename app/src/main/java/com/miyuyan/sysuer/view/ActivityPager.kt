@@ -450,7 +450,21 @@ fun ActivityPager(
 						)
 					}
 				},
-				floatingActionButton = { floatingActionButton(pagerState.currentPage) },
+				floatingActionButton = {
+					val useRailNow = shouldUseNavigationRail() && navs.isNotEmpty()
+					val isFloatingOverlayBar = !useRailNow && navs.isNotEmpty() && (
+						effectiveNavBarStyle == NavBarStyle.COUI ||
+							effectiveNavBarStyle == NavBarStyle.MIUIX_GLASS ||
+							(useLiquidGlass && isNavBarVisible)
+					)
+					val fabBottomOffset by androidx.compose.animation.core.animateDpAsState(
+						targetValue = if (isFloatingOverlayBar) 84.dp else 0.dp,
+						label = "fabBottomOffset",
+					)
+					Box(modifier = Modifier.padding(bottom = fabBottomOffset)) {
+						floatingActionButton(pagerState.currentPage)
+					}
+				},
 		) { innerPadding ->
 			val useRail = shouldUseNavigationRail() && navs.isNotEmpty()
 			val isFloatingCoui = !useRail && effectiveNavBarStyle == NavBarStyle.COUI && navs.isNotEmpty()
@@ -464,10 +478,11 @@ fun ActivityPager(
 					end = innerPadding.calculateRightPadding(layoutDirection),
 				)
 			} else innerPadding
-			val overlayPadding = maxOf(
-				if (isFloatingBottomBar) 88.dp else 0.dp,
-				if (hasFab) 88.dp else 0.dp,
-			)
+			val overlayPadding = when {
+				isFloatingBottomBar && hasFab -> 160.dp
+				isFloatingBottomBar || hasFab -> 88.dp
+				else -> 0.dp
+			}
 			CompositionLocalProvider(
 				LocalBottomOverlayPadding provides overlayPadding
 			) {

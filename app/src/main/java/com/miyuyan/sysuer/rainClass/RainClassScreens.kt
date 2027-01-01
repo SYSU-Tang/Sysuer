@@ -1,10 +1,16 @@
 package com.miyuyan.sysuer.rainClass
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import android.text.Html
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
@@ -39,10 +45,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.CardDefaults
-import com.miyuyan.sysuer.theme.design.DesignCard
-import com.miyuyan.sysuer.theme.design.DesignElevatedCard
-import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -53,12 +57,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,30 +86,41 @@ import coil.compose.AsyncImage
 import com.miyuyan.preference.LocalSharedTransitionEnabled
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.TargetHost
+import com.miyuyan.sysuer.api.getBoolean
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getJsonObject
+import com.miyuyan.sysuer.api.getLong
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.parseJsonObject
 import com.miyuyan.sysuer.browser.BrowserActivity
-import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.model.RainClassModel
+import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.nav.RainClassDetail
 import com.miyuyan.sysuer.rainClass.RainClassViewModel.Companion.formatTerm
 import com.miyuyan.sysuer.rainClass.RainClassViewModel.Companion.formatTimestampMillie
 import com.miyuyan.sysuer.rainClass.RainClassViewModel.Companion.getTermColor
+import com.miyuyan.sysuer.theme.design.DesignButton
+import com.miyuyan.sysuer.theme.design.DesignCard
+import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignPullToRefresh
 import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.SectionCard
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import com.miyuyan.sysuer.view.UiState
-import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
-import com.miyuyan.sysuer.theme.design.DesignCircularProgressIndicator
-import com.miyuyan.sysuer.theme.design.DesignButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
-import com.miyuyan.sysuer.api.parseJsonObject
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getInteger
-import com.miyuyan.sysuer.api.getIntValue
-import com.miyuyan.sysuer.api.getLong
-import com.miyuyan.sysuer.api.getBoolean
-import com.miyuyan.sysuer.api.getJsonObject
+import java.io.File
+import java.io.FileOutputStream
 
 @Composable
 fun CourseScreen(
@@ -115,6 +132,7 @@ fun CourseScreen(
 	val viewModel: RainClassViewModel = viewModel()
 	val courseList by viewModel.courseList.collectAsStateWithLifecycle()
 	val courseUiState by viewModel.courseUiState.collectAsStateWithLifecycle()
+	val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
 	val filteredList = remember(searchQuery, courseList) {
 		if (searchQuery.isBlank()) courseList
@@ -126,7 +144,12 @@ fun CourseScreen(
 		}
 	}
 
-	StatePage(state = courseUiState) {
+	DesignPullToRefresh(
+		isRefreshing = isRefreshing,
+		onRefresh = { viewModel.getCourseList(refresh = true) },
+		modifier = Modifier.fillMaxSize(),
+	) {
+	StatePage(state = courseUiState, onRetry = { viewModel.getCourseList(refresh = true) }) {
 		val gridState = rememberLazyGridState()
 		DesignFastScrollBarBox(
 			state = gridState,
@@ -220,6 +243,7 @@ fun CourseScreen(
 			}
 		}
 	}
+	}
 }
 
 @Composable
@@ -229,6 +253,7 @@ fun ExamScreen(
 	val viewModel: RainClassViewModel = viewModel()
 	val examList by viewModel.examList.collectAsStateWithLifecycle()
 	val examsUiState by viewModel.examsUiState.collectAsStateWithLifecycle()
+	val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 	var selectedExamJson by rememberSaveable { mutableStateOf<String?>(null) }
 	val selectedExam = remember(selectedExamJson) {
 		selectedExamJson?.let { parseJsonObject(it) }
@@ -244,6 +269,11 @@ fun ExamScreen(
 	}
 
 	Box(modifier = Modifier.fillMaxSize()) {
+		DesignPullToRefresh(
+			isRefreshing = isRefreshing,
+			onRefresh = { viewModel.getExams(refresh = true) },
+			modifier = Modifier.fillMaxSize(),
+		) {
 		Column(modifier = Modifier.fillMaxSize()) {
 			if (examsUiState == UiState.Loading) {
 				Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -281,6 +311,7 @@ fun ExamScreen(
 					}
 				}
 			}
+		}
 		}
 
 		AnimatedVisibility(
@@ -737,7 +768,7 @@ fun ProblemItem(problem: JsonObject, answer: String, onAnswerChange: (String) ->
 
 
 @Composable
-fun AccountScreen() {
+fun AccountScreen(backStack: MutableList<NavKey>? = null) {
 	val viewModel: RainClassViewModel = viewModel()
 	val userInfo by viewModel.userInfo.collectAsStateWithLifecycle()
 	val isLoginRequired by viewModel.isLoginRequired.collectAsStateWithLifecycle()
@@ -756,45 +787,99 @@ fun AccountScreen() {
 				DesignCircularProgressIndicator()
 			}
 		} else if (isLoginRequired) {
-			Text(text = stringResource(R.string.rain_class_scan_to_login), style = MaterialTheme.typography.titleMedium)
+			val context = LocalContext.current
+			val scope = rememberCoroutineScope()
+			var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+			var qrSession by remember { mutableStateOf<QrCode?>(null) }
+			DisposableEffect(Unit) {
+				onDispose {
+					qrSession?.cancel()
+					qrSession = null
+				}
+			}
+			Text(
+				text = stringResource(R.string.rain_class_scan_to_login),
+				style = MaterialTheme.typography.titleMedium,
+			)
 			Spacer(modifier = Modifier.height(16.dp))
 			DesignCard(elevation = CardDefaults.cardElevation()) {
-				AndroidView(factory = { ctx ->
-					ImageView(ctx).apply {
-						ctx.let {
-							val model = RainClassModel(it)
-							model.contextUtil.loginByQrCode(TargetHost.YU_KE_TANG, this) {
-								viewModel.getUserInfo()
+				Box(
+					modifier = Modifier
+						.background(Color.White)
+						.padding(12.dp),
+					contentAlignment = Alignment.Center,
+				) {
+					AndroidView(
+						factory = { ctx ->
+							ImageView(ctx).apply {
+								scaleType = ImageView.ScaleType.FIT_CENTER
+								val model = RainClassModel(ctx)
+								qrSession = model.contextUtil.loginByQrCode(
+									host = TargetHost.YU_KE_TANG,
+									imageView = this,
+									onQrCodeBitmap = { bitmap ->
+										post { qrBitmap = bitmap }
+									},
+									afterLogin = {
+										viewModel.getUserInfo()
+									},
+								)
 							}
+						},
+						modifier = Modifier.size(240.dp),
+					)
+				}
+			}
+			Spacer(modifier = Modifier.height(16.dp))
+			DesignFilledTonalButton(
+				enabled = qrBitmap != null,
+				onClick = {
+					val target = qrBitmap ?: return@DesignFilledTonalButton
+					scope.launch {
+						val saved = withContext(Dispatchers.IO) {
+							saveQrCodeBitmap(context, target)
 						}
+						Toast.makeText(
+							context,
+							if (saved) R.string.save_success else R.string.save_failed,
+							Toast.LENGTH_SHORT,
+						).show()
 					}
-				}, modifier = Modifier.fillMaxSize())
+				},
+			) {
+				Icon(
+					imageVector = Icons.Rounded.Download,
+					contentDescription = null,
+					modifier = Modifier.size(18.dp),
+				)
+				Spacer(modifier = Modifier.width(8.dp))
+				Text(stringResource(R.string.rain_class_save_qr_code))
+			}
+			if (backStack != null) {
+				Spacer(modifier = Modifier.height(8.dp))
+				DesignOutlinedButton(
+					onClick = { backStack.add(Browser("https://www.yuketang.cn/web")) },
+				) {
+					Text(stringResource(R.string.web_login))
+				}
 			}
 		} else if (userInfo != null) {
 			val info = userInfo!!
 			val noneString = stringResource(R.string.none)
-			val rows = remember {
-				mutableStateListOf<RowData>()
+			val nameLabel = stringResource(R.string.name)
+			val studentIdLabel = stringResource(R.string.student_id)
+			val universityLabel = stringResource(R.string.university)
+			val phoneLabel = stringResource(R.string.phone)
+			val emailLabel = stringResource(R.string.email)
+			val rows = remember(info, noneString, nameLabel, studentIdLabel, universityLabel, phoneLabel, emailLabel) {
+				mutableStateListOf(
+					RowData(nameLabel, info.getString("name", noneString)),
+					RowData(studentIdLabel, info.getString("school_number", noneString)),
+					RowData(universityLabel, info.getString("school", noneString)),
+					RowData(phoneLabel, info.getString("phone_number", noneString)),
+					RowData(emailLabel, info.getString("email", noneString)),
+				)
 			}
-			rows.addAll(
-					listOf(
-							RowData(
-									stringResource(R.string.name),
-									info.getString("name", noneString)
-							), RowData(
-							stringResource(R.string.student_id),
-							info.getString("school_number", noneString)
-					), RowData(
-							stringResource(R.string.university),
-							info.getString("school", noneString)
-					), RowData(
-							stringResource(R.string.phone),
-							info.getString("phone_number", noneString)
-					), RowData(
-							stringResource(R.string.email), info.getString("email", noneString)
-					)
-					)
-			)
 			AsyncImage(
 					model = info.getString("avatar"),
 					contentDescription = stringResource(R.string.user_avatar),
@@ -824,17 +909,9 @@ fun AccountInfoRow(label: String, value: String) {
 }
 
 fun syncCookiesToWeb(context: Context) {
-	val myCm = com.miyuyan.sysuer.api.CookieManager(context)
-	val webCm = android.webkit.CookieManager.getInstance()
-	webCm.setAcceptCookie(true)
-	listOf(
-			"www.yuketang.cn", "yuketang.cn", "xuetangx.com", "examination.xuetangx.com"
-	).forEach { host ->
-		myCm.get(host).forEach { cookie ->
-			webCm.setCookie(host, cookie)
-		}
-	}
-	webCm.flush()
+	com.miyuyan.sysuer.api.CookieManager.getInstance(context).syncHostsToWebView(
+		listOf("www.yuketang.cn", "yuketang.cn", "xuetangx.com", "examination.xuetangx.com"),
+	)
 }
 
 fun openExamInBrowser(
@@ -847,4 +924,38 @@ fun openExamInBrowser(
 	} else context.startActivity(
 			Intent(context, BrowserActivity::class.java).setData(url.toUri())
 	)
+}
+
+/** 将雨课堂登录二维码保存为 PNG 到系统相册 Pictures/SYSUER 目录 */
+private fun saveQrCodeBitmap(context: Context, bitmap: Bitmap): Boolean {
+	val fileName = "rainclass_qr_${System.currentTimeMillis()}.png"
+	return try {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+			val uri = context.contentResolver.insert(
+				MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+				ContentValues().apply {
+					put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+					put(MediaStore.MediaColumns.MIME_TYPE, "image/png")
+					put(
+						MediaStore.MediaColumns.RELATIVE_PATH,
+						Environment.DIRECTORY_PICTURES + "/SYSUER",
+					)
+				},
+			) ?: return false
+			context.contentResolver.openOutputStream(uri)?.use { out ->
+				bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+			} == true
+		} else {
+			val dir = File(
+				Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+				"SYSUER",
+			)
+			dir.mkdirs()
+			FileOutputStream(File(dir, fileName)).use { out ->
+				bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+			}
+		}
+	} catch (_: Exception) {
+		false
+	}
 }

@@ -473,6 +473,7 @@
         "id": 803,
         "name": "课堂派",
         "url": "https://www.ketangpai.com/",
+        "route": "Ketangpai",
         "description": "课堂派教学管理平台，作业提交、课堂考勤、成绩管理等"
       },
       {

@@ -2,6 +2,7 @@ package com.miyuyan.sysuer.browser.data
 
 import android.util.Log
 import android.webkit.WebView
+import com.miyuyan.sysuer.api.asStringOrEmpty
 import java.io.IOException
 
 /**
@@ -32,14 +33,14 @@ object ScriptManager {
 			if (script.state != 1 && !includeDisabled) return@filter false // 2. 检查黑名单 (excludes)
 			val allowAllUrls = script.run == 1
 			val isExcluded = script.excludes.any { pattern ->
-				matchUrlWithAllUrls("$pattern", url, supportsAllUrls && allowAllUrls)
+				matchUrlWithAllUrls(pattern.asStringOrEmpty(), url, supportsAllUrls && allowAllUrls)
 			}
 			if (isExcluded) return@filter false // 3. 检查白名单 (matches & includes)
 			val isMatched = script.matches.any { pattern ->
-				matchUrlWithAllUrls("$pattern", url, supportsAllUrls && allowAllUrls)
+				matchUrlWithAllUrls(pattern.asStringOrEmpty(), url, supportsAllUrls && allowAllUrls)
 			}
 			val isIncluded = script.includes.any { pattern ->
-				matchUrlWithAllUrls("$pattern", url, supportsAllUrls && allowAllUrls)
+				matchUrlWithAllUrls(pattern.asStringOrEmpty(), url, supportsAllUrls && allowAllUrls)
 			}
 
 			isMatched || isIncluded

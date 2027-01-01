@@ -62,6 +62,7 @@ import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.StaggerScreen
 import com.miyuyan.sysuer.view.StatePage
 import kotlinx.coroutines.launch
+import com.miyuyan.sysuer.theme.design.DesignBreadcrumb
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignRadioButton
 import com.miyuyan.sysuer.theme.design.DesignFloatingToolbarHost
@@ -126,7 +127,27 @@ fun EvaluationRoute(
 			},
 			snackbar = snackbarHostState,
 			isNestedScrollEnabled = false,
+			isTopBarContentFixed = true,
 			onNavigationClick = navigateBackLevel,
+			topBarContent = {
+				if (level > 0) {
+					EvaluationBreadcrumb(
+						level = level,
+						rootTitle = root,
+						taskTitle = taskTitle.orEmpty(),
+						courseTitle = courseTitle.orEmpty(),
+						onNavigate = { target ->
+							if (target == level) return@EvaluationBreadcrumb
+							val prev = level
+							level = target
+							when {
+								prev == 2 && target == 1 -> viewModel.refreshCoursesIfDirty()
+								target == 0 -> viewModel.refreshTasksIfDirty()
+							}
+						},
+					)
+				}
+			},
 			sharedTransitionScope = sharedTransitionScope,
 			animatedVisibilityScope = animatedVisibilityScope,
 			sharedKey = "Evaluation",
@@ -156,6 +177,30 @@ fun EvaluationRoute(
 			)
 		}
 	}
+}
+
+/** 评教顶部面包屑：评教 > 评价任务 > 被评课程，点击可回退到对应层级 */
+@Composable
+private fun EvaluationBreadcrumb(
+	level: Int,
+	rootTitle: String,
+	taskTitle: String,
+	courseTitle: String,
+	onNavigate: (Int) -> Unit,
+) {
+	val items = buildList {
+		add(rootTitle)
+		if (level >= 1) add(taskTitle.ifBlank { rootTitle })
+		if (level >= 2) add(courseTitle.ifBlank { rootTitle })
+	}
+	DesignBreadcrumb(
+		items = items,
+		onItemClick = onNavigate,
+		contentPadding = PaddingValues(
+			horizontal = dimensionResource(R.dimen.horizontal_margin),
+			vertical = dimensionResource(R.dimen.vertical_margin),
+		),
+	)
 }
 
 // ================================================================================================

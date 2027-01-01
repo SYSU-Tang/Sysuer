@@ -89,6 +89,9 @@ fun JsonElement?.asStringOrNull(): String? = when (this) {
 	else -> toString()
 }
 
+/** 将 [JsonElement] 递归转换为字符串表示；null 或 [JsonNull] 返回空字符串。 */
+fun JsonElement?.asStringOrEmpty(): String = asStringOrNull().orEmpty()
+
 fun JsonObject.getString(key: String): String? = this[key].asStringOrNull()
 
 fun JsonObject.getString(key: String, default: String): String = getString(key) ?: default

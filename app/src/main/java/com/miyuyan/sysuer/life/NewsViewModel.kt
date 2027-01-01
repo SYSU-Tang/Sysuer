@@ -15,6 +15,7 @@ import com.miyuyan.sysuer.api.jsonObjectOf
 import com.miyuyan.sysuer.api.getJsonObject
 import com.miyuyan.sysuer.api.getJsonArray
 import com.miyuyan.sysuer.api.jsonObjects
+import com.miyuyan.sysuer.api.strings
 
 class NewsViewModel(application: Application) : AndroidViewModel(application) {
 	private val model: IportalModel = IportalModel(application)
@@ -59,7 +60,7 @@ class NewsViewModel(application: Application) : AndroidViewModel(application) {
 				when (code) {
 					SUGGEST_REQUEST -> {
 						val suggests = response.getJsonObject("data")?.getJsonArray("suggests")
-						_suggestions.value = suggests?.map { it.toString() } ?: emptyList()
+						_suggestions.value = suggests?.strings() ?: emptyList()
 					}
 
 					TAB_NEWS -> {

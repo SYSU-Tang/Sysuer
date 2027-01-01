@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -545,6 +546,35 @@ internal fun resolveCouiDialogLayout(
 }
 
 /**
+ * 三风格（Material 3 / Miuix HyperOS 3 & 4 / COUI）统一的弹窗与底部弹层内边距规范。
+ */
+object DesignOverlayDefaults {
+	/** 弹窗正文水平内边距（对齐 M3 AlertDialog、Miuix DialogDefaults 与 COUI contentPadding） */
+	val DialogContentHorizontalPadding = 24.dp
+
+	/** COUI 弹窗正文上边距：与 titleBottom(6dp) 叠加为 12dp，对齐 Miuix title→content 间距 */
+	val DialogContentTopPadding = 6.dp
+
+	/** COUI 弹窗正文下边距：与 buttonTopPadding(4dp) 叠加为 16dp，对齐 Miuix 正文→按钮间距 */
+	val DialogContentBottomPadding = 12.dp
+
+	/** 弹窗正文与操作按钮区的统一垂直间距 */
+	val DialogContentToActionsSpacing = 16.dp
+
+	/** Miuix 弹窗统一内边距 */
+	val DialogInsideMargin = DpSize(DialogContentHorizontalPadding, DialogContentHorizontalPadding)
+
+	/** 底部弹层正文容器内边距：统一置 0dp，由子内容自行控制水平边距，避免 Miuix 默认 24dp 叠加双层留白 */
+	val SheetBodyInsideMargin = DpSize(0.dp, 0.dp)
+
+	/** 底部弹层标题栏水平内边距（对齐 COUI SheetToolbar.toolbarHorizontalPadding） */
+	val SheetHeaderHorizontalPadding = 16.dp
+
+	/** 底部弹层底部安全留白（位于系统导航栏 inset 之上） */
+	val SheetBottomPadding = 16.dp
+}
+
+/**
  * 三风格统一的弹窗原语（常规 1~3 按钮便捷重载），按 [LocalUiStyle] 自动分派至
  * Material 3 / Miuix / COUI 原生弹窗，并保证 COUI 弹窗内置规范内边距与主次按钮层级。
  */
@@ -625,6 +655,7 @@ fun DesignAlertDialog(
 					show = true,
 					title = title,
 					backdrop = miuixBackdrop,
+					insideMargin = DesignOverlayDefaults.DialogInsideMargin,
 					onDismissRequest = onDismissRequest,
 				) {
 					Column(modifier = Modifier.fillMaxWidth()) {
@@ -636,7 +667,7 @@ fun DesignAlertDialog(
 								content()
 							}
 						}
-						Spacer(modifier = Modifier.height(16.dp))
+						Spacer(modifier = Modifier.height(DesignOverlayDefaults.DialogContentToActionsSpacing))
 						MiuixGlassDialogActions(actions)
 					}
 				}
@@ -644,6 +675,7 @@ fun DesignAlertDialog(
 				WindowDialog(
 					show = true,
 					title = title,
+					insideMargin = DesignOverlayDefaults.DialogInsideMargin,
 					onDismissRequest = onDismissRequest,
 				) {
 					Column(modifier = Modifier.fillMaxWidth()) {
@@ -652,7 +684,7 @@ fun DesignAlertDialog(
 								content()
 							}
 						}
-						Spacer(modifier = Modifier.height(16.dp))
+						Spacer(modifier = Modifier.height(DesignOverlayDefaults.DialogContentToActionsSpacing))
 						MiuixWindowDialogActions(actions)
 					}
 				}
@@ -726,10 +758,10 @@ fun DesignAlertDialog(
 							modifier = Modifier
 								.fillMaxWidth()
 								.padding(
-									start = CouiDialogDefaults.contentPadding,
-									end = CouiDialogDefaults.contentPadding,
-									top = 8.dp,
-									bottom = 12.dp,
+									start = DesignOverlayDefaults.DialogContentHorizontalPadding,
+									end = DesignOverlayDefaults.DialogContentHorizontalPadding,
+									top = DesignOverlayDefaults.DialogContentTopPadding,
+									bottom = DesignOverlayDefaults.DialogContentBottomPadding,
 								),
 						) {
 							CompositionLocalProvider(
@@ -830,10 +862,10 @@ private fun CouiAdaptiveDialog(
 						.fillMaxWidth()
 						.verticalScroll(rememberScrollState())
 						.padding(
-							start = CouiDialogDefaults.contentPadding,
-							end = CouiDialogDefaults.contentPadding,
-							top = 8.dp,
-							bottom = 12.dp,
+							start = DesignOverlayDefaults.DialogContentHorizontalPadding,
+							end = DesignOverlayDefaults.DialogContentHorizontalPadding,
+							top = DesignOverlayDefaults.DialogContentTopPadding,
+							bottom = DesignOverlayDefaults.DialogContentBottomPadding,
 						),
 				) {
 					CompositionLocalProvider(
@@ -992,6 +1024,7 @@ fun DesignCustomDialog(
 					show = true,
 					title = title,
 					backdrop = miuixBackdrop,
+					insideMargin = DesignOverlayDefaults.DialogInsideMargin,
 					onDismissRequest = onDismissRequest,
 				) {
 					Column(modifier = Modifier.fillMaxWidth()) {
@@ -1001,7 +1034,7 @@ fun DesignCustomDialog(
 						) {
 							content()
 						}
-						Spacer(modifier = Modifier.height(12.dp))
+						Spacer(modifier = Modifier.height(DesignOverlayDefaults.DialogContentToActionsSpacing))
 						Row(
 							modifier = Modifier.fillMaxWidth(),
 							horizontalArrangement = Arrangement.End,
@@ -1015,13 +1048,14 @@ fun DesignCustomDialog(
 				WindowDialog(
 					show = true,
 					title = title,
+					insideMargin = DesignOverlayDefaults.DialogInsideMargin,
 					onDismissRequest = onDismissRequest,
 				) {
 					Column(modifier = Modifier.fillMaxWidth()) {
 						CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onSurface) {
 							content()
 						}
-						Spacer(modifier = Modifier.height(12.dp))
+						Spacer(modifier = Modifier.height(DesignOverlayDefaults.DialogContentToActionsSpacing))
 						Row(
 							modifier = Modifier.fillMaxWidth(),
 							horizontalArrangement = Arrangement.End,

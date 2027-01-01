@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -70,9 +71,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.ElevatedFilterChip
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -185,6 +188,7 @@ import io.github.suqi8.coui.kmp.basic.BreadcrumbBar as SuqiBreadcrumbBar
 import io.github.suqi8.coui.kmp.basic.BreadcrumbItem as SuqiBreadcrumbItem
 import io.github.suqi8.coui.kmp.basic.ChipGroup as SuqiChipGroup
 import io.github.suqi8.coui.kmp.basic.CircularProgressIndicator as SuqiCircularProgressIndicator
+import io.github.suqi8.coui.kmp.basic.FloatingActionButton as SuqiFloatingActionButton
 import io.github.suqi8.coui.kmp.basic.ProgressIndicatorDefaults as SuqiProgressIndicatorDefaults
 import io.github.suqi8.coui.kmp.basic.VerticalDivider as SuqiVerticalDivider
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar as MiuixBreadcrumbBar
@@ -194,6 +198,7 @@ import top.yukonga.miuix.kmp.basic.Button as MiuixButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults as MiuixButtonDefaults
 import top.yukonga.miuix.kmp.basic.Checkbox as MiuixCheckbox
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator as MiuixCircularProgressIndicator
+import top.yukonga.miuix.kmp.basic.FloatingActionButton as MiuixFloatingActionButton
 import top.yukonga.miuix.kmp.basic.FloatingToolbar as MiuixFloatingToolbar
 import top.yukonga.miuix.kmp.basic.HorizontalDivider as MiuixHorizontalDivider
 import top.yukonga.miuix.kmp.basic.NumberPicker as MiuixNumberPicker
@@ -1261,11 +1266,20 @@ fun DesignBottomSheet(
 						backdrop = miuixBackdrop,
 						modifier = modifier,
 						title = title,
+						insideMargin = DesignOverlayDefaults.SheetBodyInsideMargin,
 						startAction = leadingAction?.let { action ->
-							{ MiuixSheetActionButton(action) }
+							{
+								Box(Modifier.padding(start = DesignOverlayDefaults.SheetHeaderHorizontalPadding)) {
+									MiuixSheetActionButton(action)
+								}
+							}
 						},
 						endAction = trailingAction?.let { action ->
-							{ MiuixSheetActionButton(action) }
+							{
+								Box(Modifier.padding(end = DesignOverlayDefaults.SheetHeaderHorizontalPadding)) {
+									MiuixSheetActionButton(action)
+								}
+							}
 						},
 						onDismissRequest = onDismissRequest,
 				) { _ ->
@@ -1273,7 +1287,13 @@ fun DesignBottomSheet(
 							LocalInsideMiuixGlassSurface provides true,
 							LocalContentColor provides MiuixTheme.colorScheme.onSurface,
 					) {
-						Column(modifier = Modifier.fillMaxWidth(), content = content)
+						Column(
+								modifier = Modifier
+									.fillMaxWidth()
+									.navigationBarsPadding()
+									.padding(bottom = DesignOverlayDefaults.SheetBottomPadding),
+								content = content,
+						)
 					}
 				}
 			} else {
@@ -1281,18 +1301,33 @@ fun DesignBottomSheet(
 						show = true,
 						modifier = modifier,
 						title = title,
+						insideMargin = DesignOverlayDefaults.SheetBodyInsideMargin,
 						startAction = leadingAction?.let { action ->
-							{ MiuixSheetActionButton(action) }
+							{
+								Box(Modifier.padding(start = DesignOverlayDefaults.SheetHeaderHorizontalPadding)) {
+									MiuixSheetActionButton(action)
+								}
+							}
 						},
 						endAction = trailingAction?.let { action ->
-							{ MiuixSheetActionButton(action) }
+							{
+								Box(Modifier.padding(end = DesignOverlayDefaults.SheetHeaderHorizontalPadding)) {
+									MiuixSheetActionButton(action)
+								}
+							}
 						},
 						onDismissRequest = onDismissRequest,
 				) {
 					CompositionLocalProvider(
 							LocalContentColor provides MiuixTheme.colorScheme.onSurface,
 					) {
-						Column(modifier = Modifier.fillMaxWidth(), content = content)
+						Column(
+								modifier = Modifier
+									.fillMaxWidth()
+									.navigationBarsPadding()
+									.padding(bottom = DesignOverlayDefaults.SheetBottomPadding),
+								content = content,
+						)
 					}
 				}
 			}
@@ -1347,7 +1382,7 @@ fun DesignBottomSheet(
 					Column(
 							modifier = Modifier
 								.fillMaxWidth()
-								.padding(bottom = 16.dp),
+								.padding(bottom = DesignOverlayDefaults.SheetBottomPadding),
 							content = content,
 					)
 				}
@@ -1368,7 +1403,7 @@ fun DesignBottomSheet(
 						Column(
 								modifier = Modifier
 									.fillMaxWidth()
-									.padding(bottom = 16.dp),
+									.padding(bottom = DesignOverlayDefaults.SheetBottomPadding),
 								content = content,
 						)
 					},
@@ -1390,7 +1425,7 @@ fun DesignBottomSheet(
 					Column(
 							modifier = Modifier
 								.fillMaxWidth()
-								.padding(bottom = 16.dp),
+								.padding(bottom = DesignOverlayDefaults.SheetBottomPadding),
 							content = content,
 					)
 				},
@@ -1434,9 +1469,14 @@ private fun ColumnScope.Material3SheetHeader(
 			Text(
 					text = title,
 					style = MaterialTheme.typography.titleMedium,
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
 					modifier = Modifier
 						.align(Alignment.CenterHorizontally)
-						.padding(bottom = 8.dp),
+						.padding(
+								horizontal = DesignOverlayDefaults.SheetHeaderHorizontalPadding,
+								vertical = 4.dp,
+						),
 			)
 		}
 		return
@@ -1444,7 +1484,10 @@ private fun ColumnScope.Material3SheetHeader(
 	Box(
 			modifier = Modifier
 				.fillMaxWidth()
-				.padding(horizontal = 12.dp, vertical = 4.dp),
+				.padding(
+						horizontal = DesignOverlayDefaults.SheetHeaderHorizontalPadding,
+						vertical = 4.dp,
+				),
 	) {
 		if (leadingAction != null) {
 			TextButton(
@@ -3307,8 +3350,140 @@ private fun ThemeIndexBar(
 	}
 }
 
+// ==================== FloatingActionButton ====================
 
+/**
+ * 主题自适应的悬浮操作按钮：
+ * - Miuix (HyperOS 3 / 4)：原生 [MiuixFloatingActionButton]（圆形主色与阴影）。
+ * - COUI (API 31+)：原生 [SuqiFloatingActionButton]（COUI 17 材质光影与触觉反馈）。
+ * - Material 3：标准 [FloatingActionButton]。
+ */
+@Composable
+fun DesignFloatingActionButton(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier,
+	content: @Composable () -> Unit,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixFloatingActionButton(
+			onClick = onClick,
+			modifier = modifier,
+		) {
+			CompositionLocalProvider(LocalContentColor provides MiuixTheme.colorScheme.onPrimary) {
+				content()
+			}
+		}
 
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			SuqiFloatingActionButton(
+				onClick = onClick,
+				modifier = modifier,
+			) {
+				CompositionLocalProvider(LocalContentColor provides COUITheme.colorScheme.onPrimary) {
+					content()
+				}
+			}
+		} else {
+			FloatingActionButton(
+				onClick = onClick,
+				modifier = modifier,
+				content = content,
+			)
+		}
 
+		else -> FloatingActionButton(
+			onClick = onClick,
+			modifier = modifier,
+			content = content,
+		)
+	}
+}
 
+/**
+ * 主题自适应的扩展悬浮操作按钮（图标 + 可折叠文本标签）：
+ * - Miuix (HyperOS 3 / 4)：原生 [MiuixFloatingActionButton] 搭配胶囊形状与展开动画。
+ * - COUI (API 31+)：原生 [SuqiFloatingActionButton] 搭配胶囊形状与 COUI 17 材质/震动反馈。
+ * - Material 3：标准 [ExtendedFloatingActionButton]。
+ */
+@Composable
+fun DesignExtendedFloatingActionButton(
+	onClick: () -> Unit,
+	icon: @Composable () -> Unit,
+	text: @Composable () -> Unit,
+	modifier: Modifier = Modifier,
+	expanded: Boolean = true,
+) {
+	when (LocalUiStyle.current) {
+		UiStyle.MIUIX -> MiuixFloatingActionButton(
+			onClick = onClick,
+			modifier = modifier,
+			shape = CircleShape,
+			minWidth = 56.dp,
+			minHeight = 56.dp,
+		) {
+			CompositionLocalProvider(
+				LocalContentColor provides MiuixTheme.colorScheme.onPrimary,
+				LocalTextStyle provides MiuixTheme.textStyles.button,
+			) {
+				Row(
+					modifier = Modifier.padding(horizontal = if (expanded) 18.dp else 0.dp),
+					verticalAlignment = Alignment.CenterVertically,
+					horizontalArrangement = Arrangement.Center,
+				) {
+					icon()
+					AnimatedVisibility(visible = expanded) {
+						Row(verticalAlignment = Alignment.CenterVertically) {
+							Spacer(modifier = Modifier.width(8.dp))
+							text()
+						}
+					}
+				}
+			}
+		}
 
+		UiStyle.COUI -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			SuqiFloatingActionButton(
+				onClick = onClick,
+				modifier = modifier,
+				shape = CircleShape,
+				minWidth = 56.dp,
+				minHeight = 56.dp,
+			) {
+				CompositionLocalProvider(
+					LocalContentColor provides COUITheme.colorScheme.onPrimary,
+					LocalTextStyle provides MaterialTheme.typography.labelLarge,
+				) {
+					Row(
+						modifier = Modifier.padding(horizontal = if (expanded) 18.dp else 0.dp),
+						verticalAlignment = Alignment.CenterVertically,
+						horizontalArrangement = Arrangement.Center,
+					) {
+						icon()
+						AnimatedVisibility(visible = expanded) {
+							Row(verticalAlignment = Alignment.CenterVertically) {
+								Spacer(modifier = Modifier.width(8.dp))
+								text()
+							}
+						}
+					}
+				}
+			}
+		} else {
+			ExtendedFloatingActionButton(
+				onClick = onClick,
+				icon = icon,
+				text = text,
+				modifier = modifier,
+				expanded = expanded,
+			)
+		}
+
+		else -> ExtendedFloatingActionButton(
+			onClick = onClick,
+			icon = icon,
+			text = text,
+			modifier = modifier,
+			expanded = expanded,
+		)
+	}
+}

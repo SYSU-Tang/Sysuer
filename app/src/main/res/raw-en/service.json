@@ -465,12 +465,15 @@
         "id": 802,
         "name": "Rain Classroom",
         "url": "https://www.yuketang.cn/web",
+        "route": "RainClass",
+        "activity": ".rainClass.RainClassMainActivity",
         "description": "Rain Classroom smart teaching tool, with functions such as classroom interaction, real-time quizzes, and learning data analysis"
       },
       {
         "id": 803,
         "name": "Ketangpai",
         "url": "https://www.ketangpai.com/",
+        "route": "Ketangpai",
         "description": "Ketangpai teaching management platform, with functions such as assignment submission, class attendance, and grade management"
       },
       {

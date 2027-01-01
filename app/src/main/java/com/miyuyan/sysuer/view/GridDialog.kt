@@ -23,8 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.miyuyan.sysuer.R
-import com.miyuyan.sysuer.theme.LocalUiStyle
-import com.miyuyan.sysuer.theme.UiStyle
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.DesignTextButton
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
@@ -46,9 +44,7 @@ fun GridDialog(
 	orientation: RowOrientation = RowOrientation.Vertical,
 ) {
 	val safeColumns = columns.coerceAtLeast(1)
-	val uiStyle = LocalUiStyle.current
-	// Miuix 的 WindowBottomSheet 自带 insideMargin，避免叠加双层水平边距导致文字过挤
-	val horizontalPadding = if (uiStyle == UiStyle.MIUIX) 4.dp else dimensionResource(R.dimen.horizontal_margin)
+	val horizontalPadding = dimensionResource(R.dimen.horizontal_margin)
 	val hGap = 4.dp
 	val vGap = dimensionResource(R.dimen.vertical_padding)
 	val itemContentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp)

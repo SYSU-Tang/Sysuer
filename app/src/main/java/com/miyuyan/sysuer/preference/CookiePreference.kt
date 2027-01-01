@@ -26,6 +26,20 @@ class CookiePreference(context: Context) {
 		store.remove(hostKey(host))
 	}
 
+	/** 获取所有已存储 host 及其 Cookie 集合 */
+	@Suppress("UNCHECKED_CAST")
+	fun getAll(): Map<String, Set<String>> {
+		val result = linkedMapOf<String, Set<String>>()
+		store.asMap().forEach { [key, value] ->
+			val host = key.name
+			if (host.isNotBlank() && value is Set<*>) {
+				val cookies = value.filterIsInstance<String>().toSet()
+				if (cookies.isNotEmpty()) result[host] = cookies
+			}
+		}
+		return result
+	}
+
 	companion object {
 		private const val FILE_NAME = "cookie"
 

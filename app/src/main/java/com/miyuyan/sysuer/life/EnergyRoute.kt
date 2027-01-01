@@ -71,6 +71,7 @@ import com.haibin.calendarview.compose.CalendarMonthShowMode
 import com.haibin.calendarview.compose.rememberComposeCalendarState
 import com.haibin.calendarview.SysuerCalendar
 import com.miyuyan.preference.ItemPreference
+import com.miyuyan.preference.LocalPreferenceStyleRenderer
 import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
@@ -244,7 +245,7 @@ private fun DashboardPage(viewModel: EnergyViewModel) {
 						record.details.forEach { detail ->
 							PreferenceCategory(
 									title = detail.title, modifier = Modifier.padding(
-									horizontal = dimensionResource(R.dimen.horizontal_padding)
+									horizontal = LocalPreferenceStyleRenderer.current.screenHorizontalPadding()
 							)
 							) {
 								detail.rows.forEach { row ->
@@ -345,7 +346,7 @@ private fun WaterFeePage(
 								.background(MaterialTheme.colorScheme.surfaceBright)
 								.then(scrollBarModifier)
 								.padding(
-									horizontal = dimensionResource(R.dimen.horizontal_margin),
+									horizontal = LocalPreferenceStyleRenderer.current.screenHorizontalPadding(),
 									vertical = dimensionResource(R.dimen.vertical_margin)
 							)
 				) {
@@ -440,7 +441,7 @@ private fun ElectricityFeePage(
 								.background(MaterialTheme.colorScheme.surfaceBright)
 								.then(scrollBarModifier)
 								.padding(
-									horizontal = dimensionResource(R.dimen.horizontal_padding),
+									horizontal = LocalPreferenceStyleRenderer.current.screenHorizontalPadding(),
 									vertical = dimensionResource(R.dimen.vertical_padding)
 							),
 				) {

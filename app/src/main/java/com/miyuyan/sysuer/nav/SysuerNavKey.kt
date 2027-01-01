@@ -99,6 +99,28 @@ data object RainClass : NavKey
 @Serializable
 data class RainClassDetail(val classId: String) : NavKey
 @Serializable
+data class RainClassHomework(
+	val classId: String,
+	val leafId: Long,
+	val title: String = "",
+	val leafType: Int = 6,
+) : NavKey
+@Serializable
+data object Ketangpai : NavKey
+@Serializable
+data class KetangpaiDetail(val courseId: String) : NavKey
+@Serializable
+data class KetangpaiHomework(
+	val courseId: String,
+	val homeworkId: String,
+	val title: String = "",
+	val mstatus: String = "",
+	val grade: String = "",
+	val fullscore: String = "",
+	val deadline: Long = 0L,
+	val type: String = "0",
+) : NavKey
+@Serializable
 data object SchoolBus : NavKey
 @Serializable
 data object SchoolCalendar : NavKey

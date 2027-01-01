@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Build.VERSION.SDK_INT
 import android.view.ViewGroup
@@ -23,6 +24,7 @@ import com.miyuyan.sysuer.Application
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.LoginManager.LoginListener
 import com.miyuyan.sysuer.preference.PrivacyPreference
+import com.miyuyan.sysuer.rainClass.QrCode
 import com.miyuyan.sysuer.theme.SysuerTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -158,9 +160,15 @@ class ContextUtil(val context: Context) {
 		}
 	}
 
-	fun loginByQrCode(host: String, imageView: ImageView, afterLogin: Runnable?) {
-		when (host) {
-			TargetHost.YU_KE_TANG -> loginManager.loginForYuketang(imageView)
+	fun loginByQrCode(
+		host: String,
+		imageView: ImageView,
+		onQrCodeBitmap: ((Bitmap) -> Unit)? = null,
+		afterLogin: Runnable?,
+	): QrCode? {
+		val qrCode = when (host) {
+			TargetHost.YU_KE_TANG -> loginManager.loginForYuketang(imageView, onQrCodeBitmap)
+			else -> null
 		}
 		loginManager.loginListener = object : LoginListener {
 			override fun onSuccess() {
@@ -171,6 +179,7 @@ class ContextUtil(val context: Context) {
 				toast(message ?: "")
 			}
 		}
+		return qrCode
 	}
 
 	private fun performLogin(

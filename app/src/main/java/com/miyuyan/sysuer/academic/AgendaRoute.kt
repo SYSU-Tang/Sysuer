@@ -39,6 +39,7 @@ import com.haibin.calendarview.compose.ComposeCalendar
 import com.haibin.calendarview.compose.ComposeCalendarConfig
 import com.haibin.calendarview.compose.rememberComposeCalendarState
 import com.miyuyan.preference.ItemPreference
+import com.miyuyan.preference.LocalPreferenceStyleRenderer
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.sysuer.R
@@ -162,7 +163,7 @@ private fun AgendaList(entries: List<JsonObject>, onClick: (JsonObject) -> Unit)
 					.fillMaxSize()
 					.then(scrollBarModifier),
 				contentPadding = PaddingValues(
-						horizontal = dimensionResource(R.dimen.horizontal_margin),
+						horizontal = LocalPreferenceStyleRenderer.current.screenHorizontalPadding(),
 						vertical = dimensionResource(R.dimen.vertical_margin),
 				),
 				verticalArrangement = Arrangement.spacedBy(

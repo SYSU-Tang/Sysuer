@@ -1,11 +1,14 @@
 package com.miyuyan.sysuer.api
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.text.TextUtils
 import android.util.Log
 import android.widget.ImageView
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.rainClass.QrCode
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.Cookie
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -28,8 +31,6 @@ import java.util.regex.Pattern
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 class LoginManager(private val context: Context) {
 	val authorizationJar: AuthorizationJar = AuthorizationJar(context)
@@ -172,43 +173,52 @@ class LoginManager(private val context: Context) {
 
 	@Throws(Exception::class)
 	fun loginForKTP(username: String, password: String): Boolean {
-		val password = AESCBCEncrypter.encryptByCBC(
+		val encryptedPassword = AESCBCEncrypter.encryptByCBC(
 				password, AES_KEY, AES_IV
-		)!!
+		) ?: return false
 		val data = jsonObjectOf(
 			"email" to username,
-			"password" to password,
+			"password" to encryptedPassword,
 			"remember" to "1",
 			"code" to "",
 			"mobile" to "",
 			"type" to "login",
-			"encryption" to 1
+			"encryption" to 1,
+			"reqtimestamp" to System.currentTimeMillis(),
 		).toString()
 		val response = client.newCall(
 				Request.Builder().post(data.toRequestBody("application/json".toMediaTypeOrNull()))
-					.url("https://openapiv5.ketangpai.com//UserApi/login").build()
+					.url("https://openapiv5.ketangpai.com/UserApi/login").build()
 		).execute()
 		val type = response.header("Content-Type", "")
 		if (type?.contains("application/json") == true) {
 			val result = parseJsonObject(response.body.string())
 			val code = result?.getString("code")
 			val status = result?.getInteger("status")
-			return if ("1000" == code || status == 1) {
-				authorizationJar.setToken(
-						"www.ketangpai.com", result?.getJsonObject("data")?.getString("token")
-				)
+			return if ("10000" == code || "1000" == code || status == 1) {
+				val token = result?.getJsonObject("data")?.getString("token")
+				if (!token.isNullOrBlank()) {
+					authorizationJar.setToken("openapiv5.ketangpai.com", token)
+					authorizationJar.setToken("www.ketangpai.com", token)
+				}
 				true
 			} else {
-				onError(code, "登录失败：" + result?.getString("msg"))
+				val errMsg = result?.getString("message")?.takeIf { it.isNotBlank() }
+					?: result?.getString("msg").orEmpty()
+				onError(code, "登录失败：$errMsg")
 				false
 			}
 		}
 		return false
 	}
 
-	fun loginForYuketang(imageView: ImageView?) {
+	fun loginForYuketang(
+		imageView: ImageView?,
+		onQrCodeBitmap: ((Bitmap) -> Unit)? = null,
+	): QrCode {
+		val qrCode = QrCode(imageView, onQrCodeBitmap)
 		CompletableFuture.supplyAsync {
-			val loginMessage = QrCode(imageView).run() ?: return@supplyAsync false
+			val loginMessage = qrCode.run() ?: return@supplyAsync false
 			try {
 				val body = jsonObjectOf(
 						"UserID" to loginMessage.getString("UserID"),
@@ -230,6 +240,7 @@ class LoginManager(private val context: Context) {
 		}.thenAccept { b: Boolean ->
 			if (b) onSuccess()
 		}
+		return qrCode
 	}
 
 	/**

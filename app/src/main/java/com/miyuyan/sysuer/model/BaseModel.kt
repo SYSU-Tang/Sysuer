@@ -478,7 +478,7 @@ abstract class BaseModel(context: Context) {
 	 *
 	 * @param job 因身份过期的请求任务
 	 */
-	fun triggerLoginAndPendingRetry(job: RequestJob) {
+	open fun triggerLoginAndPendingRetry(job: RequestJob) {
 		if (pendingLoginJobs.none { it.requestCode == job.requestCode }) {
 			pendingLoginJobs.add(job)
 		}
@@ -745,6 +745,10 @@ abstract class BaseModel(context: Context) {
 		executeAsync(path, data, type, callback)
 
 	fun call(request: Request, callback: Callback) = executeAsync(request, callback)
+
+	protected fun emitMessage(requestCode: Int, data: JsonObject) {
+		_message.tryEmit(requestCode to data)
+	}
 
 	fun toast(message: String) = contextUtil.toast(message)
 

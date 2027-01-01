@@ -103,7 +103,7 @@ internal class DecodedDataImage(
 	val bytes: ByteArray,
 )
 
-private class MarkdownImagePreview(
+internal class MarkdownImagePreview(
 	val src: String,
 	val alt: String?,
 	val decoded: DecodedDataImage?,
@@ -132,7 +132,7 @@ internal fun decodeDataImage(src: String): DecodedDataImage? {
 	}.getOrNull()
 }
 
-private fun resolveImageMimeAndExt(preview: MarkdownImagePreview): Pair<String, String> {
+internal fun resolveImageMimeAndExt(preview: MarkdownImagePreview): Pair<String, String> {
 	val mime = preview.decoded?.mimeType
 	if (mime != null) {
 		val ext = when {
@@ -154,18 +154,25 @@ private fun resolveImageMimeAndExt(preview: MarkdownImagePreview): Pair<String, 
 	}
 }
 
-private fun fetchImageBytes(preview: MarkdownImagePreview): ByteArray? {
+internal fun fetchImageBytes(preview: MarkdownImagePreview, referer: String? = null): ByteArray? {
 	if (preview.decoded != null) return preview.decoded.bytes
 	return runCatching {
 		val connection = URL(preview.src).openConnection()
 		connection.connectTimeout = 10_000
 		connection.readTimeout = 15_000
+		if (!referer.isNullOrBlank()) {
+			connection.setRequestProperty("Referer", referer)
+		}
 		connection.getInputStream().use { it.readBytes() }
 	}.getOrNull()
 }
 
-private fun cacheImageForAction(context: Context, preview: MarkdownImagePreview): Pair<File, String>? {
-	val bytes = fetchImageBytes(preview) ?: return null
+internal fun cacheImageForAction(
+	context: Context,
+	preview: MarkdownImagePreview,
+	referer: String? = null,
+): Pair<File, String>? {
+	val bytes = fetchImageBytes(preview, referer = referer) ?: return null
 	val [mime, ext] = resolveImageMimeAndExt(preview)
 	val dir = context.externalCacheDir ?: context.cacheDir
 	return runCatching {

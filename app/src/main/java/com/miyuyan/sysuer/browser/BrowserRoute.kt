@@ -100,7 +100,6 @@ import com.miyuyan.sysuer.nav.JsList
 import com.miyuyan.sysuer.nav.navigateBack
 import com.miyuyan.sysuer.preference.BrowserPreference
 import com.miyuyan.sysuer.theme.design.DesignAlertDialog
-import com.miyuyan.sysuer.theme.design.DialogActionRole
 import com.miyuyan.sysuer.theme.design.DesignBottomSheet
 import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
 import com.miyuyan.sysuer.theme.design.DesignMenuItem
@@ -108,6 +107,7 @@ import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignPopupMenu
 import com.miyuyan.sysuer.theme.design.DesignSheetAction
 import com.miyuyan.sysuer.theme.design.DesignTextField
+import com.miyuyan.sysuer.theme.design.DialogActionRole
 import com.miyuyan.sysuer.theme.design.bottomSheetVerticalScroll
 import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import com.miyuyan.sysuer.view.ActivityPager
@@ -132,12 +132,19 @@ data class WebViewHitTest(val x: Float, val y: Float, val url: String, val isIma
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 class BrowserState(
 	private val context: android.content.Context,
-	initialUrl: String,
-	htmlData: String?,
+	private val initialUrl: String,
+	private val htmlData: String?,
 	private val jsProvider: () -> List<JavaScriptEntity>,
 ) {
 	val preference = BrowserPreference(context)
-	val webView: SysuerWebView = SysuerWebView(context)
+	val webView: SysuerWebView = SysuerWebView(context).apply {
+		layoutParams = ViewGroup.LayoutParams(
+			ViewGroup.LayoutParams.MATCH_PARENT,
+			ViewGroup.LayoutParams.MATCH_PARENT,
+		)
+	}
+	private var initialContentLoaded = false
+	private var isDestroyed = false
 
 	// 提供当前网页地址，供 GM 桥接判断凭据请求是否来自 SYSU 域名下的页面
 	// urlProvider 会被 JavascriptInterface 线程调用，读主线程维护的 url 状态而非
@@ -363,16 +370,27 @@ class BrowserState(
 					"${if (numberOfMatches == 0) 0 else activeMatchOrdinal + 1}/$numberOfMatches"
 			}
 		}
+	}
+
+	/**
+	 * 等待 WebView 完成首次挂载与非零尺寸布局后再加载页面，
+	 * 避免 Chromium WebView 在 0×0 离屏态初始化导致 100vh/svh/lvh/dvh 永久为 0px、页面空白。
+	 */
+	fun loadInitialContent() {
+		if (initialContentLoaded || isDestroyed) return
+		initialContentLoaded = true
 		if (htmlData != null) {
 			webSettings.userAgentString = MOBILE_UA
 			webView.loadDataWithBaseURL(
-					"https://jwxt.sysu.edu.cn",
-					htmlData,
-					"text/html",
-					"utf-8",
-					"https://jwxt.sysu.edu.cn"
+				"https://jwxt.sysu.edu.cn",
+				htmlData,
+				"text/html",
+				"utf-8",
+				"https://jwxt.sysu.edu.cn",
 			)
-		} else webView.loadUrl(initialUrl)
+		} else {
+			webView.loadUrl(initialUrl)
+		}
 	}
 
 	private fun updateNavigationState() {
@@ -535,6 +553,7 @@ class BrowserState(
 	}
 
 	fun destroy() {
+		isDestroyed = true
 		gmBridge.release()
 		webView.stopLoading()
 		(webView.parent as? ViewGroup)?.removeView(webView)
@@ -698,7 +717,39 @@ fun BrowserRoute(
 						.fillMaxWidth()
 						.onAnchorBoundsChanged { webViewAnchor = it }
 			) {
-				AndroidView(factory = { state.webView }, modifier = Modifier.fillMaxSize())
+				AndroidView(
+					factory = {
+						state.webView.apply {
+							layoutParams = ViewGroup.LayoutParams(
+								ViewGroup.LayoutParams.MATCH_PARENT,
+								ViewGroup.LayoutParams.MATCH_PARENT,
+							)
+							if (isAttachedToWindow && width > 0 && height > 0) {
+								state.loadInitialContent()
+							} else {
+								addOnLayoutChangeListener(object : android.view.View.OnLayoutChangeListener {
+									override fun onLayoutChange(
+										v: android.view.View,
+										left: Int,
+										top: Int,
+										right: Int,
+										bottom: Int,
+										oldLeft: Int,
+										oldTop: Int,
+										oldRight: Int,
+										oldBottom: Int,
+									) {
+										if (right - left > 0 && bottom - top > 0) {
+											v.removeOnLayoutChangeListener(this)
+											state.loadInitialContent()
+										}
+									}
+								})
+							}
+						}
+					},
+					modifier = Modifier.fillMaxSize(),
+				)
 				state.hitTest?.let { hit ->
 					if (webViewAnchor != IntRect.Zero) {
 						val openLabel = stringResource(R.string.open_in_browser)
@@ -1206,6 +1257,31 @@ fun BrowserRoute(
 											contentDescription = null,
 											tint = MaterialTheme.colorScheme.primary
 									)
+								},
+						)
+					}
+					item {
+						val syncSuccessFormat = stringResource(R.string.cookie_sync_success)
+						Preference(
+								title = stringResource(R.string.cookie_sync_to_browser),
+								icon = {
+									Icon(
+											painter = painterResource(R.drawable.cookie),
+											contentDescription = null,
+											tint = MaterialTheme.colorScheme.primary
+									)
+								},
+								onClick = {
+									val [hostCount, cookieCount] = com.miyuyan.sysuer.api.CookieManager
+										.getInstance(context)
+										.syncAllToWebView()
+									if (cookieCount > 0) {
+										contextUtil.toast(syncSuccessFormat.format(hostCount, cookieCount))
+										if (state.url.startsWith("http")) state.webView.reload()
+									} else {
+										contextUtil.toast(R.string.cookie_sync_empty)
+									}
+									showCookieSheet = false
 								},
 						)
 					}

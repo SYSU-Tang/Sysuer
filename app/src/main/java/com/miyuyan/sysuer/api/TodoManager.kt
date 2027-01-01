@@ -62,14 +62,10 @@ import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material.icons.rounded.Slideshow
 import androidx.compose.material.icons.rounded.SubdirectoryArrowRight
 import androidx.compose.material.icons.rounded.TableChart
-import com.miyuyan.sysuer.theme.design.DesignAlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DisplayMode
-import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
-import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
-import com.miyuyan.sysuer.theme.design.DesignSuggestionChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -77,8 +73,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import com.miyuyan.sysuer.theme.design.DesignSegmentAction
-import com.miyuyan.sysuer.theme.design.DesignSegmentedActionRow
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -117,10 +111,28 @@ import coil.compose.AsyncImage
 import com.miyuyan.preference.EditPreference
 import com.miyuyan.preference.LocalPreferenceCount
 import com.miyuyan.preference.LocalPreferenceIndex
+import com.miyuyan.preference.LocalPreferenceStyleRenderer
 import com.miyuyan.preference.MenuPreference
 import com.miyuyan.preference.Preference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.sysuer.R
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
+import com.miyuyan.sysuer.theme.design.DesignBottomSheet
+import com.miyuyan.sysuer.theme.design.DesignCheckbox
+import com.miyuyan.sysuer.theme.design.DesignChipGroup
+import com.miyuyan.sysuer.theme.design.DesignElevatedAssistChip
+import com.miyuyan.sysuer.theme.design.DesignElevatedFilterChip
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignSegmentAction
+import com.miyuyan.sysuer.theme.design.DesignSegmentedActionRow
+import com.miyuyan.sysuer.theme.design.DesignSheetAction
+import com.miyuyan.sysuer.theme.design.DesignSlider
+import com.miyuyan.sysuer.theme.design.DesignSuggestionChip
+import com.miyuyan.sysuer.theme.design.DesignTextButton
+import com.miyuyan.sysuer.theme.design.DesignTextField
+import com.miyuyan.sysuer.theme.design.DesignWheelPicker
+import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 import com.miyuyan.sysuer.todo.TodoEntity
 import com.miyuyan.sysuer.todo.TodoInfo
 import com.miyuyan.sysuer.todo.TodoModel
@@ -131,6 +143,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import java.io.File
 import java.time.Duration
@@ -141,19 +155,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
-import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
-import com.miyuyan.sysuer.theme.design.DesignTextField
-import com.miyuyan.sysuer.theme.design.DesignCheckbox
-import com.miyuyan.sysuer.theme.design.DesignSlider
-import com.miyuyan.sysuer.theme.design.DesignWheelPicker
-import com.miyuyan.sysuer.theme.design.DesignBottomSheet
-import com.miyuyan.sysuer.theme.design.DesignChipGroup
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
-import com.miyuyan.sysuer.theme.design.DesignSheetAction
-import com.miyuyan.sysuer.theme.design.DesignTextButton
-import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonArray
 
 class TodoManager(
 	private val context: Context,
@@ -1020,14 +1021,15 @@ class TodoManager(
 								.weight(1f)
 								.verticalScroll(rememberScrollState())
 						})
-							.imePadding()
-							.padding(horizontal = dimensionResource(R.dimen.horizontal_margin)),
+							.imePadding(),
 						verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin))
 				) {
 					Row(
 							verticalAlignment = Alignment.CenterVertically,
 							horizontalArrangement = Arrangement.spacedBy(8.dp),
-							modifier = Modifier.fillMaxWidth()
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(horizontal = dimensionResource(R.dimen.horizontal_margin))
 					) {
 						DesignCheckbox(
 								checked = todoState.isDone,
@@ -1052,6 +1054,12 @@ class TodoManager(
 								)
 						)
 					}
+					Column(
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(horizontal = LocalPreferenceStyleRenderer.current.screenHorizontalPadding()),
+							verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin)),
+					) {
 					PreferenceCategory(title = null) {
 						item {
 							EditPreference(
@@ -1262,6 +1270,7 @@ class TodoManager(
 									},
 							)
 					)
+					}
 				}
 				if (onDelete != null) {
 					Row(

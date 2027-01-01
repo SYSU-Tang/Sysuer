@@ -13,8 +13,8 @@ version: 1.0.0
 应用运行时向你提供以下能力（由 `SysuerCli` / `SysuerMcp` 与导航路由驱动）：
 
 1. **检索端点**：`list_endpoints(system?, keyword?, readOnly?)`
-   - 数据源：`assets/skills/sysuer-mcp/endpoints.json`（`schemaVersion: "3.0.0"`, `format: "agent-tools"`，与运行时 `SysuerMcp.endpoints` 一致，共 171 个去重端点：144 只读 / 27 写操作）。
-   - 顶层提供 `description`、`parameterSchemaGuide`、`responseEnvelope` 与 `systems`（13 个校园系统及 `external` 的中文名称、域名与功能简介）；每个端点包含 `id`、`name`、`description`、`readOnly`、`requiresConfirmation`、`method`、`path`、`bodyTemplate` 与增强版 JSON Schema `parameters`（每个参数均标注 `in` 位置、`format` 格式、可选值 `enum`/`enumDescriptions`、`default`/`example` 与参数来源 `source`：`endpoint`/`static_enum`/`user_input`/`derived`/`session`）。
+   - 数据源：`assets/skills/sysuer-mcp/endpoints.json`（`schemaVersion: "3.0.0"`, `format: "agent-tools"`，与运行时 `SysuerMcp.endpoints` 一致，共 214 个去重端点：177 只读 / 37 写操作）。
+   - 顶层提供 `description`、`parameterSchemaGuide`、`responseEnvelope` 与 `systems`（13 个已纳管校园系统、`ketangpai` 目录参考及 `external` 的中文名称、域名与功能简介）；每个端点包含 `id`、`name`、`description`、`readOnly`、`requiresConfirmation`、`method`、`path`、`bodyTemplate` 与增强版 JSON Schema `parameters`（每个参数均标注 `in` 位置、`format` 格式、可选值 `enum`/`enumDescriptions`、`default`/`example` 与参数来源 `source`：`endpoint`/`static_enum`/`user_input`/`derived`/`session`）。
    - 调用接口前必须先检索确认真实的 `id`、`method`、`path`、`parameters`、`readOnly` 与 `requiresConfirmation` 属性；当参数 `source.type == "endpoint"` 时，先调用 `source.endpointId` 并从 `source.field` 提取真实取值，**不得编造未收录的路径或参数**。
 2. **调用接口**：`call_endpoint(endpointId, path?, body?, autoLogin?)`
    - 底层使用独立的 `SysuerCli` 执行请求，返回统一 8 字段 JSON 信封。
@@ -58,7 +58,8 @@ version: 1.0.0
 | `xgxt` | 学工系统 | 个人信息、宿舍信息、假期去向登记与返校报到、勤工助学 | 15（14） |
 | `zhny` | 水电费（智慧能源） | 房间绑定、用水/用电用量与账单、充值 | 15（11） |
 | `pay` | 缴费大厅 | 待缴项目、可选缴费、缴费记录、票据详情与退费记录 | 12（8） |
-| `yuketang` | 雨课堂 | 课程列表、课件、习题、学习进度与二维码会话 | 11（11） |
+| `yuketang` | 雨课堂 | 课程列表、课件、讨论区、公告、分组、错题集、成绩单、学习资料、习题/试卷与二维码会话 | 29（28） |
+| `ketangpai` | 课堂派 | 课程、资料、作业查询与提交、互动话题、公告、考勤签到与成绩（目录登记，`SysuerCli` 暂未纳管） | 25（16） |
 | `gym` | 体育场馆 | 校区/场馆列表、可预约时段、预约记录、订单与游泳凭证 | 10（9） |
 | `netpay` | 校园网费 | 网费账户、套餐、订单与缴费 | 9（3） |
 | `xinfang` | 投诉反馈 | 反馈记录查询、附件上传与提交 | 5（2） |

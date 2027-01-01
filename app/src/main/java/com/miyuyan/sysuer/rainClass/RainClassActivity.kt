@@ -12,6 +12,7 @@ import com.miyuyan.sysuer.BaseActivity
 import com.miyuyan.sysuer.nav.DetailPanePlaceholder
 import com.miyuyan.sysuer.nav.RainClass
 import com.miyuyan.sysuer.nav.RainClassDetail
+import com.miyuyan.sysuer.nav.RainClassHomework
 import com.miyuyan.sysuer.nav.SysuerNavDisplay
 import com.miyuyan.sysuer.theme.SysuerTheme
 
@@ -43,6 +44,16 @@ class RainClassActivity : BaseActivity() {
 									backStack = backStack,
 									sharedTransitionScope = this@SharedTransitionLayout,
 									animatedVisibilityScope = LocalNavAnimatedContentScope.current
+							)
+						}
+						entry<RainClassHomework>(
+							metadata = ListDetailSceneStrategy.extraPane(),
+						) {
+							RainClassHomeworkRoute(
+									backStack = backStack,
+									navKey = it,
+									sharedTransitionScope = this@SharedTransitionLayout,
+									animatedVisibilityScope = LocalNavAnimatedContentScope.current,
 							)
 						}
 					})

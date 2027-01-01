@@ -5,6 +5,36 @@ import com.fleeksoft.ksoup.nodes.Element
 import com.fleeksoft.ksoup.nodes.Node
 import com.fleeksoft.ksoup.nodes.TextNode
 
+/** Markdown 块切分结果：将图片从段落文本中独立出来，避免内联渲染与文本行重叠 */
+sealed interface MarkdownBlock {
+	data class Text(val markdown: String) : MarkdownBlock
+	data class Image(val alt: String, val url: String) : MarkdownBlock
+}
+
+private val MARKDOWN_IMAGE_REGEX = Regex("""!\[([^]]*)]\(([^)\s]+)\)""")
+
+/** 将 Markdown 中的 `![alt](url)` 拆分为独立的文本块与图片块 */
+fun splitMarkdownImageBlocks(markdown: String): List<MarkdownBlock> {
+	if (markdown.isBlank()) return emptyList()
+	val blocks = mutableListOf<MarkdownBlock>()
+	var cursor = 0
+	for (match in MARKDOWN_IMAGE_REGEX.findAll(markdown)) {
+		if (match.range.first > cursor) {
+			val before = markdown.substring(cursor, match.range.first).trim()
+			if (before.isNotEmpty()) blocks.add(MarkdownBlock.Text(before))
+		}
+		val alt = match.groupValues[1]
+		val url = match.groupValues[2]
+		if (url.isNotBlank()) blocks.add(MarkdownBlock.Image(alt = alt, url = url))
+		cursor = match.range.last + 1
+	}
+	if (cursor < markdown.length) {
+		val tail = markdown.substring(cursor).trim()
+		if (tail.isNotEmpty()) blocks.add(MarkdownBlock.Text(tail))
+	}
+	return blocks
+}
+
 /**
  * 使用 Ksoup 将 HTML 片段解析并重新排版为适合 [com.miyuyan.sysuer.browser.RichTextRoute] 展示的 Markdown。
  */
@@ -128,12 +158,13 @@ private fun renderNode(
 				}
 
 				"img" -> {
-					val rawSrc = node.attr("src").trim()
+					val rawSrc = node.attr("src").ifBlank { node.attr("data-src") }.trim()
 					val src = if (rawSrc.startsWith("data:", ignoreCase = true)) {
 						// data URI 不能走 absUrl，且 base64 中可能含换行/空白导致 Markdown 图片语法解析失败
 						rawSrc.replace(Regex("\\s+"), "")
 					} else {
-						encodeMarkdownUrl(node.absUrl("src").ifBlank { rawSrc })
+						val absSrc = node.absUrl("src").ifBlank { node.absUrl("data-src") }
+						encodeMarkdownUrl(absSrc.ifBlank { rawSrc })
 					}
 					val alt = node.attr("alt").trim()
 					if (src.isNotEmpty()) {

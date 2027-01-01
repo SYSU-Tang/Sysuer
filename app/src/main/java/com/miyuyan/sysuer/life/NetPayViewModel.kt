@@ -29,7 +29,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
-import com.miyuyan.sysuer.api.asStringOrNull
+import com.miyuyan.sysuer.api.asStringOrEmpty
 import com.miyuyan.sysuer.api.parseJsonObject
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -422,7 +422,7 @@ class NetPayViewModel(application: Application) : AndroidViewModel(application) 
 	 */
 	private fun gotoPay(action: String, data: JsonObject) {
 		val body = data.entries.joinToString("&") { (key, value) ->
-			"${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value.asStringOrNull() ?: "", "UTF-8")}"
+			"${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value.asStringOrEmpty(), "UTF-8")}"
 		}
 		OkHttpClient.Builder().followRedirects(false).build().newCall(
 				model.http.generateRequest(

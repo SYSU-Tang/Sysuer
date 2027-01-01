@@ -12,8 +12,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Assignment
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AccountCircle
-import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,10 +22,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.UiState
@@ -41,6 +45,17 @@ fun RainClassRoute(
 	val activity = LocalActivity.current
 	var searchQuery by remember { mutableStateOf("") }
 	val pagerState = rememberPagerState(0, pageCount = { 3 })
+	val lifecycleOwner = LocalLifecycleOwner.current
+
+	DisposableEffect(lifecycleOwner, viewModel) {
+		val observer = LifecycleEventObserver { _, event ->
+			if (event == Lifecycle.Event.ON_RESUME) {
+				viewModel.syncCookiesFromWebView()
+			}
+		}
+		lifecycleOwner.lifecycle.addObserver(observer)
+		onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+	}
 
 	LaunchedEffect(Unit) {
 		if (viewModel.courseUiState.value == UiState.Unstarted || viewModel.courseUiState.value == UiState.Error) {
@@ -54,17 +69,19 @@ fun RainClassRoute(
 		}
 	}
 
-	LaunchedEffect(viewModel.loginRequired) {
+	LaunchedEffect(viewModel) {
 		viewModel.loginRequired.collect {
 			pagerState.animateScrollToPage(2)
 		}
 	}
-	LaunchedEffect(Unit) {
-		viewModel.isLoginRequired.collect {
-			if (it) {
+	LaunchedEffect(viewModel) {
+		var previouslyRequired = viewModel.isLoginRequired.value
+		viewModel.isLoginRequired.collect { required ->
+			if (previouslyRequired && !required) {
 				viewModel.getCourseList()
 				viewModel.getExams()
 			}
+			previouslyRequired = required
 		}
 	}
 
@@ -120,7 +137,7 @@ fun RainClassRoute(
 					)
 
 					1 -> ExamScreen(backStack)
-					2 -> AccountScreen()
+					2 -> AccountScreen(backStack)
 				}
 			},
 	)

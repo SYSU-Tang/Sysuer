@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import com.miyuyan.sysuer.theme.design.DesignElevatedCard
@@ -214,13 +215,15 @@ fun UpdateRoute(
 							)
 						}
 					}
-					if (updateData == null) LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth()) else Markdown(
-						changelog, typography = markdownTypography(
-							h1 = MaterialTheme.typography.headlineMedium,
-							h2 = MaterialTheme.typography.titleLarge,
-							h3 = MaterialTheme.typography.titleMedium
+					if (updateData == null) LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth()) else SelectionContainer {
+						Markdown(
+							changelog, typography = markdownTypography(
+								h1 = MaterialTheme.typography.headlineMedium,
+								h2 = MaterialTheme.typography.titleLarge,
+								h3 = MaterialTheme.typography.titleMedium
+							)
 						)
-					)
+					}
 				}
 				if (updateData != null) {
 					if (link.isNotEmpty() && path.isNotEmpty()) {

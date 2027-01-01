@@ -88,4 +88,23 @@ class HtmlToMarkdownTest {
 	fun returnsEmptyForBlankHtml() {
 		assertEquals("", htmlToMarkdown("   "))
 	}
+
+	@Test
+	fun resolvesDataSrcAndProtocolRelativeImages() {
+		val html = """<p>题目</p><img data-src="/uploads/q.png" alt="q" /><img src="//img.ketangpai.com/a.jpg?x=1&amp;y=2" />"""
+		val md = htmlToMarkdown(html, baseUri = "https://www.ketangpai.com/")
+		assertTrue(md.contains("![q](https://www.ketangpai.com/uploads/q.png)"))
+		assertTrue(md.contains("![](https://img.ketangpai.com/a.jpg?x=1&y=2)"))
+	}
+
+	@Test
+	fun splitMarkdownImageBlocks_separatesTextAndImages() {
+		val md = "第一段文字![图1](https://example.com/1.png)第二段![](https://example.com/2.jpg)"
+		val blocks = splitMarkdownImageBlocks(md)
+		assertEquals(4, blocks.size)
+		assertEquals(MarkdownBlock.Text("第一段文字"), blocks[0])
+		assertEquals(MarkdownBlock.Image("图1", "https://example.com/1.png"), blocks[1])
+		assertEquals(MarkdownBlock.Text("第二段"), blocks[2])
+		assertEquals(MarkdownBlock.Image("", "https://example.com/2.jpg"), blocks[3])
+	}
 }

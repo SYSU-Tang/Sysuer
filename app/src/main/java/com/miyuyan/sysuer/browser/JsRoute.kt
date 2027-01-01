@@ -10,11 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Input
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
-import com.miyuyan.sysuer.theme.design.DesignAlertDialog
-import com.miyuyan.sysuer.theme.design.DesignMenuItem
-import androidx.compose.ui.unit.IntRect
-import com.miyuyan.sysuer.theme.design.DesignPopupMenu
-import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,10 +29,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
 import com.miyuyan.preference.EditPreference
 import com.miyuyan.preference.LocalSharedTransitionEnabled
@@ -48,6 +44,9 @@ import com.miyuyan.preference.PreferenceScreen
 import com.miyuyan.preference.SwitchPreference
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.ContextUtil
+import com.miyuyan.sysuer.api.asStringOrEmpty
+import com.miyuyan.sysuer.api.asStringOrNull
+import com.miyuyan.sysuer.api.toJsonArray
 import com.miyuyan.sysuer.browser.data.BrowserRepository
 import com.miyuyan.sysuer.browser.data.JavaScriptEntity
 import com.miyuyan.sysuer.browser.data.JsModel
@@ -56,6 +55,11 @@ import com.miyuyan.sysuer.browser.data.ScriptParser.parseFromUrl
 import com.miyuyan.sysuer.nav.JsDetail
 import com.miyuyan.sysuer.nav.JsList
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignAlertDialog
+import com.miyuyan.sysuer.theme.design.DesignMenuItem
+import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
+import com.miyuyan.sysuer.theme.design.DesignPopupMenu
+import com.miyuyan.sysuer.theme.design.onAnchorBoundsChanged
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.StatePage
@@ -64,9 +68,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
-import kotlinx.serialization.json.JsonArray
-import com.miyuyan.sysuer.api.toJsonArray
 
 /** 匹配/排除规则的编辑状态；index 为 -1 时表示新增 */
 private data class PatternEdit(val isMatch: Boolean, val index: Int, val draft: String)
@@ -502,17 +503,18 @@ fun JsDetailRoute(
 				}
 				PreferenceCategory(title = stringResource(R.string.matches)) {
 					detail.matches.forEachIndexed { index, match ->
+						val matchText = match.asStringOrEmpty()
 						item {
 							Preference(
 									onClick = {
-										patternEdit = PatternEdit(true, index, "$match")
+										patternEdit = PatternEdit(true, index, matchText)
 									},
 									title = stringResource(R.string.matches),
-									summary = "$match",
+									summary = matchText,
 									trailing = {
 										IconButton(onClick = {
 											val patterns =
-												detail.matches.map { "$it" }.toMutableList()
+												detail.matches.mapNotNull { it.asStringOrNull() }.toMutableList()
 											patterns.removeAt(index)
 											update(detail.copy(matches = patterns.toJsonArray()))
 										}) {
@@ -532,17 +534,18 @@ fun JsDetailRoute(
 				}
 				PreferenceCategory(title = stringResource(R.string.exclude)) {
 					detail.excludes.forEachIndexed { index, exclude ->
+						val excludeText = exclude.asStringOrEmpty()
 						item {
 							Preference(
 									onClick = {
-										patternEdit = PatternEdit(false, index, "$exclude")
+										patternEdit = PatternEdit(false, index, excludeText)
 									},
 									title = stringResource(R.string.exclude),
-									summary = "$exclude",
+									summary = excludeText,
 									trailing = {
 										IconButton(onClick = {
 											val patterns =
-												detail.excludes.map { "$it" }.toMutableList()
+												detail.excludes.mapNotNull { it.asStringOrNull() }.toMutableList()
 											patterns.removeAt(index)
 											update(detail.copy(excludes = patterns.toJsonArray()))
 										}) {
@@ -641,7 +644,7 @@ fun JsDetailRoute(
 			onConfirm = {
 				if (draft.isNotBlank()) {
 					val current = (if (edit.isMatch) detail?.matches
-					else detail?.excludes)?.map { "$it" }?.toMutableList()
+					else detail?.excludes)?.mapNotNull { it.asStringOrNull() }?.toMutableList()
 						?: mutableListOf()
 					if (edit.index >= 0 && edit.index < current.size) {
 						current[edit.index] = draft

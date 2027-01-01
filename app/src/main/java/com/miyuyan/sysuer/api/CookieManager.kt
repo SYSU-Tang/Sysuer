@@ -62,6 +62,49 @@ class CookieManager(context: Context) {
 		set(host, cookieSet)
 	}
 
+	/** 将指定 hosts 的本机 Cookie 同步到系统 WebView CookieManager，返回 (站点数, Cookie 条数) */
+	fun syncHostsToWebView(hosts: Collection<String>): Pair<Int, Int> {
+		val webCm = android.webkit.CookieManager.getInstance()
+		webCm.setAcceptCookie(true)
+		var hostCount = 0
+		var cookieCount = 0
+		hosts.distinct().forEach { rawHost ->
+			val host = rawHost.trim()
+			if (host.isEmpty()) return@forEach
+			val cookies = get(host)
+			if (cookies.isNotEmpty()) {
+				hostCount++
+				cookies.forEach { cookie ->
+					webCm.setCookie(host, cookie)
+					cookieCount++
+				}
+			}
+		}
+		if (cookieCount > 0) webCm.flush()
+		return hostCount to cookieCount
+	}
+
+	/** 将本机保存的全部站点 Cookie 同步到系统 WebView CookieManager，返回 (站点数, Cookie 条数) */
+	fun syncAllToWebView(): Pair<Int, Int> {
+		val all = cookiePreference.getAll()
+		if (all.isEmpty()) return 0 to 0
+		val webCm = android.webkit.CookieManager.getInstance()
+		webCm.setAcceptCookie(true)
+		var hostCount = 0
+		var cookieCount = 0
+		all.forEach { [host, cookies] ->
+			if (cookies.isNotEmpty()) {
+				hostCount++
+				cookies.forEach { cookie ->
+					webCm.setCookie(host, cookie)
+					cookieCount++
+				}
+			}
+		}
+		if (cookieCount > 0) webCm.flush()
+		return hostCount to cookieCount
+	}
+
 	companion object {
 		@Volatile
 		private var INSTANCE: CookieManager? = null
