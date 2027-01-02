@@ -106,6 +106,7 @@ import com.miyuyan.sysuer.theme.design.LocalBottomSheetProvidesScroll
 import com.miyuyan.sysuer.view.ActivityPager
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.RowData
+import com.miyuyan.sysuer.view.SectionCard
 import com.miyuyan.sysuer.view.SectionData
 import com.miyuyan.sysuer.view.SquircleAnimatedIndicator
 import com.miyuyan.sysuer.view.StaggerScreen
@@ -1853,12 +1854,13 @@ private fun ScoreReportPage(classId: String, backStack: MutableList<NavKey>) {
 								}
 							}
 						}
-						StaggerScreen(
-							sections = remember(rows) {
-								mutableStateListOf(SectionData(title = "比例", rows = rows))
-							},
-							isNestedEnabled = false,
-						)
+						SectionCard(SectionData(title = "比例", rows = rows))
+//						StaggerScreen(
+//							sections = remember(rows) {
+//								mutableStateListOf(SectionData(title = "比例", rows = rows))
+//							},
+//							isNestedEnabled = false,
+//						)
 					}
 				}
 				if (leaves.isNotEmpty()) {

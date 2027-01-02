@@ -16,8 +16,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ListItem
@@ -183,6 +188,7 @@ import java.io.File
 
 class MainActivity : BaseActivity() {
 	var downloadId: Long = 0
+	var downloadLink: String = ""
 	var receiver: BroadcastReceiver? = null
 	var receiverRegistered: Boolean = false
 	var path: String = ""
@@ -268,9 +274,16 @@ class MainActivity : BaseActivity() {
 								) == downloadId
 							) {
 								config.toast(R.string.download_complete)
-								com.miyuyan.sysuer.api.DownloadManager.openFile(
-										this@MainActivity, path
-								)
+								val completedLink = downloadLink
+								val completedPath = path
+								lifecycleScope.launch {
+									com.miyuyan.sysuer.extra.AppUpdateHelper.verifyAndOpenApk(
+										context = this@MainActivity,
+										apkUrl = completedLink,
+										path = completedPath,
+										deleteOnMismatch = true,
+									)
+								}
 							}
 						}
 					}
@@ -781,17 +794,18 @@ class MainActivity : BaseActivity() {
 		}
 
 		if (showUpdateDialog) {
+			val apkController = com.miyuyan.sysuer.extra.rememberUpdateApkController(
+				link = link,
+				path = path,
+			)
+			val primaryLabel = com.miyuyan.sysuer.extra.updatePrimaryButtonText(apkController.state)
 			val updateActions = buildList {
 				add(
 					DialogAction(
-						text = stringResource(R.string.download_in_app),
+						text = primaryLabel,
 						role = DialogActionRole.Primary,
-						onClick = {
-							com.miyuyan.sysuer.api.DownloadManager.downloadFile(
-								this@MainActivity, link, path
-							)
-							close()
-						},
+						enabled = !apkController.isBusy,
+						onClick = { apkController.onPrimaryAction() },
 					)
 				)
 				add(
@@ -807,6 +821,7 @@ class MainActivity : BaseActivity() {
 					DialogAction(
 						text = stringResource(R.string.download_in_system),
 						onClick = {
+							downloadLink = link
 							downloadId = getSystemService(DownloadManager::class.java).enqueue(
 								DownloadManager.Request(link.toUri())
 									.setDestinationUri(Uri.fromFile(File(path)))
@@ -830,13 +845,28 @@ class MainActivity : BaseActivity() {
 				onDismissRequest = { close() },
 				actions = updateActions,
 			) {
-				Markdown(
-					content,
-					modifier = Modifier.bottomSheetVerticalScroll(),
-					typography = markdownTypography(
-						h3 = MaterialTheme.typography.titleLarge
-					),
-				)
+				Column(
+					modifier = Modifier.fillMaxWidth(),
+					verticalArrangement = Arrangement.spacedBy(8.dp),
+				) {
+					Box(
+						modifier = Modifier.weight(1f, fill = false),
+					) {
+						Markdown(
+							content,
+							modifier = Modifier.bottomSheetVerticalScroll(),
+							typography = markdownTypography(
+								h3 = MaterialTheme.typography.titleLarge
+							),
+						)
+					}
+					if (apkController.showProgressBar) {
+						com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator(
+							progress = apkController.progressFraction,
+							modifier = Modifier.fillMaxWidth(),
+						)
+					}
+				}
 			}
 		}
 	}

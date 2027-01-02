@@ -10,26 +10,24 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -38,6 +36,7 @@ import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
@@ -50,14 +49,16 @@ import com.miyuyan.sysuer.BuildConfig
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.api.SettingManager
+import com.miyuyan.sysuer.api.getBooleanValue
+import com.miyuyan.sysuer.api.getIntValue
+import com.miyuyan.sysuer.api.getString
 import com.miyuyan.sysuer.nav.navigateBack
+import com.miyuyan.sysuer.theme.design.DesignElevatedCard
+import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
+import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
+import com.miyuyan.sysuer.theme.design.DesignOutlinedButton
 import com.miyuyan.sysuer.view.ActivityPager
 import java.io.File
-import com.miyuyan.sysuer.api.DownloadManager as SysuerDownloadManager
-import com.miyuyan.sysuer.theme.design.DesignFilledTonalButton
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getIntValue
-import com.miyuyan.sysuer.api.getBooleanValue
 
 @Composable
 fun UpdateRoute(
@@ -74,7 +75,7 @@ fun UpdateRoute(
 	LaunchedEffect(Unit) {
 		viewModel.getLatestVersion()
 	}
-	var buttonText = stringResource(R.string.latest_version_installed)
+	var statusText = stringResource(R.string.latest_version_installed)
 	var changelog = ""
 	var link = ""
 	var path = ""
@@ -88,11 +89,9 @@ fun UpdateRoute(
 
 		if (releaseVersionCode > currentVersionCode) {
 			changelog = "# $releaseVersionName($releaseVersionCode)\n${
-				response.getString(
-					"description", ""
-				)
+				response.getString("description", "")
 			}"
-			buttonText = stringResource(R.string.release_version_detected)
+			statusText = stringResource(R.string.release_version_detected)
 			path =
 				"${Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)}/$appName${releaseVersionName}.apk"
 			link = response.getString(
@@ -112,11 +111,9 @@ fun UpdateRoute(
 
 			if (generationVersion > BuildConfig.VERSION_GENERATION || (generationVersion == BuildConfig.VERSION_GENERATION && majorVersion > BuildConfig.VERSION_MAJOR) || (generationVersion == BuildConfig.VERSION_GENERATION && majorVersion == BuildConfig.VERSION_MAJOR && minorVersion > BuildConfig.VERSION_MINOR)) {
 				changelog = "# $previewVersionName($releaseVersionCode)\n${
-					response.getString(
-						"previewDescription", ""
-					)
+					response.getString("previewDescription", "")
 				}"
-				buttonText = stringResource(R.string.beta_version_detected)
+				statusText = stringResource(R.string.release_version_detected)
 				path =
 					"${Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)}/$appName$previewVersionName.apk"
 				link = response.getString(
@@ -125,21 +122,23 @@ fun UpdateRoute(
 				)
 			} else {
 				changelog = "# $previewVersionName($releaseVersionCode)\n${
-					response.getString(
-						"previewDescription", ""
-					)
+					response.getString("previewDescription", "")
 				}"
 			}
 		} else {
 			changelog = "# $releaseVersionName($releaseVersionCode)\n${
-				response.getString(
-					"description", ""
-				)
+				response.getString("description", "")
 			}"
 		}
 	}
+
+	val hasUpdate = updateData != null && link.isNotEmpty() && path.isNotEmpty()
+	val apkController = if (hasUpdate) rememberUpdateApkController(link = link, path = path) else null
+
 	ActivityPager(
-		title = stringResource(R.string.check_update),
+		title = stringResource(
+			if (hasUpdate) R.string.release_version_detected else R.string.check_update
+		),
 		expandable = true,
 		onNavigationClick = { backStack.navigateBack() },
 		sharedTransitionScope = sharedTransitionScope,
@@ -153,7 +152,8 @@ fun UpdateRoute(
 					.padding(
 						dimensionResource(R.dimen.horizontal_padding),
 						dimensionResource(R.dimen.vertical_padding)
-					), horizontalAlignment = Alignment.CenterHorizontally
+					),
+				horizontalAlignment = Alignment.CenterHorizontally,
 			) {
 				Column(
 					modifier = Modifier
@@ -165,11 +165,10 @@ fun UpdateRoute(
 					verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.vertical_margin))
 				) {
 					DesignElevatedCard(
-						modifier = Modifier.fillMaxWidth(), onClick = {
+						modifier = Modifier.fillMaxWidth(),
+						onClick = {
 							val currentTime = System.currentTimeMillis()
-							if (clicks.isEmpty() || currentTime - (clicks.lastOrNull()
-									?: 0L) < 500
-							) {
+							if (clicks.isEmpty() || currentTime - (clicks.lastOrNull() ?: 0L) < 500) {
 								clicks.add(currentTime)
 								if (clicks.size == 5) {
 									settingManager.developerMode = !settingManager.developerMode
@@ -183,7 +182,8 @@ fun UpdateRoute(
 								clicks.clear()
 								clicks.add(currentTime)
 							}
-						}) {
+						}
+					) {
 						Column(
 							modifier = Modifier
 								.fillMaxWidth()
@@ -215,91 +215,105 @@ fun UpdateRoute(
 							)
 						}
 					}
-					if (updateData == null) LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth()) else SelectionContainer {
-						Markdown(
-							changelog, typography = markdownTypography(
-								h1 = MaterialTheme.typography.headlineMedium,
-								h2 = MaterialTheme.typography.titleLarge,
-								h3 = MaterialTheme.typography.titleMedium
+					if (updateData == null) {
+						LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+					} else {
+						SelectionContainer {
+							Markdown(
+								changelog,
+								typography = markdownTypography(
+									h1 = MaterialTheme.typography.headlineMedium,
+									h2 = MaterialTheme.typography.titleLarge,
+									h3 = MaterialTheme.typography.titleMedium
+								)
 							)
-						)
+						}
 					}
 				}
-				if (updateData != null) {
-					if (link.isNotEmpty() && path.isNotEmpty()) {
-						var isDownloaded by remember { mutableStateOf(false) }
-						DesignFilledTonalButton(
-							modifier = Modifier.fillMaxWidth(), onClick = {
-								if (isDownloaded && File(path).exists()) {
-									SysuerDownloadManager.openFile(context, path)
-								} else {
-									SysuerDownloadManager.downloadFile(
-										context,
-										link,
-										path,
-										true,
-										object : SysuerDownloadManager.DownloadListener {
-											override fun onDownloadProgress(
-												progress: Long, total: Long
-											) {
-											}
 
-											override fun onDownloadComplete(path: String?) {
-												isDownloaded = true
-											}
+				Spacer(modifier = Modifier.height(12.dp))
 
-											override fun onDownloadError(
-												code: Int, message: String?
-											) {
-											}
-										})
-								}
-							}, shapes = ButtonDefaults.shapes()
-						) {
-							Text(if (isDownloaded) stringResource(R.string.install) else buttonText)
+				if (updateData != null && apkController != null) {
+					Column(
+						modifier = Modifier.fillMaxWidth(),
+						verticalArrangement = Arrangement.spacedBy(8.dp),
+					) {
+						if (apkController.showProgressBar) {
+							DesignLinearProgressIndicator(
+								progress = apkController.progressFraction,
+								modifier = Modifier.fillMaxWidth(),
+							)
 						}
-
+						DesignFilledTonalButton(
+							modifier = Modifier.fillMaxWidth(),
+							enabled = !apkController.isBusy,
+							onClick = { apkController.onPrimaryAction() },
+							shapes = ButtonDefaults.shapes(),
+						) {
+							Text(
+								text = updatePrimaryButtonText(apkController.state),
+								maxLines = 1,
+								overflow = TextOverflow.Ellipsis,
+							)
+						}
 						Row(
 							modifier = Modifier.fillMaxWidth(),
-							horizontalArrangement = Arrangement.SpaceEvenly
+							horizontalArrangement = Arrangement.spacedBy(12.dp),
 						) {
-							TextButton(onClick = {
-								context.startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
-							}, shapes = ButtonDefaults.shapes()) {
-								Text(stringResource(R.string.download_in_browser))
-							}
-							TextButton(onClick = {
-								val downloadManager =
-									context.getSystemService(DownloadManager::class.java)
-								downloadManager.enqueue(
-									DownloadManager.Request(link.toUri())
-										.setDestinationUri(Uri.fromFile(File(path)))
-										.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+							DesignOutlinedButton(
+								modifier = Modifier.weight(1f),
+								onClick = {
+									context.startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
+								},
+								shapes = ButtonDefaults.shapes(),
+							) {
+								Text(
+									text = stringResource(R.string.download_in_browser),
+									maxLines = 1,
+									overflow = TextOverflow.Ellipsis,
 								)
-							}, shapes = ButtonDefaults.shapes()) {
-								Text(stringResource(R.string.download_in_system))
+							}
+							DesignOutlinedButton(
+								modifier = Modifier.weight(1f),
+								onClick = {
+									val downloadManager =
+										context.getSystemService(DownloadManager::class.java)
+									downloadManager.enqueue(
+										DownloadManager.Request(link.toUri())
+											.setDestinationUri(Uri.fromFile(File(path)))
+											.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+									)
+								},
+								shapes = ButtonDefaults.shapes(),
+							) {
+								Text(
+									text = stringResource(R.string.download_in_system),
+									maxLines = 1,
+									overflow = TextOverflow.Ellipsis,
+								)
 							}
 						}
-					} else {
-						DesignFilledTonalButton(
-							modifier = Modifier.fillMaxWidth(),
-							onClick = {},
-							enabled = false,
-							shapes = ButtonDefaults.shapes()
-						) {
-							Text(buttonText)
-						}
+					}
+				} else if (updateData != null) {
+					DesignFilledTonalButton(
+						modifier = Modifier.fillMaxWidth(),
+						onClick = {},
+						enabled = false,
+						shapes = ButtonDefaults.shapes(),
+					) {
+						Text(statusText)
 					}
 				} else {
 					DesignFilledTonalButton(
 						modifier = Modifier.fillMaxWidth(),
 						onClick = {},
 						enabled = false,
-						shapes = ButtonDefaults.shapes()
+						shapes = ButtonDefaults.shapes(),
 					) {
 						Text(stringResource(R.string.loading))
 					}
 				}
 			}
-		})
+		}
+	)
 }

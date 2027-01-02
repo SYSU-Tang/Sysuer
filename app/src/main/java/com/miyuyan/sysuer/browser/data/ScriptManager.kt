@@ -121,6 +121,14 @@ object ScriptManager {
                             }
                         };
                         const GM_log = (msg) => AndroidGM.log(__SCRIPT_NAME__ + ": " + msg);
+                        const GM_syncCookies = () => {
+                            try {
+                                return JSON.parse(AndroidGM.syncCookiesToBrowser());
+                            } catch (e) {
+                                console.error('GM_syncCookies error:', e);
+                                return { hosts: 0, cookies: 0 };
+                            }
+                        };
                         const GM_registerMenuCommand = (name, fn) => {
                             AndroidGM.registerMenuCommand(__SCRIPT_ID__, name);
                             const commands = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).gm_commands || {};
@@ -145,6 +153,7 @@ object ScriptManager {
                             GM_listValues,
                             GM_addStyle,
                             GM_log,
+                            GM_syncCookies,
                             GM_registerMenuCommand,
                             GM_xmlhttpRequest
                         };
@@ -159,6 +168,7 @@ object ScriptManager {
                                 GM_listValues,
                                 GM_addStyle,
                                 GM_log,
+                                GM_syncCookies,
                                 GM_registerMenuCommand,
                                 GM_xmlhttpRequest
                             }) {

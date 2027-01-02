@@ -1,7 +1,6 @@
 package com.miyuyan.sysuer.ketangpai
 
 import android.os.Environment
-import android.provider.OpenableColumns
 import android.text.Html
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -14,9 +13,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,34 +35,19 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.PlayCircleOutline
-import androidx.compose.material.icons.rounded.RateReview
 import androidx.compose.material.icons.rounded.SelectAll
-import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.layout.wrapContentHeight
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import com.mikepenz.markdown.compose.Markdown
-import com.mikepenz.markdown.m3.markdownColor
-import com.mikepenz.markdown.m3.markdownTypography
-import com.mikepenz.markdown.model.rememberMarkdownState
-import com.miyuyan.sysuer.api.MarkdownBlock
-import com.miyuyan.sysuer.api.splitMarkdownImageBlocks
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,32 +59,44 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.mikepenz.markdown.compose.Markdown
+import com.mikepenz.markdown.m3.markdownColor
+import com.mikepenz.markdown.m3.markdownTypography
+import com.mikepenz.markdown.model.rememberMarkdownState
+import com.miyuyan.preference.LocalPreferenceStyleRenderer
 import com.miyuyan.preference.Preference
 import com.miyuyan.preference.PreferenceCategory
 import com.miyuyan.sysuer.R
 import com.miyuyan.sysuer.api.AttachmentManager
 import com.miyuyan.sysuer.api.ContextUtil
 import com.miyuyan.sysuer.api.DownloadManager
+import com.miyuyan.sysuer.api.MarkdownBlock
 import com.miyuyan.sysuer.api.getInteger
 import com.miyuyan.sysuer.api.getJsonArray
-import com.miyuyan.sysuer.api.getJsonObject
 import com.miyuyan.sysuer.api.getString
 import com.miyuyan.sysuer.api.htmlToMarkdown
 import com.miyuyan.sysuer.api.jsonObjects
+import com.miyuyan.sysuer.api.splitMarkdownImageBlocks
 import com.miyuyan.sysuer.browser.MarkdownImagePreview
 import com.miyuyan.sysuer.browser.cacheImageForAction
 import com.miyuyan.sysuer.browser.decodeDataImage
 import com.miyuyan.sysuer.browser.fetchImageBytes
 import com.miyuyan.sysuer.browser.resolveImageMimeAndExt
+import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.extractAttendanceSummary
+import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.extractGradeStatistics
 import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.extractList
+import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.formatGradeItemScore
 import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.formatTimestamp
 import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.getCourseSubtitle
 import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.getTimestampField
@@ -105,7 +104,6 @@ import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.isCoursewareFol
 import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.isHomeworkOverdue
 import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.normalizeUrl
 import com.miyuyan.sysuer.ketangpai.KetangpaiViewModel.Companion.resolveHomeworkStatusCode
-import com.miyuyan.sysuer.view.ImageViewerDialog
 import com.miyuyan.sysuer.nav.Browser
 import com.miyuyan.sysuer.nav.KetangpaiDetail
 import com.miyuyan.sysuer.nav.KetangpaiHomework
@@ -120,11 +118,12 @@ import com.miyuyan.sysuer.theme.design.DesignElevatedCard
 import com.miyuyan.sysuer.theme.design.DesignFastScrollBarBox
 import com.miyuyan.sysuer.theme.design.DesignFilterChip
 import com.miyuyan.sysuer.theme.design.DesignFloatingToolbarHost
+import com.miyuyan.sysuer.theme.design.DesignLinearProgressIndicator
 import com.miyuyan.sysuer.theme.design.DesignOutlinedTextField
 import com.miyuyan.sysuer.theme.design.DesignSearchBar
 import com.miyuyan.sysuer.theme.design.LocalBottomOverlayPadding
-import com.miyuyan.preference.LocalPreferenceStyleRenderer
 import com.miyuyan.sysuer.view.ActivityPager
+import com.miyuyan.sysuer.view.ImageViewerDialog
 import com.miyuyan.sysuer.view.MenuItem
 import com.miyuyan.sysuer.view.RowData
 import com.miyuyan.sysuer.view.SectionCard
@@ -141,7 +140,6 @@ private val KTP_LIST_BOTTOM_EXTRA = 32.dp
  * 课堂派课程详情（结构对标 [com.miyuyan.sysuer.rainClass.RainClassDetailRoute]）：
  * 课程信息 / 资料课件 / 作业 / 测试 / 公告 / 话题 / 考勤 / 成绩。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KetangpaiDetailRoute(
 	backStack: MutableList<NavKey>,
@@ -191,6 +189,7 @@ fun KetangpaiDetailRoute(
 		MenuItem(title = stringResource(R.string.discussion)),
 		MenuItem(title = stringResource(R.string.ktp_tab_attendance)),
 		MenuItem(title = stringResource(R.string.score)),
+		MenuItem(title = stringResource(R.string.ktp_tab_analytics)),
 	)
 
 	ActivityPager(
@@ -276,7 +275,8 @@ fun KetangpaiDetailRoute(
 					courseId = navKey.courseId,
 					onOpenCheckin = { showCheckinDialog = true },
 				)
-				else -> KetangpaiGradeTab(courseId = navKey.courseId)
+				7 -> KetangpaiGradeTab(courseId = navKey.courseId)
+				else -> KetangpaiAnalyticsTab(courseId = navKey.courseId)
 			}
 		},
 	)
@@ -641,7 +641,6 @@ private fun KetangpaiCoursewareTab(courseId: String, backStack: MutableList<NavK
 	}
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun KetangpaiHomeworkTab(
 	courseId: String,
@@ -665,149 +664,130 @@ private fun KetangpaiHomeworkTab(
 
 	StatePage(state = state, onRetry = { viewModel.getHomeworkList(courseId) }) {
 		val listState = rememberLazyListState()
+		val prefHPadding = LocalPreferenceStyleRenderer.current.screenHorizontalPadding()
+		val listBottomPadding = KTP_LIST_BOTTOM_EXTRA + bottomOverlay
+		val ddlLabel = stringResource(R.string.ddl)
+		val groupLabel = stringResource(R.string.ktp_homework_type_group)
+		val personalLabel = stringResource(R.string.ktp_homework_type_personal)
 		DesignFastScrollBarBox(
 			state = listState,
-			trackPadding = PaddingValues(bottom = bottomOverlay),
+			trackPadding = PaddingValues(bottom = listBottomPadding),
 			modifier = Modifier.fillMaxSize(),
 		) { mod ->
 			LazyColumn(
 				state = listState,
 				modifier = Modifier.fillMaxSize().then(mod),
 				contentPadding = PaddingValues(
-					start = 16.dp,
-					top = 16.dp,
-					end = 16.dp,
-					bottom = KTP_LIST_BOTTOM_EXTRA + bottomOverlay,
+					top = 8.dp,
+					bottom = listBottomPadding,
 				),
-				verticalArrangement = Arrangement.spacedBy(12.dp),
 			) {
-				items(filteredItems) { item ->
-					val id = item.getString("id") ?: item.getString("homeworkid").orEmpty()
-					val title = item.getString("title").orEmpty()
-					val deadlineTs = getTimestampField(item, "endtime", "deadline")
-					val deadline = formatTimestamp(deadlineTs)
-					val overdue = isHomeworkOverdue(deadlineTs)
-					val grade = item.getString("grade")?.takeIf { it.isNotBlank() }
-					val fullScore = item.getString("fullscore")?.takeIf { it.isNotBlank() }
-					val mstatus = resolveHomeworkStatusCode(item)
-					val isGroup = (item.getString("type") ?: item.getInteger("type")?.toString()) == "1"
-					val descPlain = remember(item) {
-						val raw = item.getString("title_desc")
-							?: item.getString("description")
-							?: item.getString("content").orEmpty()
-						if (raw.isBlank()) ""
-						else Html.fromHtml(raw, Html.FROM_HTML_MODE_COMPACT).toString().trim()
-					}
-					val attachCount = item.getJsonArray("attachment")?.size ?: 0
-					val [statusText, statusColor] = when (mstatus) {
-						"2" -> {
-							val label = when {
-								grade != null && fullScore != null -> "$grade / $fullScore"
-								grade != null -> grade
-								else -> stringResource(R.string.ktp_status_graded)
+				item {
+					PreferenceCategory(modifier = Modifier.padding(horizontal = prefHPadding)) {
+						items(filteredItems) { item ->
+							val id = item.getString("id") ?: item.getString("homeworkid").orEmpty()
+							val title = item.getString("title").orEmpty()
+							val deadlineTs = getTimestampField(item, "endtime", "deadline")
+							val deadline = formatTimestamp(deadlineTs)
+							val overdue = isHomeworkOverdue(deadlineTs)
+							val grade = item.getString("grade")?.takeIf { it.isNotBlank() }
+							val fullScore = item.getString("fullscore")?.takeIf { it.isNotBlank() }
+							val mstatus = resolveHomeworkStatusCode(item)
+							val isGroup = (item.getString("type") ?: item.getInteger("type")?.toString()) == "1"
+							val descPlain = remember(item) {
+								val raw = item.getString("title_desc")
+									?: item.getString("description")
+									?: item.getString("content").orEmpty()
+								if (raw.isBlank()) ""
+								else Html.fromHtml(raw, Html.FROM_HTML_MODE_COMPACT).toString().trim()
 							}
-							label to MaterialTheme.colorScheme.tertiary
-						}
-						"1" -> stringResource(R.string.ktp_status_submitted) to MaterialTheme.colorScheme.primary
-						"3" -> stringResource(R.string.ktp_status_returned) to MaterialTheme.colorScheme.error
-						"4" -> stringResource(R.string.ktp_status_score_hidden) to MaterialTheme.colorScheme.secondary
-						else -> {
-							if (overdue) stringResource(R.string.ktp_homework_overdue) to MaterialTheme.colorScheme.error
-							else stringResource(R.string.ktp_status_unsubmitted) to MaterialTheme.colorScheme.primary
-						}
-					}
+							val attachCount = item.getJsonArray("attachment")?.size ?: 0
+							val statusPair = when (mstatus) {
+								"2" -> {
+									val label = when {
+										grade != null && fullScore != null -> "$grade / $fullScore"
+										grade != null -> grade
+										else -> stringResource(R.string.ktp_status_graded)
+									}
+									label to MaterialTheme.colorScheme.tertiary
+								}
+								"1" -> stringResource(R.string.ktp_status_submitted) to MaterialTheme.colorScheme.primary
+								"3" -> stringResource(R.string.ktp_status_returned) to MaterialTheme.colorScheme.error
+								"4" -> stringResource(R.string.ktp_status_score_hidden) to MaterialTheme.colorScheme.secondary
+								else -> {
+									if (overdue) stringResource(R.string.ktp_homework_overdue) to MaterialTheme.colorScheme.error
+									else stringResource(R.string.ktp_status_unsubmitted) to MaterialTheme.colorScheme.primary
+								}
+							}
+							val statusText = statusPair.first
+							val statusColor = statusPair.second
+							val metaParts = buildList {
+								if (deadline.isNotBlank()) add("$ddlLabel: $deadline")
+								add(if (isGroup) groupLabel else personalLabel)
+								if (attachCount > 0) add(attachCount.toString())
+							}
+							val summaryText = buildList {
+								if (descPlain.isNotBlank()) add(descPlain.replace('\n', ' ').take(80))
+								if (metaParts.isNotEmpty()) {
+									val meta = buildString {
+										if (deadline.isNotBlank()) append("$ddlLabel: $deadline · ")
+										append(if (isGroup) groupLabel else personalLabel)
+									}
+									add(meta)
+								}
+							}.joinToString("\n").ifBlank { null }
 
-					DesignElevatedCard(
-						modifier = Modifier
-							.fillMaxWidth()
-							.clickable {
-								if (id.isNotBlank()) {
-									backStack.add(
-										KetangpaiHomework(
-											courseId = courseId,
-											homeworkId = id,
-											title = title,
-											mstatus = mstatus,
-											grade = grade.orEmpty(),
-											fullscore = fullScore.orEmpty(),
-											deadline = deadlineTs ?: 0L,
-											type = if (isGroup) "1" else "0",
-										),
-									)
-								}
-							},
-					) {
-						Column(
-							modifier = Modifier.fillMaxWidth().padding(16.dp),
-							verticalArrangement = Arrangement.spacedBy(6.dp),
-						) {
-							Row(
-								modifier = Modifier.fillMaxWidth(),
-								horizontalArrangement = Arrangement.SpaceBetween,
-								verticalAlignment = Alignment.CenterVertically,
-							) {
-								Text(
-									text = title.ifBlank { stringResource(R.string.unknown) },
-									style = MaterialTheme.typography.titleSmall,
-									fontWeight = FontWeight.Medium,
-									maxLines = 2,
-									overflow = TextOverflow.Ellipsis,
-									modifier = Modifier.weight(1f).padding(end = 8.dp),
-								)
-								Text(
-									text = statusText,
-									style = MaterialTheme.typography.labelMedium,
-									fontWeight = FontWeight.SemiBold,
-									color = statusColor,
-								)
-							}
-							if (descPlain.isNotBlank()) {
-								Text(
-									text = descPlain,
-									style = MaterialTheme.typography.bodySmall,
-									color = MaterialTheme.colorScheme.onSurfaceVariant,
-									maxLines = 2,
-									overflow = TextOverflow.Ellipsis,
-								)
-							}
-							Row(
-								modifier = Modifier.fillMaxWidth(),
-								horizontalArrangement = Arrangement.spacedBy(12.dp),
-								verticalAlignment = Alignment.CenterVertically,
-							) {
-								if (deadline.isNotBlank()) {
-									Text(
-										text = "${stringResource(R.string.ddl)}: $deadline",
-										style = MaterialTheme.typography.labelSmall,
-										color = if (overdue && (mstatus == "0" || mstatus.isEmpty())) {
-											MaterialTheme.colorScheme.error
-										} else MaterialTheme.colorScheme.onSurfaceVariant,
-									)
-								}
-								Text(
-									text = stringResource(
-										if (isGroup) R.string.ktp_homework_type_group
-										else R.string.ktp_homework_type_personal,
-									),
-									style = MaterialTheme.typography.labelSmall,
-									color = MaterialTheme.colorScheme.onSurfaceVariant,
-								)
-								if (attachCount > 0) {
-									Row(verticalAlignment = Alignment.CenterVertically) {
-										Icon(
-											imageVector = Icons.Rounded.AttachFile,
-											contentDescription = null,
-											modifier = Modifier.size(13.dp),
-											tint = MaterialTheme.colorScheme.onSurfaceVariant,
-										)
-										Text(
-											text = attachCount.toString(),
-											style = MaterialTheme.typography.labelSmall,
-											color = MaterialTheme.colorScheme.onSurfaceVariant,
+							Preference(
+								title = title.ifBlank { stringResource(R.string.unknown) },
+								summary = summaryText,
+								onClick = if (id.isNotBlank()) {
+									{
+										backStack.add(
+											KetangpaiHomework(
+												courseId = courseId,
+												homeworkId = id,
+												title = title,
+												mstatus = mstatus,
+												grade = grade.orEmpty(),
+												fullscore = fullScore.orEmpty(),
+												deadline = deadlineTs ?: 0L,
+												type = if (isGroup) "1" else "0",
+											),
 										)
 									}
-								}
-							}
+								} else null,
+								trailing = {
+									Row(
+										verticalAlignment = Alignment.CenterVertically,
+										horizontalArrangement = Arrangement.spacedBy(4.dp),
+									) {
+										if (attachCount > 0) {
+											Icon(
+												imageVector = Icons.Rounded.AttachFile,
+												contentDescription = null,
+												modifier = Modifier.size(14.dp),
+												tint = MaterialTheme.colorScheme.onSurfaceVariant,
+											)
+											Text(
+												text = attachCount.toString(),
+												style = MaterialTheme.typography.labelSmall,
+												color = MaterialTheme.colorScheme.onSurfaceVariant,
+											)
+										}
+										Text(
+											text = statusText,
+											style = MaterialTheme.typography.labelMedium,
+											fontWeight = FontWeight.SemiBold,
+											color = statusColor,
+										)
+										Icon(
+											imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+											contentDescription = null,
+											tint = MaterialTheme.colorScheme.onSurfaceVariant,
+										)
+									}
+								},
+							)
 						}
 					}
 				}
@@ -846,11 +826,10 @@ private fun KetangpaiTestpaperTab(courseId: String, backStack: MutableList<NavKe
 					val start = formatTimestamp(getTimestampField(item, "begintime", "starttime"))
 					val end = formatTimestamp(getTimestampField(item, "endtime"))
 					DesignElevatedCard(
-						modifier = Modifier
-							.fillMaxWidth()
-							.clickable {
-								backStack.add(Browser("https://www.ketangpai.com/#/main/classDetail?courseid=$courseId"))
-							},
+						onClick = {
+							backStack.add(Browser("https://www.ketangpai.com/#/main/classDetail?courseid=$courseId"))
+						},
+						modifier = Modifier.fillMaxWidth(),
 					) {
 						Column(
 							modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -918,12 +897,11 @@ private fun KetangpaiNoticeTab(courseId: String, query: String) {
 					val title = item.getString("title").orEmpty()
 					val time = formatTimestamp(getTimestampField(item, "createtime", "create_time"))
 					DesignElevatedCard(
-						modifier = Modifier
-							.fillMaxWidth()
-							.clickable {
-								selected = item
-								if (id.isNotBlank()) viewModel.getNoticeDetail(courseId, id)
-							},
+						onClick = {
+							selected = item
+							if (id.isNotBlank()) viewModel.getNoticeDetail(courseId, id)
+						},
+						modifier = Modifier.fillMaxWidth(),
 					) {
 						Column(
 							modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -1005,12 +983,11 @@ private fun KetangpaiTopicTab(courseId: String, query: String) {
 					val title = item.getString("title").orEmpty()
 					val time = formatTimestamp(getTimestampField(item, "createtime", "create_time"))
 					DesignElevatedCard(
-						modifier = Modifier
-							.fillMaxWidth()
-							.clickable {
-								selected = item
-								if (id.isNotBlank()) viewModel.getTopicDetail(courseId, id)
-							},
+						onClick = {
+							selected = item
+							if (id.isNotBlank()) viewModel.getTopicDetail(courseId, id)
+						},
+						modifier = Modifier.fillMaxWidth(),
 					) {
 						Column(
 							modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -1058,6 +1035,8 @@ private fun KetangpaiAttendanceTab(
 ) {
 	val viewModel: KetangpaiViewModel = viewModel()
 	val items by viewModel.attendanceList.collectAsStateWithLifecycle()
+	val summaryObj by viewModel.attendanceSummary.collectAsStateWithLifecycle()
+	val notFinishList by viewModel.notFinishAttendance.collectAsStateWithLifecycle()
 	val state by viewModel.attendanceUiState.collectAsStateWithLifecycle()
 	val bottomOverlay = LocalBottomOverlayPadding.current
 
@@ -1070,8 +1049,43 @@ private fun KetangpaiAttendanceTab(
 		) {
 			Text(stringResource(R.string.ktp_checkin))
 		}
+		if (notFinishList.isNotEmpty()) {
+			val activeTitle = notFinishList.first().getString("title").orEmpty()
+			DesignElevatedCard(
+				onClick = onOpenCheckin,
+				modifier = Modifier
+					.fillMaxWidth()
+					.padding(horizontal = 16.dp, vertical = 4.dp),
+			) {
+				Row(
+					modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+					horizontalArrangement = Arrangement.SpaceBetween,
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Text(
+						text = activeTitle.ifBlank { stringResource(R.string.ktp_att_active_hint) },
+						style = MaterialTheme.typography.titleSmall,
+						color = MaterialTheme.colorScheme.primary,
+						fontWeight = FontWeight.SemiBold,
+						modifier = Modifier.weight(1f),
+					)
+					Text(
+						text = stringResource(R.string.ktp_checkin),
+						style = MaterialTheme.typography.labelLarge,
+						color = MaterialTheme.colorScheme.primary,
+					)
+				}
+			}
+		}
 		StatePage(state = state, onRetry = { viewModel.getAttendanceList(courseId) }) {
+			val summary = remember(summaryObj) { extractAttendanceSummary(summaryObj) }
 			val listState = rememberLazyListState()
+			val totalLabel = stringResource(R.string.ktp_att_total)
+			val presentLabel = stringResource(R.string.ktp_att_present)
+			val lateLabel = stringResource(R.string.ktp_att_late)
+			val absentLabel = stringResource(R.string.ktp_att_absent)
+			val leaveEarlyLabel = stringResource(R.string.ktp_att_leave_early)
+			val leaveLabel = stringResource(R.string.ktp_att_leave)
 			DesignFastScrollBarBox(
 				state = listState,
 				trackPadding = PaddingValues(bottom = bottomOverlay),
@@ -1082,16 +1096,54 @@ private fun KetangpaiAttendanceTab(
 					modifier = Modifier.fillMaxSize().then(mod),
 					contentPadding = PaddingValues(
 						start = 16.dp,
-						top = 16.dp,
+						top = 8.dp,
 						end = 16.dp,
 						bottom = KTP_LIST_BOTTOM_EXTRA + bottomOverlay,
 					),
 					verticalArrangement = Arrangement.spacedBy(12.dp),
 				) {
+					item(key = "attendance_summary") {
+						SelectionContainer {
+							DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
+								KtpStatFlowRow(
+									modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+								) {
+									KtpStatItem(totalLabel, summary.total.toString())
+									KtpStatItem(presentLabel, summary.present.toString(), MaterialTheme.colorScheme.primary)
+									KtpStatItem(lateLabel, summary.late.toString())
+									KtpStatItem(absentLabel, summary.absent.toString(), if (summary.absent > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+									KtpStatItem(leaveEarlyLabel, summary.leaveEarly.toString())
+									KtpStatItem(leaveLabel, summary.leave.toString())
+								}
+							}
+						}
+					}
 					items(items) { item ->
 						val title = item.getString("title") ?: item.getString("name").orEmpty()
-						val time = formatTimestamp(getTimestampField(item, "createtime", "create_time", "starttime"))
-						val status = item.getString("stateName") ?: item.getString("status").orEmpty()
+						val time = formatTimestamp(
+							getTimestampField(item, "signTime", "studentattence_createtime", "createtime", "create_time", "starttime"),
+						)
+						val typeCode = (item.getString("type") ?: item.getInteger("type")?.toString())?.trim().orEmpty()
+						val typeLabel = when (typeCode) {
+							"0" -> stringResource(R.string.ktp_att_type_traditional)
+							"1" -> stringResource(R.string.ktp_att_type_digit)
+							"2" -> stringResource(R.string.ktp_att_type_gps)
+							"3" -> stringResource(R.string.ktp_att_type_qr)
+							"4" -> stringResource(R.string.ktp_att_type_checkout)
+							else -> ""
+						}
+						val stateCode = (item.getString("state") ?: item.getInteger("state")?.toString())?.trim().orEmpty()
+						val statusPair = when (stateCode) {
+							"0" -> presentLabel to MaterialTheme.colorScheme.primary
+							"1" -> absentLabel to MaterialTheme.colorScheme.error
+							"2" -> lateLabel to MaterialTheme.colorScheme.tertiary
+							"3" -> leaveLabel to MaterialTheme.colorScheme.secondary
+							"7" -> leaveEarlyLabel to MaterialTheme.colorScheme.tertiary
+							else -> (item.getString("stateName") ?: item.getString("status").orEmpty()) to MaterialTheme.colorScheme.primary
+						}
+						val statusLabel = statusPair.first
+						val statusColor = statusPair.second
+						val subtitle = listOf(typeLabel, time).filter { it.isNotBlank() }.joinToString(" · ")
 						DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
 							Row(
 								modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -1104,19 +1156,20 @@ private fun KetangpaiAttendanceTab(
 										style = MaterialTheme.typography.titleSmall,
 										fontWeight = FontWeight.Medium,
 									)
-									if (time.isNotBlank()) {
+									if (subtitle.isNotBlank()) {
 										Text(
-											text = time,
+											text = subtitle,
 											style = MaterialTheme.typography.labelSmall,
 											color = MaterialTheme.colorScheme.onSurfaceVariant,
 										)
 									}
 								}
-								if (status.isNotBlank()) {
+								if (statusLabel.isNotBlank()) {
 									Text(
-										text = status,
+										text = statusLabel,
 										style = MaterialTheme.typography.labelMedium,
-										color = MaterialTheme.colorScheme.primary,
+										color = statusColor,
+										fontWeight = FontWeight.Medium,
 									)
 								}
 							}
@@ -1129,15 +1182,254 @@ private fun KetangpaiAttendanceTab(
 }
 
 @Composable
+private fun KtpStatItem(
+	label: String,
+	value: String,
+	valueColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+) {
+	Column(horizontalAlignment = Alignment.CenterHorizontally) {
+		Text(
+			text = value,
+			style = MaterialTheme.typography.titleMedium,
+			fontWeight = FontWeight.Bold,
+			color = valueColor,
+		)
+		Text(
+			text = label,
+			style = MaterialTheme.typography.labelSmall,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+	}
+}
+
+@Composable
 private fun KetangpaiGradeTab(courseId: String) {
 	val viewModel: KetangpaiViewModel = viewModel()
+	val modules by viewModel.gradeModules.collectAsStateWithLifecycle()
+	val selectedModuleId by viewModel.selectedGradeModuleId.collectAsStateWithLifecycle()
+	val proportions by viewModel.gradeProportions.collectAsStateWithLifecycle()
 	val gradeData by viewModel.gradeData.collectAsStateWithLifecycle()
 	val state by viewModel.gradeUiState.collectAsStateWithLifecycle()
 	val bottomOverlay = LocalBottomOverlayPadding.current
 
-	StatePage(state = state, onRetry = { viewModel.getGradeInfo(courseId) }) {
-		val list = remember(gradeData) { extractList(gradeData) }
+	val selectedModule = remember(modules, selectedModuleId) {
+		modules.firstOrNull { it.getString("id") == selectedModuleId }
+	}
+	val displayType = (selectedModule?.getString("displayType") ?: selectedModule?.getInteger("displayType")?.toString())?.trim().orEmpty()
+
+	Column(modifier = Modifier.fillMaxSize()) {
+		if (modules.isNotEmpty()) {
+			LazyRow(
+				modifier = Modifier.fillMaxWidth(),
+				contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+				horizontalArrangement = Arrangement.spacedBy(8.dp),
+			) {
+				items(modules, key = { it.getString("id").orEmpty() }) { module ->
+					val id = module.getString("id").orEmpty()
+					val title = module.getString("title").orEmpty()
+					DesignFilterChip(
+						selected = id == selectedModuleId,
+						onClick = { viewModel.selectGradeModule(courseId, id) },
+						label = { Text(title.ifBlank { stringResource(R.string.score) }) },
+					)
+				}
+			}
+		}
+
+		StatePage(
+			state = state,
+			onRetry = {
+				if (selectedModuleId.isNotBlank()) {
+					viewModel.selectGradeModule(courseId, selectedModuleId)
+				} else {
+					viewModel.getGradeInfo(courseId)
+				}
+			},
+		) {
+			val list = remember(gradeData) { extractList(gradeData) }
+			val stats = remember(gradeData) { extractGradeStatistics(gradeData) }
+			val gradeLevelDisplay = gradeData?.getString("gradeLevelDisplay")
+			val completedLabel = stringResource(R.string.completed)
+			val learningLabel = stringResource(R.string.ktp_grade_learning)
+			val unlearnedLabel = stringResource(R.string.ktp_grade_unlearned)
+			val gradedLabel = stringResource(R.string.ktp_grade_graded)
+			val ungradedLabel = stringResource(R.string.ktp_grade_ungraded)
+			val unsubmittedLabel = stringResource(R.string.ktp_grade_unsubmitted)
+			val participatedLabel = stringResource(R.string.ktp_grade_participated)
+			val notParticipatedLabel = stringResource(R.string.ktp_grade_not_participated)
+			val presentLabel = stringResource(R.string.ktp_att_present)
+			val absentLabel = stringResource(R.string.ktp_att_absent)
+			val lateLabel = stringResource(R.string.ktp_att_late)
+			val leaveEarlyLabel = stringResource(R.string.ktp_att_leave_early)
+			val leaveLabel = stringResource(R.string.ktp_att_leave)
+			val unpublishedLabel = stringResource(R.string.ktp_grade_unpublished)
+
+			val statPairs = remember(displayType, stats, completedLabel, learningLabel, unlearnedLabel, gradedLabel, ungradedLabel, unsubmittedLabel, participatedLabel, notParticipatedLabel, presentLabel, absentLabel, lateLabel, leaveEarlyLabel, leaveLabel) {
+				when (displayType) {
+					"1", "2" -> if (stats.size >= 3) listOf(
+						completedLabel to stats[0],
+						learningLabel to stats[1],
+						unlearnedLabel to stats[2],
+					) else emptyList()
+					"3", "4", "6" -> if (stats.size >= 3) listOf(
+						gradedLabel to stats[0],
+						ungradedLabel to stats[1],
+						unsubmittedLabel to stats[2],
+					) else emptyList()
+					"5" -> if (stats.size >= 2) listOf(
+						participatedLabel to stats[0],
+						notParticipatedLabel to stats[1],
+					) else emptyList()
+					"15" -> if (stats.size >= 5) listOf(
+						presentLabel to stats[0],
+						absentLabel to stats[1],
+						lateLabel to stats[2],
+						leaveEarlyLabel to stats[3],
+						leaveLabel to stats[4],
+					) else emptyList()
+					else -> emptyList()
+				}
+			}
+
+			val listState = rememberLazyListState()
+			DesignFastScrollBarBox(
+				state = listState,
+				trackPadding = PaddingValues(bottom = bottomOverlay),
+				modifier = Modifier.fillMaxSize(),
+			) { mod ->
+				LazyColumn(
+					state = listState,
+					modifier = Modifier.fillMaxSize().then(mod),
+					contentPadding = PaddingValues(
+						start = 16.dp,
+						top = 8.dp,
+						end = 16.dp,
+						bottom = KTP_LIST_BOTTOM_EXTRA + bottomOverlay,
+					),
+					verticalArrangement = Arrangement.spacedBy(12.dp),
+				) {
+					if (statPairs.isNotEmpty()) {
+						item(key = "grade_stats") {
+							SelectionContainer {
+								DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
+									KtpStatFlowRow(
+										modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+									) {
+										statPairs.forEach { [label, value] ->
+											KtpStatItem(label = label, value = value)
+										}
+									}
+								}
+							}
+						}
+					}
+					if (displayType == "0" && proportions.isNotEmpty()) {
+						items(proportions) { prop ->
+							val propTitle = prop.getString("title") ?: prop.getString("name").orEmpty()
+							val propScore = formatGradeItemScore(prop, gradeLevelDisplay)
+								?: prop.getString("proportion")?.takeIf { it.isNotBlank() }?.let { "$it%" }
+								?: prop.getString("percentage")?.takeIf { it.isNotBlank() }?.let { "$it%" }
+								?: stringResource(R.string.none)
+							DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
+								Row(
+									modifier = Modifier.fillMaxWidth().padding(16.dp),
+									horizontalArrangement = Arrangement.SpaceBetween,
+									verticalAlignment = Alignment.CenterVertically,
+								) {
+									Text(
+										text = propTitle.ifBlank { stringResource(R.string.score) },
+										style = MaterialTheme.typography.titleSmall,
+										modifier = Modifier.weight(1f),
+									)
+									Text(
+										text = propScore,
+										style = MaterialTheme.typography.titleMedium,
+										color = MaterialTheme.colorScheme.primary,
+										fontWeight = FontWeight.Bold,
+									)
+								}
+							}
+						}
+					}
+					items(list) { item ->
+						val title = item.getString("title") ?: item.getString("name").orEmpty()
+						val time = formatTimestamp(getTimestampField(item, "createtime", "create_time"))
+						val attendanceState = item.getString("attendanceState").orEmpty()
+						val scoreText = if (displayType == "15") {
+							attendanceState.ifBlank { presentLabel }
+						} else {
+							formatGradeItemScore(item, gradeLevelDisplay)
+						}
+						DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
+							Row(
+								modifier = Modifier.fillMaxWidth().padding(16.dp),
+								horizontalArrangement = Arrangement.SpaceBetween,
+								verticalAlignment = Alignment.CenterVertically,
+							) {
+								Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+									Text(
+										text = title.ifBlank { stringResource(R.string.score) },
+										style = MaterialTheme.typography.titleSmall,
+										fontWeight = FontWeight.Medium,
+									)
+									if (time.isNotBlank()) {
+										Text(
+											text = time,
+											style = MaterialTheme.typography.labelSmall,
+											color = MaterialTheme.colorScheme.onSurfaceVariant,
+										)
+									}
+								}
+								if (scoreText != null) {
+									Text(
+										text = scoreText,
+										style = MaterialTheme.typography.titleMedium,
+										color = MaterialTheme.colorScheme.primary,
+										fontWeight = FontWeight.Bold,
+									)
+								} else {
+									Text(
+										text = unpublishedLabel,
+										style = MaterialTheme.typography.labelMedium,
+										color = MaterialTheme.colorScheme.onSurfaceVariant,
+									)
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun KetangpaiAnalyticsTab(courseId: String) {
+	val viewModel: KetangpaiViewModel = viewModel()
+	val analytics by viewModel.learningAnalytics.collectAsStateWithLifecycle()
+	val state by viewModel.analyticsUiState.collectAsStateWithLifecycle()
+	val bottomOverlay = LocalBottomOverlayPadding.current
+
+	StatePage(state = state, onRetry = { viewModel.getLearningAnalytics(courseId) }) {
+		val data = analytics ?: return@StatePage
 		val listState = rememberLazyListState()
+		val selfLabel = stringResource(R.string.ktp_analytics_self)
+		val classAvgLabel = stringResource(R.string.ktp_analytics_class_avg)
+		val coursewareLabel = stringResource(R.string.courseware)
+		val materialLabel = stringResource(R.string.ktp_analytics_materials)
+		val interactCoursewareLabel = stringResource(R.string.ktp_analytics_interact_courseware)
+
+		val progressItems = remember(data, coursewareLabel, materialLabel, interactCoursewareLabel) {
+			val base = buildList {
+				add(coursewareLabel to data.courseware)
+				if (data.material != data.courseware) {
+					add(materialLabel to data.material)
+				}
+				add(interactCoursewareLabel to data.interactCourseware)
+			}
+			base.filter { it.second.total > 0 }.ifEmpty { listOf(coursewareLabel to data.courseware) }
+		}
+
 		DesignFastScrollBarBox(
 			state = listState,
 			trackPadding = PaddingValues(bottom = bottomOverlay),
@@ -1148,40 +1440,314 @@ private fun KetangpaiGradeTab(courseId: String) {
 				modifier = Modifier.fillMaxSize().then(mod),
 				contentPadding = PaddingValues(
 					start = 16.dp,
-					top = 16.dp,
+					top = 12.dp,
 					end = 16.dp,
 					bottom = KTP_LIST_BOTTOM_EXTRA + bottomOverlay,
 				),
 				verticalArrangement = Arrangement.spacedBy(12.dp),
 			) {
-				items(list) { item ->
-					val title = item.getString("title") ?: item.getString("name").orEmpty()
-					val score = item.getString("score")
-						?: item.getInteger("grade")?.toString()
-						?: stringResource(R.string.none)
-					DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
-						Row(
-							modifier = Modifier.fillMaxWidth().padding(16.dp),
-							horizontalArrangement = Arrangement.SpaceBetween,
-							verticalAlignment = Alignment.CenterVertically,
-						) {
-							Text(
-								text = title.ifBlank { stringResource(R.string.score) },
-								style = MaterialTheme.typography.titleSmall,
-								modifier = Modifier.weight(1f),
+				item(key = "analytics_overview") {
+					KtpAnalyticsCard(title = stringResource(R.string.ktp_analytics_overview)) {
+						KtpStatFlowRow {
+							KtpStatItem(stringResource(R.string.ktp_tab_attendance), data.attendanceSummary, MaterialTheme.colorScheme.primary)
+							KtpStatItem(stringResource(R.string.ktp_tab_homework), "${data.homework.completed}/${data.homework.total}")
+							KtpStatItem(stringResource(R.string.ktp_tab_test), "${data.test.completed}/${data.test.total}")
+							KtpStatItem(stringResource(R.string.ktp_analytics_interactive), data.participationSummary)
+							KtpStatItem(stringResource(R.string.ktp_analytics_perform_star), data.performanceSummary)
+						}
+					}
+				}
+
+				item(key = "analytics_comparison") {
+					KtpAnalyticsCard(
+						title = stringResource(R.string.ktp_analytics_comparison),
+						trailing = {
+							Row(
+								horizontalArrangement = Arrangement.spacedBy(12.dp),
+								verticalAlignment = Alignment.CenterVertically,
+							) {
+								KtpLegendDot(color = MaterialTheme.colorScheme.primary, label = selfLabel)
+								KtpLegendDot(color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f), label = classAvgLabel)
+							}
+						},
+					) {
+						Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+							KtpRateCompareRow(
+								label = stringResource(R.string.ktp_analytics_attendance_rate),
+								selfValue = data.rates.attendanceSelf,
+								avgValue = data.rates.attendanceAvg,
 							)
-							Text(
-								text = score,
-								style = MaterialTheme.typography.titleMedium,
-								color = MaterialTheme.colorScheme.primary,
-								fontWeight = FontWeight.Bold,
+							KtpRateCompareRow(
+								label = stringResource(R.string.ktp_analytics_handup_rate),
+								selfValue = data.rates.handupSelf,
+								avgValue = data.rates.handupAvg,
 							)
+							KtpRateCompareRow(
+								label = stringResource(R.string.ktp_analytics_interact_rate),
+								selfValue = data.rates.interactSelf,
+								avgValue = data.rates.interactAvg,
+							)
+							KtpRateCompareRow(
+								label = stringResource(R.string.ktp_analytics_topic_rate),
+								selfValue = data.rates.topicSelf,
+								avgValue = data.rates.topicAvg,
+							)
+						}
+					}
+				}
+
+				item(key = "analytics_progress") {
+					KtpAnalyticsCard(title = stringResource(R.string.rain_class_study_progress)) {
+						Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+							progressItems.forEach { [label, stat] ->
+								Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+									Row(
+										modifier = Modifier.fillMaxWidth(),
+										horizontalArrangement = Arrangement.SpaceBetween,
+										verticalAlignment = Alignment.CenterVertically,
+									) {
+										Text(
+											text = label,
+											style = MaterialTheme.typography.bodyMedium,
+											fontWeight = FontWeight.Medium,
+										)
+										val meta = buildString {
+											append("${stat.finished}/${stat.total} (${stat.progress}%)")
+											if (stat.studyLength.isNotBlank() && stat.studyLength != "00:00:00") {
+												append(" · ")
+												append(stat.studyLength)
+											}
+										}
+										Text(
+											text = meta,
+											style = MaterialTheme.typography.labelMedium,
+											color = MaterialTheme.colorScheme.onSurfaceVariant,
+										)
+									}
+									DesignLinearProgressIndicator(
+										progress = (stat.progress / 100f).coerceIn(0f, 1f),
+										modifier = Modifier.fillMaxWidth(),
+									)
+								}
+							}
+						}
+					}
+				}
+
+				item(key = "analytics_tasks") {
+					KtpAnalyticsCard(title = stringResource(R.string.ktp_analytics_homework_test)) {
+						KtpStatFlowRow {
+							KtpStatItem(
+								label = stringResource(R.string.ktp_analytics_hw_submitted),
+								value = "${data.homework.completed}/${data.homework.total}",
+							)
+							KtpStatItem(
+								label = stringResource(R.string.ktp_analytics_hw_avg),
+								value = data.homework.average,
+								valueColor = MaterialTheme.colorScheme.primary,
+							)
+							KtpStatItem(
+								label = stringResource(R.string.ktp_analytics_test_submitted),
+								value = "${data.test.completed}/${data.test.total}",
+							)
+							KtpStatItem(
+								label = stringResource(R.string.ktp_analytics_test_avg),
+								value = data.test.average,
+								valueColor = MaterialTheme.colorScheme.primary,
+							)
+						}
+					}
+				}
+
+				item(key = "analytics_interactive") {
+					KtpAnalyticsCard(title = stringResource(R.string.ktp_analytics_interactive)) {
+						KtpStatFlowRow {
+							KtpStatItem(stringResource(R.string.ktp_analytics_overall_participation), formatRate(data.interactive.participationRate))
+							KtpStatItem(stringResource(R.string.ktp_analytics_quiz_participation), formatRate(data.interactive.interactiveRate))
+							KtpStatItem(stringResource(R.string.ktp_analytics_quiz_accuracy), formatRate(data.interactive.accuracyRate), MaterialTheme.colorScheme.primary)
+							KtpStatItem(stringResource(R.string.ktp_analytics_rush_answer), formatRate(data.interactive.rushAnswerRate))
+							KtpStatItem(stringResource(R.string.ktp_analytics_questions), data.interactive.questions.toString())
+							KtpStatItem(stringResource(R.string.ktp_analytics_barrage), data.interactive.barrage.toString())
+						}
+					}
+				}
+
+				item(key = "analytics_topic") {
+					KtpAnalyticsCard(title = stringResource(R.string.ktp_analytics_topic)) {
+						KtpStatFlowRow {
+							KtpStatItem(stringResource(R.string.ktp_analytics_topic_post), data.topic.posts.toString())
+							KtpStatItem(stringResource(R.string.ktp_analytics_topic_reply), data.topic.replies.toString())
+							KtpStatItem(stringResource(R.string.ktp_analytics_topic_like), data.topic.likes.toString())
+							KtpStatItem(stringResource(R.string.ktp_analytics_topic_essence), data.topic.essence.toString())
+						}
+					}
+				}
+
+				item(key = "analytics_check") {
+					KtpAnalyticsCard(title = stringResource(R.string.ktp_tab_attendance)) {
+						KtpStatFlowRow {
+							KtpStatItem(stringResource(R.string.ktp_att_present), data.check.present.toString(), MaterialTheme.colorScheme.primary)
+							KtpStatItem(stringResource(R.string.ktp_att_late), data.check.late.toString())
+							KtpStatItem(
+								stringResource(R.string.ktp_att_absent),
+								data.check.absent.toString(),
+								if (data.check.absent > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+							)
+							KtpStatItem(stringResource(R.string.ktp_att_leave), data.check.leave.toString())
 						}
 					}
 				}
 			}
 		}
 	}
+}
+
+@Composable
+private fun KtpStatFlowRow(
+	modifier: Modifier = Modifier,
+	content: @Composable FlowRowScope.() -> Unit,
+) {
+	FlowRow(
+		modifier = modifier.fillMaxWidth(),
+		horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+		verticalArrangement = Arrangement.spacedBy(12.dp),
+		content = content,
+	)
+}
+
+@Composable
+private fun KtpAnalyticsCard(
+	title: String,
+	trailing: (@Composable () -> Unit)? = null,
+	content: @Composable () -> Unit,
+) {
+	SelectionContainer {
+		DesignElevatedCard(modifier = Modifier.fillMaxWidth()) {
+			Column(
+				modifier = Modifier.fillMaxWidth().padding(16.dp),
+				verticalArrangement = Arrangement.spacedBy(12.dp),
+			) {
+				Row(
+					modifier = Modifier.fillMaxWidth(),
+					horizontalArrangement = Arrangement.SpaceBetween,
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Text(
+						text = title,
+						style = MaterialTheme.typography.bodyLarge,
+						color = MaterialTheme.colorScheme.onSurface,
+						modifier = Modifier.weight(1f).padding(end = 8.dp),
+					)
+					trailing?.invoke()
+				}
+				content()
+			}
+		}
+	}
+}
+
+@Composable
+private fun KtpLegendDot(
+	color: androidx.compose.ui.graphics.Color,
+	label: String,
+) {
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(6.dp),
+	) {
+		Box(
+			modifier = Modifier
+				.size(8.dp)
+				.clip(RoundedCornerShape(4.dp))
+				.background(color),
+		)
+		Text(
+			text = label,
+			style = MaterialTheme.typography.labelSmall,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+	}
+}
+
+@Composable
+private fun KtpRateCompareRow(
+	label: String,
+	selfValue: Double,
+	avgValue: Double,
+) {
+	Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.SpaceBetween,
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Text(
+				text = formatRate(selfValue),
+				style = MaterialTheme.typography.labelMedium,
+				color = MaterialTheme.colorScheme.primary,
+				fontWeight = FontWeight.SemiBold,
+			)
+			Text(
+				text = label,
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurface,
+			)
+			Text(
+				text = formatRate(avgValue),
+				style = MaterialTheme.typography.labelMedium,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+			)
+		}
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			horizontalArrangement = Arrangement.spacedBy(2.dp),
+			verticalAlignment = Alignment.CenterVertically,
+		) {
+			Box(
+				modifier = Modifier
+					.weight(1f)
+					.height(8.dp)
+					.clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp))
+					.background(MaterialTheme.colorScheme.surfaceVariant),
+				contentAlignment = Alignment.CenterEnd,
+			) {
+				Box(
+					modifier = Modifier
+						.fillMaxWidth((selfValue / 100.0).toFloat().coerceIn(0f, 1f))
+						.height(8.dp)
+						.clip(RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp))
+						.background(MaterialTheme.colorScheme.primary),
+				)
+			}
+			Box(
+				modifier = Modifier
+					.width(1.dp)
+					.height(10.dp)
+					.background(MaterialTheme.colorScheme.outlineVariant),
+			)
+			Box(
+				modifier = Modifier
+					.weight(1f)
+					.height(8.dp)
+					.clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
+					.background(MaterialTheme.colorScheme.surfaceVariant),
+				contentAlignment = Alignment.CenterStart,
+			) {
+				Box(
+					modifier = Modifier
+						.fillMaxWidth((avgValue / 100.0).toFloat().coerceIn(0f, 1f))
+						.height(8.dp)
+						.clip(RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))
+						.background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.7f)),
+				)
+			}
+		}
+	}
+}
+
+private fun formatRate(value: Double): String {
+	val rounded = kotlin.math.round(value * 10.0) / 10.0
+	return if (rounded == rounded.toLong().toDouble()) "${rounded.toLong()}%" else "$rounded%"
 }
 
 private const val KTP_REFERER = "https://www.ketangpai.com/"

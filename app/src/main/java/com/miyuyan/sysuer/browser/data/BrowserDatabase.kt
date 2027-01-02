@@ -1,6 +1,7 @@
 package com.miyuyan.sysuer.browser.data
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
@@ -8,14 +9,13 @@ import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import com.miyuyan.sysuer.api.FileManager.readAssets
+import com.miyuyan.sysuer.api.getInteger
+import com.miyuyan.sysuer.api.getString
+import com.miyuyan.sysuer.api.parseJsonArray
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonArray
-import com.miyuyan.sysuer.api.parseJsonArray
-import com.miyuyan.sysuer.api.getString
-import com.miyuyan.sysuer.api.getInteger
 
 @Database(entities = [UserAgentEntity::class, JavaScriptEntity::class], version = 17, exportSchema = false)
 abstract class BrowserDatabase : RoomDatabase() {
@@ -35,28 +35,36 @@ abstract class BrowserDatabase : RoomDatabase() {
 			val appContext = context.applicationContext
 			val dao = browserDao()
 			if (!jsSeeded) {
-				if (dao.getAllJavaScript().isEmpty()) {
-					var insertedAny = false
-					try {
-						appContext.assets.list("")?.filter { it.endsWith(".user.js") }
-							?.forEach { fileName ->
-								val content = readAssets(appContext, fileName)
-								if (content.isNotEmpty()) {
-									try {
-										dao.insertJs(ScriptParser.parseFromScript(content))
-										insertedAny = true
-									} catch (e: Exception) {
-										e.printStackTrace()
+				val prefs = appContext.getSharedPreferences("browser_seed_prefs", Context.MODE_PRIVATE)
+				val seededFiles = prefs.getStringSet("seeded_asset_scripts", emptySet()).orEmpty().toMutableSet()
+				val existingScripts = dao.getAllJavaScript()
+				val existingTitles = existingScripts.mapNotNull { it.title }.toSet()
+				var insertedOrRecorded = false
+				try {
+					appContext.assets.list("")?.filter { it.endsWith(".user.js") }
+						?.forEach { fileName ->
+							if (existingScripts.isNotEmpty() && fileName in seededFiles) return@forEach
+							val content = readAssets(appContext, fileName)
+							if (content.isNotEmpty()) {
+								try {
+									val entity = ScriptParser.parseFromScript(content)
+									if (entity.title !in existingTitles) {
+										dao.insertJs(entity)
 									}
+									seededFiles.add(fileName)
+									insertedOrRecorded = true
+								} catch (e: Exception) {
+									e.printStackTrace()
 								}
 							}
-					} catch (e: Exception) {
-						e.printStackTrace()
-					}
-					if (insertedAny) jsSeeded = true
-				} else {
-					jsSeeded = true
+						}
+				} catch (e: Exception) {
+					e.printStackTrace()
 				}
+				if (insertedOrRecorded) {
+					prefs.edit { putStringSet("seeded_asset_scripts", seededFiles) }
+				}
+				jsSeeded = true
 			}
 			if (!uaSeeded) {
 				if (dao.getAllUserAgents().isEmpty()) {

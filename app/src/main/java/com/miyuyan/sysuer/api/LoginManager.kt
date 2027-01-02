@@ -10,6 +10,7 @@ import com.miyuyan.sysuer.rainClass.QrCode
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.Cookie
+import okhttp3.CookieJar
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -153,8 +154,7 @@ class LoginManager(private val context: Context) {
 	 */
 	private fun redirect(response: String?): String? {
 		val json = parseJsonObject(response)
-		val code = json?.getString("code")
-		return when (code) {
+		return when (val code = json?.getString("code")) {
 			"0" -> if (json.containsKey("data")) json.getJsonObject("data")?.getString("redirect") else json.getString("redirect")
 
 			CODE_ACCOUNT_LOCKED -> {
@@ -196,7 +196,7 @@ class LoginManager(private val context: Context) {
 			val code = result?.getString("code")
 			val status = result?.getInteger("status")
 			return if ("10000" == code || "1000" == code || status == 1) {
-				val token = result?.getJsonObject("data")?.getString("token")
+				val token = result.getJsonObject("data")?.getString("token")
 				if (!token.isNullOrBlank()) {
 					authorizationJar.setToken("openapiv5.ketangpai.com", token)
 					authorizationJar.setToken("www.ketangpai.com", token)
@@ -567,7 +567,7 @@ class LoginManager(private val context: Context) {
 		fun onError(code: String?, message: String?)
 	}
 
-	class CookieStore(val cookieManager: CookieManager) : AndroidCookieJar() {
+	class CookieStore(val cookieManager: CookieManager) : CookieJar {
 		private val _cookieStore = ConcurrentHashMap<String, MutableList<Cookie>>()
 		override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
 			val host = url.host
@@ -582,13 +582,10 @@ class LoginManager(private val context: Context) {
 				}.forEach { e: Cookie -> responseCookies.add(e) }
 			_cookieStore[host] = responseCookies
 			cookieManager.set(host, responseCookies.map { "$it" }.toMutableSet())
-			super.saveFromResponse(url, cookies)
 		}
 
-		override fun loadForRequest(url: HttpUrl): List<Cookie> {
-			super.loadForRequest(url)
-			return _cookieStore[url.host]?.filter { it.value.isNotEmpty() } ?: emptyList()
-		}
+		override fun loadForRequest(url: HttpUrl): List<Cookie> =
+			_cookieStore[url.host]?.filter { it.value.isNotEmpty() } ?: emptyList()
 
 		fun copy(from: String, to: String) {
 			saveFromResponse(to.toHttpUrl(), loadForRequest(from.toHttpUrl()))

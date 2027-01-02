@@ -37,10 +37,85 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
 data class CoursewareBreadcrumb(val id: String, val title: String)
+
+data class AttendanceSummary(
+	val total: Int,
+	val present: Int,
+	val late: Int,
+	val absent: Int,
+	val leave: Int,
+	val leaveEarly: Int,
+)
+
+data class LearningProgressStat(
+	val finished: Int,
+	val total: Int,
+	val progress: Int,
+	val studyLength: String,
+)
+
+data class LearningRateComparison(
+	val attendanceSelf: Double,
+	val attendanceAvg: Double,
+	val handupSelf: Double,
+	val handupAvg: Double,
+	val interactSelf: Double,
+	val interactAvg: Double,
+	val topicSelf: Double,
+	val topicAvg: Double,
+	val performStarSelf: Double,
+	val performStarAvg: Double,
+)
+
+data class LearningTaskStat(
+	val completed: Int,
+	val total: Int,
+	val average: String,
+)
+
+data class LearningInteractiveStat(
+	val participationRate: Double,
+	val interactiveRate: Double,
+	val accuracyRate: Double,
+	val rushAnswerRate: Double,
+	val questions: Int,
+	val barrage: Int,
+)
+
+data class LearningTopicStat(
+	val posts: Int,
+	val replies: Int,
+	val likes: Int,
+	val essence: Int,
+)
+
+data class LearningCheckStat(
+	val present: Int,
+	val late: Int,
+	val absent: Int,
+	val leave: Int,
+)
+
+data class KetangpaiLearningAnalytics(
+	val attendanceSummary: String,
+	val participationSummary: String,
+	val performanceSummary: String,
+	val check: LearningCheckStat,
+	val rates: LearningRateComparison,
+	val courseware: LearningProgressStat,
+	val material: LearningProgressStat,
+	val interactCourseware: LearningProgressStat,
+	val homework: LearningTaskStat,
+	val test: LearningTaskStat,
+	val interactive: LearningInteractiveStat,
+	val topic: LearningTopicStat,
+)
 
 /**
  * 课堂派状态持有者（接口字段已与 Chrome 抓包实时响应逐一对齐）。
@@ -147,9 +222,28 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 	val attendanceList: StateFlow<List<JsonObject>> = _attendanceList.asStateFlow()
 	val attendanceUiState = model.getUiState(GET_ATTENDANCE_LIST)
 
+	private val _attendanceSummary = MutableStateFlow<JsonObject?>(null)
+	val attendanceSummary: StateFlow<JsonObject?> = _attendanceSummary.asStateFlow()
+
+	private val _notFinishAttendance = MutableStateFlow<List<JsonObject>>(emptyList())
+	val notFinishAttendance: StateFlow<List<JsonObject>> = _notFinishAttendance.asStateFlow()
+
+	private val _gradeModules = MutableStateFlow<List<JsonObject>>(emptyList())
+	val gradeModules: StateFlow<List<JsonObject>> = _gradeModules.asStateFlow()
+
+	private val _selectedGradeModuleId = MutableStateFlow("")
+	val selectedGradeModuleId: StateFlow<String> = _selectedGradeModuleId.asStateFlow()
+
+	private val _gradeProportions = MutableStateFlow<List<JsonObject>>(emptyList())
+	val gradeProportions: StateFlow<List<JsonObject>> = _gradeProportions.asStateFlow()
+
 	private val _gradeData = MutableStateFlow<JsonObject?>(null)
 	val gradeData: StateFlow<JsonObject?> = _gradeData.asStateFlow()
 	val gradeUiState = model.getUiState(GET_GRADE_INFO)
+
+	private val _learningAnalytics = MutableStateFlow<KetangpaiLearningAnalytics?>(null)
+	val learningAnalytics: StateFlow<KetangpaiLearningAnalytics?> = _learningAnalytics.asStateFlow()
+	val analyticsUiState = model.getUiState(GET_LEARNING_ANALYTICS)
 
 	private val _courseUserInfo = MutableStateFlow<JsonObject?>(null)
 	val courseUserInfo: StateFlow<JsonObject?> = _courseUserInfo.asStateFlow()
@@ -475,11 +569,20 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 
 					GET_ATTENDANCE_LIST -> {
 						if (status == 1) {
-							val list = extractList(response["data"])
+							val dataObj = response.getJsonObject("data")
+							val list = extractAttendanceList(dataObj)
+							_attendanceSummary.value = dataObj
 							_attendanceList.value = list
-							attendanceUiState.value = if (list.isEmpty()) UiState.Empty else UiState.Content
+							val total = extractAttendanceSummary(dataObj).total
+							attendanceUiState.value = if (list.isEmpty() && total == 0) UiState.Empty else UiState.Content
 						} else {
 							attendanceUiState.value = UiState.Error
+						}
+					}
+
+					GET_NOT_FINISH_ATTENDANCE -> {
+						if (status == 1) {
+							_notFinishAttendance.value = extractList(response["data"])
 						}
 					}
 
@@ -492,13 +595,59 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 						}
 					}
 
+					GET_GRADE_MODULES -> {
+						if (status == 1) {
+							val modules = extractList(response["data"])
+							_gradeModules.value = modules
+							val currentId = _selectedGradeModuleId.value
+							val target = modules.firstOrNull { it.getString("id") == currentId }
+								?: findDefaultGradeModule(modules)
+							val targetId = target?.getString("id").orEmpty()
+							val courseId = currentDetailCourseId
+							if (targetId.isNotBlank() && !courseId.isNullOrBlank()) {
+								selectGradeModule(courseId, targetId)
+							} else {
+								_selectedGradeModuleId.value = ""
+								_gradeData.value = null
+								gradeUiState.value = if (_gradeProportions.value.isEmpty()) UiState.Empty else UiState.Content
+							}
+						} else {
+							gradeUiState.value = UiState.Error
+						}
+					}
+
+					GET_GRADE_PROPORTIONS -> {
+						if (status == 1) {
+							val proportions = response.getJsonObject("data")
+								?.getJsonArray("gradeProportion")
+								?.jsonObjects()
+								.orEmpty()
+							_gradeProportions.value = proportions
+							if (proportions.isNotEmpty() && isTotalGradeModuleSelected() && gradeUiState.value == UiState.Empty) {
+								gradeUiState.value = UiState.Content
+							}
+						}
+					}
+
 					GET_GRADE_INFO -> {
 						if (status == 1) {
 							val data = response.getJsonObject("data")
 							_gradeData.value = data
-							gradeUiState.value = if (data == null) UiState.Empty else UiState.Content
+							val list = extractList(data)
+							val hasProportions = isTotalGradeModuleSelected() && _gradeProportions.value.isNotEmpty()
+							gradeUiState.value = if (list.isEmpty() && !hasProportions) UiState.Empty else UiState.Content
 						} else {
 							gradeUiState.value = UiState.Error
+						}
+					}
+
+					GET_LEARNING_ANALYTICS -> {
+						if (status == 1) {
+							val parsed = parseLearningAnalytics(response.getJsonObject("data"))
+							_learningAnalytics.value = parsed
+							analyticsUiState.value = if (parsed == null) UiState.Empty else UiState.Content
+						} else {
+							analyticsUiState.value = UiState.Error
 						}
 					}
 
@@ -703,6 +852,16 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 	// ==================== 课程详情接口（统一走 CourseMeans/getCourseContent） ====================
 
 	fun loadCourseDetailAll(courseId: String) {
+		if (currentDetailCourseId != courseId) {
+			_attendanceList.value = emptyList()
+			_attendanceSummary.value = null
+			_notFinishAttendance.value = emptyList()
+			_gradeModules.value = emptyList()
+			_selectedGradeModuleId.value = ""
+			_gradeData.value = null
+			_gradeProportions.value = emptyList()
+			_learningAnalytics.value = null
+		}
 		currentDetailCourseId = courseId
 		_coursewareBreadcrumbs.value = emptyList()
 		getCourseUserInfo(courseId)
@@ -713,6 +872,7 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 		getTopicList(courseId)
 		getAttendanceList(courseId)
 		getGradeInfo(courseId)
+		getLearningAnalytics(courseId)
 	}
 
 	private fun courseContentBody(
@@ -970,9 +1130,14 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 	fun getAttendanceList(courseId: String) {
 		attendanceUiState.value = UiState.Loading
 		model.enqueuePost(
-			"/AttenceV2Api/getStudentAttenceLists",
-			jsonObjectOf("courseid" to courseId, "currentPage" to "1"),
+			"/SummaryApi/attence",
+			jsonObjectOf("courseid" to courseId, "page" to 1, "size" to 50),
 			GET_ATTENDANCE_LIST,
+		)
+		model.enqueuePost(
+			"/AttenceApi/getNotFinishAttence",
+			jsonObjectOf("courseid" to courseId),
+			GET_NOT_FINISH_ATTENDANCE,
 		)
 	}
 
@@ -987,10 +1152,41 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 	fun getGradeInfo(courseId: String) {
 		gradeUiState.value = UiState.Loading
 		model.enqueuePost(
-			"/ClassGrade/getStudentGradeInfo",
+			"/Futurev2/ClassGrade/getGradeModuleList",
 			jsonObjectOf("classid" to courseId),
+			GET_GRADE_MODULES,
+		)
+		model.enqueuePost(
+			"/Futurev2/ClassGrade/getStudentGradeProportionList",
+			jsonObjectOf("classid" to courseId),
+			GET_GRADE_PROPORTIONS,
+		)
+	}
+
+	fun selectGradeModule(courseId: String, moduleId: String) {
+		if (moduleId.isBlank()) return
+		_selectedGradeModuleId.value = moduleId
+		gradeUiState.value = UiState.Loading
+		model.enqueuePost(
+			"/Futurev2/ClassGrade/getStudentGradeInfo",
+			jsonObjectOf("classid" to courseId, "grademoduleid" to moduleId),
 			GET_GRADE_INFO,
 		)
+	}
+
+	fun getLearningAnalytics(courseId: String) {
+		analyticsUiState.value = UiState.Loading
+		model.enqueuePost(
+			"/AnalysisApi/getOnlyData",
+			jsonObjectOf("courseid" to courseId),
+			GET_LEARNING_ANALYTICS,
+		)
+	}
+
+	private fun isTotalGradeModuleSelected(): Boolean {
+		val current = _gradeModules.value.firstOrNull { it.getString("id") == _selectedGradeModuleId.value }
+		val displayType = current?.getString("displayType") ?: current?.getInteger("displayType")?.toString()
+		return displayType == "0"
 	}
 
 	override fun onCleared() {
@@ -1027,6 +1223,10 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 		private const val GET_HOMEWORK_COMMENTS = 25
 		private const val ADD_HOMEWORK_COMMENT = 26
 		private const val LIKE_HOMEWORK_COMMENT = 27
+		private const val GET_NOT_FINISH_ATTENDANCE = 28
+		private const val GET_GRADE_MODULES = 29
+		private const val GET_GRADE_PROPORTIONS = 30
+		private const val GET_LEARNING_ANALYTICS = 31
 
 		const val MAX_UPLOAD_BYTES: Long = 20L * 1024L * 1024L
 
@@ -1147,6 +1347,163 @@ class KetangpaiViewModel(application: Application) : AndroidViewModel(applicatio
 				trimmed.startsWith("/") -> "https://www.ketangpai.com$trimmed"
 				else -> trimmed
 			}
+		}
+
+		/** 解析 `/SummaryApi/attence` 的考勤列表（优先读取 `data.data`） */
+		internal fun extractAttendanceList(dataObj: JsonObject?): List<JsonObject> {
+			if (dataObj == null) return emptyList()
+			return dataObj.getJsonArray("data")?.jsonObjects()
+				?: extractList(dataObj)
+		}
+
+		/** 解析 `/SummaryApi/attence` 的汇总统计字段 */
+		internal fun extractAttendanceSummary(dataObj: JsonObject?): AttendanceSummary {
+			if (dataObj == null) return AttendanceSummary(0, 0, 0, 0, 0, 0)
+			fun intField(vararg keys: String): Int {
+				for (key in keys) {
+					val value = dataObj.getInteger(key)
+					if (value != null) return value
+					val str = dataObj.getString(key)?.toIntOrNull()
+					if (str != null) return str
+				}
+				return 0
+			}
+			val listSize = extractAttendanceList(dataObj).size
+			val totalRaw = intField("total")
+			val leave = if (dataObj.containsKey("totalPleaseCount")) {
+				intField("totalPleaseCount")
+			} else {
+				intField("pleaseCount")
+			}
+			return AttendanceSummary(
+				total = if (totalRaw > 0) totalRaw else listSize,
+				present = intField("attenceCount"),
+				late = intField("lateCount"),
+				absent = intField("absentCount"),
+				leave = leave,
+				leaveEarly = intField("leaveEarlyCount"),
+			)
+		}
+
+		/** 提取 `/Futurev2/ClassGrade/getGradeModuleList` 默认选中的模块（优先总成绩 `displayType == "0"`） */
+		internal fun findDefaultGradeModule(modules: List<JsonObject>): JsonObject? =
+			modules.firstOrNull { module ->
+				val displayType = (module.getString("displayType") ?: module.getInteger("displayType")?.toString())?.trim()
+				val typeenum = (module.getString("typeenum") ?: module.getInteger("typeenum")?.toString())?.trim()
+				displayType == "0" || typeenum == "0" || module.getString("title") == "总成绩"
+			} ?: modules.firstOrNull()
+
+		/** 提取 `/Futurev2/ClassGrade/getStudentGradeInfo` 的 `statistics` 字符串列表 */
+		internal fun extractGradeStatistics(data: JsonObject?): List<String> =
+			data?.getJsonArray("statistics")
+				?.map { (it as? JsonPrimitive)?.contentOrNull.orEmpty() }
+				.orEmpty()
+
+		/**
+		 * 格式化单条成绩记录的显示分数：
+		 * - 若未公布（`display == "0"` 或 `studentGrade == "未公布"`），返回 `null`（由 UI 显示本地化文案）
+		 * - 当 `gradeLevelDisplay != "1"` 且 `fullScore > 0` 时显示 `studentGrade/fullScore`
+		 */
+		internal fun formatGradeItemScore(item: JsonObject, gradeLevelDisplay: String?): String? {
+			val display = (item.getString("display") ?: item.getInteger("display")?.toString())?.trim()
+			val gradeElem = item["studentGrade"]
+			val rawGrade = (gradeElem as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+			if (display == "0" || rawGrade == "未公布") return null
+			if (rawGrade.isBlank()) return null
+			val fullScore = (item["fullScore"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+			val hasPositiveFull = (fullScore.toDoubleOrNull() ?: 0.0) > 0.0
+			return if (gradeLevelDisplay != "1" && hasPositiveFull) {
+				"$rawGrade/$fullScore"
+			} else {
+				rawGrade
+			}
+		}
+
+		/**
+		 * 解析 `/AnalysisApi/getOnlyData` 响应中的个人学情分析数据（仅提取非 PII 统计字段）。
+		 */
+		internal fun parseLearningAnalytics(data: JsonObject?): KetangpaiLearningAnalytics? {
+			if (data == null) return null
+			val userObj = data.getJsonObject("user")
+			val listObj = data.getJsonObject("list")
+			if (userObj == null && listObj == null) return null
+
+			fun JsonObject?.raw(key: String): String =
+				(this?.get(key) as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+
+			fun JsonObject?.intVal(key: String): Int =
+				raw(key).toIntOrNull() ?: raw(key).toDoubleOrNull()?.toInt() ?: 0
+
+			fun JsonObject?.doubleVal(key: String): Double =
+				raw(key).toDoubleOrNull() ?: 0.0
+
+			fun parseProgress(obj: JsonObject?): LearningProgressStat = LearningProgressStat(
+				finished = obj.intVal("learnFinished"),
+				total = obj.intVal("totalCount"),
+				progress = obj.intVal("progress").coerceIn(0, 100),
+				studyLength = obj.raw("studyLength").ifBlank { "00:00:00" },
+			)
+
+			val userCheck = userObj?.getJsonObject("user_check")
+			val userSummary = userObj?.getJsonObject("user_summary")
+			val radar = listObj?.getJsonObject("radar")
+			val radarSelf = radar?.getJsonObject("self")
+			val radarAvg = radar?.getJsonObject("avg")
+			val hw = listObj?.getJsonObject("homework")
+			val test = listObj?.getJsonObject("test")
+			val interactive = listObj?.getJsonObject("interactive")
+			val topic = listObj?.getJsonObject("topic") ?: listObj?.getJsonObject("discuss")
+
+			return KetangpaiLearningAnalytics(
+				attendanceSummary = userSummary.raw("attendance").ifBlank { "0/0" },
+				participationSummary = userSummary.raw("participation").ifBlank { "0/0" },
+				performanceSummary = userSummary.raw("performance").ifBlank { "0" },
+				check = LearningCheckStat(
+					present = userCheck.intVal("checkInCount"),
+					late = userCheck.intVal("lateCount"),
+					absent = userCheck.intVal("absenceCount"),
+					leave = userCheck.intVal("pleaseCount"),
+				),
+				rates = LearningRateComparison(
+					attendanceSelf = radarSelf.doubleVal("attenceRate"),
+					attendanceAvg = radarAvg.doubleVal("attenceRate"),
+					handupSelf = radarSelf.doubleVal("handupRate"),
+					handupAvg = radarAvg.doubleVal("handupRate"),
+					interactSelf = radarSelf.doubleVal("interactRate"),
+					interactAvg = radarAvg.doubleVal("interactRate"),
+					topicSelf = radarSelf.doubleVal("topicRate"),
+					topicAvg = radarAvg.doubleVal("topicRate"),
+					performStarSelf = radarSelf.doubleVal("performStar"),
+					performStarAvg = radarAvg.doubleVal("performStar"),
+				),
+				courseware = parseProgress(listObj?.getJsonObject("courseware")),
+				material = parseProgress(listObj?.getJsonObject("material")),
+				interactCourseware = parseProgress(listObj?.getJsonObject("interactCourseware")),
+				homework = LearningTaskStat(
+					completed = hw.intVal("homework_for"),
+					total = hw.intVal("homework_num"),
+					average = hw.raw("homework_average").ifBlank { "--" },
+				),
+				test = LearningTaskStat(
+					completed = test.intVal("test_for"),
+					total = test.intVal("test_num"),
+					average = test.raw("test_average").ifBlank { "--" },
+				),
+				interactive = LearningInteractiveStat(
+					participationRate = interactive.doubleVal("participation"),
+					interactiveRate = interactive.doubleVal("interactive"),
+					accuracyRate = interactive.doubleVal("interactive_success"),
+					rushAnswerRate = interactive.doubleVal("answer"),
+					questions = interactive.intVal("questions"),
+					barrage = interactive.intVal("barrage"),
+				),
+				topic = LearningTopicStat(
+					posts = topic.intVal("discuss_num"),
+					replies = topic.intVal("reply_num"),
+					likes = topic.intVal("give_num"),
+					essence = topic.intVal("essence_num"),
+				),
+			)
 		}
 
 		/** 兼容课堂派返回数组、`data.list`、`data.lists` 等包装形态 */

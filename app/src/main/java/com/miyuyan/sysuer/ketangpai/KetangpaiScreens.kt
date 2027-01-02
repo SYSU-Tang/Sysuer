@@ -154,6 +154,8 @@ fun KetangpaiCourseScreen(
 						val studentCount = item.getInteger("total") ?: item.getInteger("studentcount")
 
 						DesignCard(
+							onClick = { backStack.add(KetangpaiDetail(courseId)) },
+							enabled = courseId.isNotBlank(),
 							modifier = Modifier
 								.fillMaxWidth()
 								.then(
@@ -167,10 +169,7 @@ fun KetangpaiCourseScreen(
 											)
 										}
 									} else Modifier,
-								)
-								.clickable(enabled = courseId.isNotBlank()) {
-									backStack.add(KetangpaiDetail(courseId))
-								},
+								),
 							colors = CardDefaults.cardColors(
 								containerColor = termColor,
 								contentColor = Color.White,
@@ -314,24 +313,23 @@ fun KetangpaiTodoScreen(
 							val deadline = formatTimestamp(deadlineTs)
 							val isHomework = typeLabel.contains("作业") || contentType == "1" || contentType == "4"
 							DesignElevatedCard(
-								modifier = Modifier
-									.fillMaxWidth()
-									.clickable {
-										when {
-											isHomework && courseId.isNotBlank() && contentId.isNotBlank() -> {
-												backStack.add(
-													KetangpaiHomework(
-														courseId = courseId,
-														homeworkId = contentId,
-														title = title,
-														deadline = deadlineTs ?: 0L,
-													),
-												)
-											}
-											courseId.isNotBlank() -> backStack.add(KetangpaiDetail(courseId))
-											link.startsWith("http") -> backStack.add(Browser(link))
+								onClick = {
+									when {
+										isHomework && courseId.isNotBlank() && contentId.isNotBlank() -> {
+											backStack.add(
+												KetangpaiHomework(
+													courseId = courseId,
+													homeworkId = contentId,
+													title = title,
+													deadline = deadlineTs ?: 0L,
+												),
+											)
 										}
-									},
+										courseId.isNotBlank() -> backStack.add(KetangpaiDetail(courseId))
+										link.startsWith("http") -> backStack.add(Browser(link))
+									}
+								},
+								modifier = Modifier.fillMaxWidth(),
 							) {
 								ListItem(
 									overlineContent = if (overline.isNotBlank()) {
@@ -407,24 +405,23 @@ fun KetangpaiTodoScreen(
 								title.contains("作业") ||
 								courseContentType == "4"
 							DesignElevatedCard(
-								modifier = Modifier
-									.fillMaxWidth()
-									.clickable {
-										when {
-											isHomework && courseId.isNotBlank() && contentId.isNotBlank() -> {
-												backStack.add(
-													KetangpaiHomework(
-														courseId = courseId,
-														homeworkId = contentId,
-														title = title,
-													),
-												)
-											}
-											courseId.isNotBlank() -> backStack.add(KetangpaiDetail(courseId))
-											url.startsWith("http") -> backStack.add(Browser(url))
-											else -> selectedMessage = msg
+								onClick = {
+									when {
+										isHomework && courseId.isNotBlank() && contentId.isNotBlank() -> {
+											backStack.add(
+												KetangpaiHomework(
+													courseId = courseId,
+													homeworkId = contentId,
+													title = title,
+												),
+											)
 										}
-									},
+										courseId.isNotBlank() -> backStack.add(KetangpaiDetail(courseId))
+										url.startsWith("http") -> backStack.add(Browser(url))
+										else -> selectedMessage = msg
+									}
+								},
+								modifier = Modifier.fillMaxWidth(),
 							) {
 								Column(
 									modifier = Modifier.fillMaxWidth().padding(16.dp),

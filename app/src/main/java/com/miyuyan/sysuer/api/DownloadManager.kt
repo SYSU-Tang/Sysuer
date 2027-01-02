@@ -74,7 +74,8 @@ object DownloadManager {
 		url: String,
 		path: String,
 		notify: Boolean = true,
-		listener: DownloadListener? = null
+		listener: DownloadListener? = null,
+		autoOpen: Boolean = true,
 	) {
 		downloadFile(
 				context,
@@ -83,7 +84,8 @@ object DownloadManager {
 					.url(url).build(),
 				path,
 				notify,
-				listener
+				listener,
+				autoOpen,
 		)
 	}
 
@@ -101,7 +103,8 @@ object DownloadManager {
 		request: Request,
 		path: String,
 		notify: Boolean = true,
-		listener: DownloadListener? = null
+		listener: DownloadListener? = null,
+		autoOpen: Boolean = true,
 	) {
 		okHttpClient.newCall(request).enqueue(object : Callback {
 			override fun onFailure(call: Call, e: IOException) {
@@ -116,48 +119,68 @@ object DownloadManager {
 			}
 
 			override fun onResponse(call: Call, response: Response) {
-				val savePath = path.ifEmpty {
-					"${Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)}/${
-						getFileNameFromResponse(response)
-					}"
-				}
-				val length = response.body.contentLength()
-				val parentFile = File(savePath).getParentFile()
-				if (parentFile != null && !parentFile.isDirectory()) parentFile.mkdirs()
-				try {
-					NotificationManagerCompat.from(context).createNotificationChannel(
-							NotificationChannelCompat.Builder(
-									"update", NotificationManagerCompat.IMPORTANCE_DEFAULT
-							).setDescription("中大儿下载通知").setName("文件下载进度和下载路径通知")
-								.build()
-					)
-					response.body.byteStream().use { stream ->
-						FileOutputStream(savePath).use { fos ->
-							val buf = ByteArray(100 * 1024)
-							var sum: Long = 0
-							var len: Int
-							while ((stream.read(buf).also { len = it }) != -1) {
-								fos.write(buf, 0, len)
-								sum += len.toLong()
-								if (notify) notifyDownloadProgress(context, sum, length)
-								listener?.onDownloadProgress(sum, length)
-							}
-							stream.close()
-							fos.close()
-//							val actualLength = if (length == -1L) sum else length
-							if (notify) notifyDownloadComplete(context, savePath)
-							listener?.onDownloadComplete(savePath)
-						}
-					}
-				} catch (e: Exception) {
-					e.printStackTrace()
-					if (notify) notifyDownloadError(context, e.message)
-					CoroutineScope(Dispatchers.Main).launch {
-						Toast.makeText(
+				response.use { resp ->
+					if (!resp.isSuccessful) {
+						if (notify) notifyDownloadError(context, "${resp.code} ${resp.message}")
+						ContextCompat.getMainExecutor(context).execute {
+							Toast.makeText(
 								context,
-								"${context.getString(R.string.download_error)}:${e.message}",
-								Toast.LENGTH_SHORT
-						).show()
+								"${context.getString(R.string.download_error)}:${resp.code} ${resp.message}",
+								Toast.LENGTH_SHORT,
+							).show()
+						}
+						listener?.onDownloadError(resp.code, resp.message)
+						return
+					}
+					val savePath = path.ifEmpty {
+						"${Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)}/${
+							getFileNameFromResponse(resp)
+						}"
+					}
+					val length = resp.body.contentLength()
+					val finalFile = File(savePath)
+					val parentFile = finalFile.parentFile
+					if (parentFile != null && !parentFile.isDirectory) parentFile.mkdirs()
+					val tmpFile = File(parentFile, "${finalFile.name}.downloading")
+					try {
+						NotificationManagerCompat.from(context).createNotificationChannel(
+								NotificationChannelCompat.Builder(
+										"update", NotificationManagerCompat.IMPORTANCE_DEFAULT
+								).setDescription("中大儿下载通知").setName("文件下载进度和下载路径通知")
+									.build()
+						)
+						resp.body.byteStream().use { stream ->
+							FileOutputStream(tmpFile).use { fos ->
+								val buf = ByteArray(100 * 1024)
+								var sum: Long = 0
+								var len: Int
+								while ((stream.read(buf).also { len = it }) != -1) {
+									fos.write(buf, 0, len)
+									sum += len.toLong()
+									if (notify) notifyDownloadProgress(context, sum, length)
+									listener?.onDownloadProgress(sum, length)
+								}
+							}
+						}
+						if (finalFile.exists()) finalFile.delete()
+						if (!tmpFile.renameTo(finalFile)) {
+							tmpFile.copyTo(finalFile, overwrite = true)
+							tmpFile.delete()
+						}
+						if (notify) notifyDownloadComplete(context, savePath, autoOpen = autoOpen)
+						listener?.onDownloadComplete(savePath)
+					} catch (e: Exception) {
+						e.printStackTrace()
+						tmpFile.delete()
+						if (notify) notifyDownloadError(context, e.message)
+						CoroutineScope(Dispatchers.Main).launch {
+							Toast.makeText(
+									context,
+									"${context.getString(R.string.download_error)}:${e.message}",
+									Toast.LENGTH_SHORT
+							).show()
+						}
+						listener?.onDownloadError(-1, e.message)
 					}
 				}
 			}
@@ -260,20 +283,34 @@ object DownloadManager {
 		) NotificationManagerCompat.from(context).notify(1002, builder.build())
 	}
 
-	fun notifyDownloadComplete(context: Context, path: String?, message: String? = null) {
+	fun notifyDownloadComplete(
+		context: Context,
+		path: String?,
+		message: String? = null,
+		autoOpen: Boolean = true,
+	) {
 		val builder = NotificationCompat.Builder(context, "update")
 			.setContentTitle(context.getString(R.string.download))
 			.setContentText(message ?: "${context.getString(R.string.download_complete)}:$path")
 			.setSmallIcon(R.drawable.down)
-			.setContentIntent(getOpenFileIntent(context, path)?.let { it1 ->
-				PendingIntentCompat.getActivity(context, 0, it1, PendingIntent.FLAG_ONE_SHOT, false)
-			}).setProgress(1, 1, false).setPriority(NotificationCompat.PRIORITY_DEFAULT)
+			.apply {
+				if (autoOpen) {
+					getOpenFileIntent(context, path)?.let { intent ->
+						setContentIntent(
+							PendingIntentCompat.getActivity(context, 0, intent, PendingIntent.FLAG_ONE_SHOT, false)
+						)
+					}
+				}
+			}
+			.setProgress(1, 1, false).setPriority(NotificationCompat.PRIORITY_DEFAULT)
 		if (ActivityCompat.checkSelfPermission(
 					context, Manifest.permission.POST_NOTIFICATIONS
 			) == PackageManager.PERMISSION_GRANTED
 		) NotificationManagerCompat.from(context).notify(1002, builder.build())
-		path?.let { it1 ->
-			openFile(context, it1)
+		if (autoOpen) {
+			path?.let { it1 ->
+				openFile(context, it1)
+			}
 		}
 	}
 

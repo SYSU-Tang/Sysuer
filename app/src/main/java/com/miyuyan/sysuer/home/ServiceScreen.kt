@@ -54,10 +54,10 @@ import androidx.compose.material.icons.rounded.Output
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ChipColors
 import androidx.compose.material3.ChipElevation
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -581,11 +581,11 @@ private fun MaterialServiceBox(
 		enter = expandVertically() + fadeIn(),
 		exit = shrinkVertically() + fadeOut(),
 	) {
-		ElevatedCard(
+		Card(
 			modifier = Modifier
 				.fillMaxWidth()
-				.padding(horizontal = hMargin),
-			shape = MaterialTheme.shapes.large,
+				/*.padding(horizontal = hMargin)*/,
+//			shape = MaterialTheme.shapes.medium,
 			colors = CardDefaults.elevatedCardColors(
 				containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
 			),

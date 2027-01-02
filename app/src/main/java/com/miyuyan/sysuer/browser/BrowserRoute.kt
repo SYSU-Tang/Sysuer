@@ -618,6 +618,11 @@ fun BrowserRoute(
 	var menuScript by remember { mutableStateOf<JavaScriptEntity?>(null) }
 
 	val snackbarHostState = remember { SnackbarHostState() }
+	val browserCookieManager = remember(context) { com.miyuyan.sysuer.api.CookieManager.getInstance(context) }
+	val promptedLoginKeys = remember { mutableSetOf<String>() }
+	val cookieSyncPrompt = stringResource(R.string.cookie_sync_prompt)
+	val cookieSyncAction = stringResource(R.string.cookie_sync_action)
+	val cookieSyncSuccessFormat = stringResource(R.string.cookie_sync_success)
 	val openExternalAction = stringResource(R.string.open)
 	val openExternalPrompt = stringResource(
 		R.string.open_external_link_prompt,
@@ -627,6 +632,41 @@ fun BrowserRoute(
 	LaunchedEffect(Unit) {
 		userAgents = withContext(Dispatchers.IO) { repository.getAllUserAgents() }
 		jsModel.loadJs { jsList = it }
+	}
+	LaunchedEffect(state.url, state.progress) {
+		if (state.progress < 100) return@LaunchedEffect
+		if (state.isPrivacyMode || !state.isCookieAccept) return@LaunchedEffect
+		val currentUrl = state.url
+		if (!com.miyuyan.sysuer.api.CookieManager.isLoginPageUrl(currentUrl)) return@LaunchedEffect
+		val promptKey = com.miyuyan.sysuer.api.CookieManager.extractCasServiceUrl(currentUrl)
+			?: com.miyuyan.sysuer.api.CookieManager.extractHost(currentUrl)
+			?: currentUrl
+		if (promptKey in promptedLoginKeys) return@LaunchedEffect
+		val hasCookies = withContext(Dispatchers.IO) {
+			browserCookieManager.hasCookiesForUrl(currentUrl)
+		}
+		if (!hasCookies) return@LaunchedEffect
+		promptedLoginKeys.add(promptKey)
+		val result = snackbarHostState.showSnackbar(
+			message = cookieSyncPrompt,
+			actionLabel = cookieSyncAction,
+			withDismissAction = true,
+			duration = SnackbarDuration.Long,
+		)
+		if (result == SnackbarResult.ActionPerformed) {
+			val [hostCount, cookieCount] = browserCookieManager.syncForUrlToWebView(currentUrl)
+			if (cookieCount > 0) {
+				contextUtil.toast(cookieSyncSuccessFormat.format(hostCount, cookieCount))
+				val serviceUrl = com.miyuyan.sysuer.api.CookieManager.extractCasServiceUrl(currentUrl)
+				if (serviceUrl != null) {
+					state.loadUrl(serviceUrl)
+				} else {
+					state.webView.reload()
+				}
+			} else {
+				contextUtil.toast(R.string.cookie_sync_empty)
+			}
+		}
 	}
 	LaunchedEffect(state.externalUrlRequest) {
 		val targetUri = state.externalUrlRequest ?: return@LaunchedEffect

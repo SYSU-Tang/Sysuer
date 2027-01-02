@@ -18,7 +18,6 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -172,6 +171,7 @@ fun CourseScreen(
 					val termColor = getTermColor(courseItem.getInteger("term"))
 					val classId = courseItem.getInteger("classroom_id")?.toString() ?: ""
 					DesignCard(
+							onClick = { backStack.add(RainClassDetail(classId)) },
 							modifier = Modifier
 								.fillMaxWidth()
 								.then(
@@ -184,8 +184,7 @@ fun CourseScreen(
 												animatedVisibilityScope = animatedVisibilityScope
 										)
 									}
-								} else Modifier)
-								.clickable { backStack.add(RainClassDetail(classId)) },
+								} else Modifier),
 							colors = CardDefaults.cardColors(
 									containerColor = termColor, contentColor = Color.White
 							)

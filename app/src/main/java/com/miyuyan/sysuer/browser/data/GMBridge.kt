@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.miyuyan.sysuer.api.AccountManager
+import com.miyuyan.sysuer.api.CookieManager
 import com.miyuyan.sysuer.api.SysuerJson
 import com.miyuyan.sysuer.api.TargetHost
 import kotlinx.coroutines.CoroutineScope
@@ -95,6 +96,15 @@ class GMBridge(context: Context, private val urlProvider: (() -> String?)? = nul
 		SysuerJson.encodeToString(keys)
 	} catch (_: Exception) {
 		"[]"
+	}
+
+	@JavascriptInterface
+	fun syncCookiesToBrowser(): String = try {
+		val result = CookieManager.getInstance(appContext).syncAllToWebView()
+		"""{"hosts":${result.first},"cookies":${result.second}}"""
+	} catch (e: Exception) {
+		Log.e("GM_Script", "Error syncing cookies", e)
+		"""{"hosts":0,"cookies":0}"""
 	}
 
 	@JavascriptInterface

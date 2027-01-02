@@ -152,6 +152,7 @@ fun executeNoticeAction(
 			val safeName = sanitizeDownloadFileName(action.fileName, action.url)
 			val downloadDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
 			val destPath = File(downloadDir, safeName).absolutePath
+			val requiresSha256 = com.miyuyan.sysuer.extra.AppUpdateHelper.isGithubApkUrl(action.url)
 			showMessage(context.getString(R.string.notice_download_started, safeName))
 			DownloadManager.downloadFile(
 				context = context,
@@ -164,19 +165,39 @@ fun executeNoticeAction(
 					override fun onDownloadComplete(path: String?) {
 						val savedPath = path ?: destPath
 						coroutineScope.launch {
+							if (requiresSha256) {
+								val verifyResult = com.miyuyan.sysuer.extra.AppUpdateHelper.verifyAndOpenApk(
+									context = context,
+									apkUrl = action.url,
+									path = savedPath,
+									deleteOnMismatch = true,
+								)
+								if (verifyResult != com.miyuyan.sysuer.extra.ApkVerificationResult.Verified) {
+									return@launch
+								}
+							}
 							val result = snackbarHostState.showSnackbar(
 								message = context.getString(R.string.notice_download_complete, safeName),
 								actionLabel = context.getString(R.string.open),
 								duration = SnackbarDuration.Long,
 							)
 							if (result == SnackbarResult.ActionPerformed) {
-								val opened = runCatching {
-									DownloadManager.openFile(context, savedPath)
-								}.isSuccess
-								if (!opened) {
-									snackbarHostState.showSnackbar(
-										context.getString(R.string.notice_invalid_action)
+								if (requiresSha256) {
+									com.miyuyan.sysuer.extra.AppUpdateHelper.verifyAndOpenApk(
+										context = context,
+										apkUrl = action.url,
+										path = savedPath,
+										deleteOnMismatch = true,
 									)
+								} else {
+									val opened = runCatching {
+										DownloadManager.openFile(context, savedPath)
+									}.isSuccess
+									if (!opened) {
+										snackbarHostState.showSnackbar(
+											context.getString(R.string.notice_invalid_action)
+										)
+									}
 								}
 							}
 						}
@@ -190,6 +211,7 @@ fun executeNoticeAction(
 						}
 					}
 				},
+				autoOpen = !requiresSha256,
 			)
 		}
 	}
